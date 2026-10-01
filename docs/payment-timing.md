@@ -1,0 +1,27 @@
+# Overtime and salary payment timing
+
+## Behavior
+
+- The date worked never moves. The schedule extends its displayed end by active overtime minutes. The stored shift duration and meal break remain unchanged; regular pay and overtime are separate.
+- `paymentMonth` on overtime creation/update is `YYYY-MM`, not earlier than the work month. Omitted on creation means the work month. On edit, an omitted month preserves a deferral; same-month assignments continue following their work date.
+- Earned deferred overtime is excluded from current payable and grouped in `deferredOvertime`. It remains visible in intervening reports until the target month. Cancelled assignments and absences on the work date are excluded. Future work is not described as earned.
+- A deferred assignment is attributed to the first day of its payment month for date-range reports. Same-month assignments retain their work date. This prevents double counting in monthly/multi-month reports.
+- Rates/income snapshots survive changing the payment month. Worker JSON omits agency amounts, including deferred groups. PDF shows worker amounts; administrator Excel preserves separate streams and has a separate deferred sheet.
+- Administrators set salary payment dates in Shifts → Payroll for the selected salary month and workplace (or the default for all workplaces). A workplace date overrides the default; clearing an override restores the default without deleting it. For September, October 17 is valid; a September date is not. Employee dates use the workplaces in the salary month's rotation/shift/work-log history, not just their current account assignment. Multiple workplaces in a month can retain separate dates. Worker home cards show the nearest upcoming assigned payment through its payment day inclusive. Full report exports retain the relevant dates and workplace names.
+- Worker home → Salary history opens a separate own-report screen with month navigation, regular/extra-shift earnings, overtime, housing, advances and payable amount. Both home and salary history show payment dates only for the worker's current workplace, with at most one date per salary month and a workplace-specific date taking precedence over a common default. Salary history refreshes when the current workplace changes. Historical earnings and administrator report exports retain the previous workplaces' records. Browsing history never overwrites the current-month home report. Only `/reports/payroll/me` is used; agency fields and other employees' reports remain inaccessible. No worker Excel export is added.
+- Overtime assignment now requires selecting a worker from searchable suggestions (name, login, workplace or city). Editing the search clears the previous selection. The administrator's overtime list is hidden until its search query is nonblank, and clearing search hides it again.
+- Salary dates and overtime payment months are independent scheduling information. Neither records an actual transfer or marks money as paid. Do not move ordinary shift earnings or housing/advance deductions into the following salary month.
+
+## Compatibility / rollout
+
+Apply `026_overtime_payment_month.sql`, `027_payroll_payment_dates.sql` and `029_workplace_payroll_payment_dates.sql` before the new API, and deploy Flutter afterwards. These expands are idempotent and do not rewrite prior money/date values. Migration 029 adds a separate workplace/date table; the global table is unchanged. Its verify file checks the schema and date constraints; its rollback file retains both tables. Do not expose scoped payment dates through an older API after a downgrade: disable that feature until the supporting API is restored.
+
+The existing admin `PUT/DELETE /api/payroll-payment-dates/YYYY-MM` remains global. The separate path `/api/payroll-payment-dates/YYYY-MM/workplaces/UUID` targets only that workplace. An older API returns 404 for this path instead of silently changing or deleting a global date. Response `paymentDates` entries have additive optional `workplaceId`/`workplaceName`; older clients can ignore them. Roll out the new UI after migration 029 and the API.
+
+Readers: payroll API, own payroll, salary cards, schedule UI/PDF, administrator Excel/PDF. Writers: admin overtime create/edit, approved overtime requests (same-month default), salary-date PUT/DELETE. The graph reads work dates, payroll reads effective payment dates.
+
+Old clients can omit all new fields. Existing assignments have NULL payment_month and retain their prior payroll dates. New clients accept old report responses with empty payment-date/deferred lists. Old API instances must be retired before administrators start deferring pay: they cannot interpret new payment months. Migration 026's rollback guard refuses a downgrade with active deferrals; it never deletes dates. Migration 027's rollback preserves the schedule table. No destructive contraction is included.
+
+## Verification
+
+`npm test` covers same-month defaults, validation and overnight end times. `node scripts/smoke_rotation_lifecycle.mjs` uses an isolated, automatically removed database for migrations, September→December→January rescheduling, no double counting, no-show/cancellation, rate snapshots, authorization, worker privacy, salary dates and exports. Flutter `test/payment_timing_test.dart` checks models, demo parity and the month-picker/payment cards at 320px in all four languages.

@@ -1,0 +1,7 @@
+# Flutter Intl generates untyped message arguments. Keep type checking and all
+# other project rules; this stylistic exception applies only to generated code.
+include: ../../analysis_options.yaml
+
+linter:
+  rules:
+    strict_top_level_inference: false

@@ -1,0 +1,162 @@
+name: bcprof
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-bcprof}
+      POSTGRES_USER: ${POSTGRES_USER:-bcprof}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    stop_grace_period: 30s
+
+  migrate:
+    build:
+      context: ./database
+      dockerfile: Dockerfile.migrate
+    restart: "no"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: 5432
+      PGDATABASE: ${POSTGRES_DB:-bcprof}
+      PGUSER: ${POSTGRES_USER:-bcprof}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    command:
+      - psql
+      - --set
+      - ON_ERROR_STOP=1
+      - --file
+      - /migrations/001_initial_schema.sql
+      - --file
+      - /migrations/002_employment_started_on.sql
+      - --file
+      - /migrations/003_driver_routes_and_timetable.sql
+      - --file
+      - /migrations/004_shift_rotations.sql
+      - --file
+      - /migrations/005_workday_driver_assignment_lifecycle.sql
+      - --file
+      - /migrations/006_salary_streams_and_overtime.sql
+      - --file
+      - /migrations/007_permanent_account_deletion.sql
+      - --file
+      - /migrations/008_flexible_shift_schedules.sql
+      - --file
+      - /migrations/009_admin_temporary_passwords.sql
+      - --file
+      - /migrations/010_arbitrary_rotation_start_date.sql
+      - --file
+      - /migrations/011_user_housing.sql
+      - --file
+      - /migrations/012_shift_break_minutes.sql
+      - --file
+      - /migrations/013_shift_type_working_weekdays.sql
+      - --file
+      - /migrations/014_driver_fixed_monthly_salary.sql
+      - --file
+      - /migrations/015_individual_shift_times.sql
+      - --file
+      - /migrations/016_shift_agency_rates_and_transport.sql
+      - --file
+      - /migrations/017_optional_vehicle_registration.sql
+      - --file
+      - /migrations/018_trip_stop_times.sql
+      - --file
+      - /migrations/019_advance_requests.sql
+      - --file
+      - /migrations/020_shift_weekday_priority.sql
+      - --file
+      - /migrations/021_notifications.sql
+      - --file
+      - /migrations/022_rotation_lifecycle.sql
+      - --file
+      - /migrations/023_overtime_requests.sql
+      - --file
+      - /migrations/024_worker_absences.sql
+      - -f
+      - /migrations/025_sick_leave_requests.sql
+      - -f
+      - /migrations/026_overtime_payment_month.sql
+      - -f
+      - /migrations/027_payroll_payment_dates.sql
+      - -f
+      - /migrations/028_admin_announcements.sql
+      - -f
+      - /migrations/029_workplace_payroll_payment_dates.sql
+      - -f
+      - /migrations/030_chief_administrator.sql
+      - -f
+      - /migrations/031_route_directions_and_driver_messages.sql
+      - -f
+      - /migrations/032_driver_direction_handover.sql
+      - -f
+      - /migrations/033_trip_scoped_handover.sql
+      - -f
+      - /migrations/034_archive_routes_remove_default_driver.sql
+      - -f
+      - /migrations/035_driver_routes_from_trips.sql
+      - -f
+      - /migrations/036_driver_workday_without_trip.sql
+      - -f
+      - /migrations/037_trip_delay_and_archive.sql
+      - -f
+      - /migrations/038_trip_archive_notifications.sql
+      - -f
+      - /migrations/039_transport_history_retention.sql
+
+  api:
+    build:
+      context: ./server
+    restart: unless-stopped
+    init: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      SERVER_HOST: ${SERVER_HOST:-0.0.0.0}
+      SERVER_PORT: ${SERVER_PORT:-8080}
+      DATABASE_URL: postgresql://${POSTGRES_USER:-bcprof}:${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}@postgres:5432/${POSTGRES_DB:-bcprof}?sslmode=disable
+      SESSION_TTL_HOURS: ${SESSION_TTL_HOURS:-168}
+      SESSION_TOKEN_PEPPER: ${SESSION_TOKEN_PEPPER:?Set SESSION_TOKEN_PEPPER in .env}
+      ADMIN_LOGIN: ${ADMIN_LOGIN:?Set ADMIN_LOGIN in .env}
+      ADMIN_EMAIL: "${ADMIN_EMAIL:-}"
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?Set ADMIN_PASSWORD in .env}
+      ADMIN_NAME: ${ADMIN_NAME:-BC Profession Administrator}
+      CORS_ORIGIN: ${CORS_ORIGIN:-*}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MEDIA_ROOT: ${MEDIA_ROOT:-/app/media}
+      PDF_FONT_PATH: ${PDF_FONT_PATH:-/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf}
+    volumes:
+      - media_data:/app/media
+    ports:
+      - "${API_PORT:-8080}:${SERVER_PORT:-8080}"
+    healthcheck:
+      test:
+        - CMD-SHELL
+        - curl --fail --silent --show-error "http://127.0.0.1:$${SERVER_PORT}/health" > /dev/null
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    stop_grace_period: 30s
+
+volumes:
+  postgres_data:
+  media_data:
