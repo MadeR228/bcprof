@@ -5,6 +5,7 @@ import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../app_dialog.dart';
+import '../app_date_picker.dart';
 
 Future<void> showOvertimeRequestDialog(
   BuildContext context,
@@ -466,7 +467,7 @@ class _OvertimeRequestDialogState extends State<_OvertimeRequestDialog> {
                   onTap: _saving
                       ? null
                       : () async {
-                          final date = await showDatePicker(
+                          final date = await showAppDatePicker(
                             context: context,
                             initialDate: _date,
                             firstDate: DateTime(2000),

@@ -21,6 +21,7 @@ import '../widgets/payment_timing.dart';
 import '../widgets/theme/theme.dart';
 import 'payroll_history_page.dart';
 import 'shift_history_page.dart';
+import '../widgets/app_date_picker.dart';
 
 class WorkerHomePage extends StatelessWidget {
   const WorkerHomePage({
@@ -44,11 +45,6 @@ class WorkerHomePage extends StatelessWidget {
     final today = schedule?.on(now);
     final displayedDay = activeDay ?? today;
     final nextDay = _nextShiftDay(schedule, now, excluding: displayedDay);
-    final approvedExtras =
-        schedule?.items
-            .expand((day) => day.approvedExtras)
-            .toList(growable: false) ??
-        const <ShiftRequest>[];
     final monthDays =
         schedule?.items
             .where((day) {
@@ -509,31 +505,6 @@ class WorkerHomePage extends StatelessWidget {
             const SizedBox(height: 16),
             _PendingShiftRequestCard(request: waiting),
           ],
-          if (approvedExtras.isNotEmpty) ...[
-            const SizedBox(height: 16),
-            Card(
-              child: Column(
-                children: [
-                  for (final request in approvedExtras)
-                    ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 18,
-                        vertical: 4,
-                      ),
-                      leading: const CircleAvatar(
-                        child: Icon(Icons.add_task_rounded),
-                      ),
-                      title: Text(S.of(context).m484(request.shiftTypeName)),
-                      subtitle: Text(S.of(context).m235(request.workDate)),
-                      trailing: StatusPill(
-                        label: S.of(context).m485,
-                        color: Color(0xFF0F766E),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ],
         ],
       );
     }
@@ -551,31 +522,6 @@ class WorkerHomePage extends StatelessWidget {
         if (controller.pendingShiftRequest case final waiting?) ...[
           const SizedBox(height: 16),
           _PendingShiftRequestCard(request: waiting),
-        ],
-        if (approvedExtras.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          Card(
-            child: Column(
-              children: [
-                for (final request in approvedExtras)
-                  ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 18,
-                      vertical: 4,
-                    ),
-                    leading: const CircleAvatar(
-                      child: Icon(Icons.add_task_rounded),
-                    ),
-                    title: Text(S.of(context).m484(request.shiftTypeName)),
-                    subtitle: Text(S.of(context).m235(request.workDate)),
-                    trailing: StatusPill(
-                      label: S.of(context).m485,
-                      color: Color(0xFF0F766E),
-                    ),
-                  ),
-              ],
-            ),
-          ),
         ],
         const SizedBox(height: 20),
         Align(alignment: Alignment.centerRight, child: historyButton),
@@ -674,7 +620,11 @@ class _ShiftHero extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now();
-    final shift = day?.baseShift;
+    // An extra shift on a day off is the shift of that day.
+    final shift = day?.workedShift;
+    String named(ShiftType shift) => shift.isExtra
+        ? '${shift.name} · ${S.of(context).scheduleExceptionExtra}'
+        : shift.name;
     final absence = day?.isNoShow == true
         ? S.of(context).noShow
         : day?.absenceReason == 'sick_leave'
@@ -697,9 +647,10 @@ class _ShiftHero extends StatelessWidget {
         : started
         ? S.of(context).m502
         : S.of(context).m503(start!.difference(now).inHours.clamp(0, 72));
-    final nextLabel = nextDay?.baseShift == null
+    final nextShift = nextDay?.workedShift;
+    final nextLabel = nextShift == null
         ? S.of(context).m504
-        : S.of(context).m505(nextDay!.date, nextDay!.baseShift!.name);
+        : S.of(context).m505(nextDay!.date, named(nextShift));
 
     if (EmployeeMobileScope.maybeOf(context) != null) {
       const soft = Color(0xFFDDD6FE);
@@ -797,7 +748,7 @@ class _ShiftHero extends StatelessWidget {
                           Padding(
                             padding: const EdgeInsets.only(bottom: 3),
                             child: Text(
-                              shift.name,
+                              named(shift),
                               style: const TextStyle(color: soft, fontSize: 14),
                             ),
                           ),
@@ -889,7 +840,9 @@ class _ShiftHero extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               StatusPill(
-                label: shift?.name ?? absence ?? S.of(context).m276,
+                label: shift == null
+                    ? absence ?? S.of(context).m276
+                    : named(shift),
                 color: Colors.white,
                 icon: shift == null
                     ? Icons.weekend_outlined
@@ -1015,7 +968,7 @@ class _ShiftHero extends StatelessWidget {
 ShiftScheduleDay? _activeShiftDay(ShiftSchedule? schedule, DateTime now) {
   if (schedule == null) return null;
   for (final day in schedule.items) {
-    final shift = day.baseShift;
+    final shift = day.workedShift;
     if (shift == null) continue;
     final start = _shiftStart(day, shift);
     final end = start.add(Duration(minutes: day.displayedDurationMinutes));
@@ -1031,7 +984,7 @@ ShiftScheduleDay? _nextShiftDay(
 }) {
   if (schedule == null) return null;
   for (final day in schedule.items) {
-    final shift = day.baseShift;
+    final shift = day.workedShift;
     if (shift == null || identical(day, excluding)) continue;
     if (_shiftStart(day, shift).isAfter(now)) return day;
   }
@@ -1423,7 +1376,7 @@ class _TransportPageState extends State<TransportPage> {
   }
 
   Future<void> _pickDate() async {
-    final date = await showDatePicker(
+    final date = await showAppDatePicker(
       context: context,
       initialDate: selectedDate,
       firstDate: DateTime(2000),
@@ -1710,31 +1663,23 @@ class DriverRoutePage extends StatelessWidget {
       // Web: PageLayout puts `actions` in an outer Row, to the right of the
       // whole heading (name + date), and drops them under the heading on
       // narrow windows. `titleTrailing` would only sit on the name's line.
-      // Fixed width: the button gets unbounded width inside that Row.
+      // A cap on the width: the line of the working day gets unbounded width
+      // inside that Row.
       actions: isMobile
           ? const []
           : [
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: SizedBox(
-                  width: 220,
-                  child: DriverWorkdayButton(controller: controller),
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 460),
+                child: DriverWorkdayButton(
+                  controller: controller,
+                  inline: true,
                 ),
               ),
             ],
       children: [
-        // Mobile keeps the full-width button in the body as before.
+        // On a phone the working day has a line of its own over the trips.
         if (isMobile) ...[
-          Align(
-            alignment: Alignment.centerLeft,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: SizedBox(
-                width: double.infinity,
-                child: DriverWorkdayButton(controller: controller),
-              ),
-            ),
-          ),
+          DriverWorkdayButton(controller: controller),
           const SizedBox(height: 14),
         ],
         DriverShiftTrips(
@@ -1892,7 +1837,7 @@ class _ExtraShiftRequestDialogState extends State<_ExtraShiftRequestDialog> {
                     ? null
                     : () async {
                         final today = DateUtils.dateOnly(DateTime.now());
-                        final selected = await showDatePicker(
+                        final selected = await showAppDatePicker(
                           context: context,
                           initialDate: _date,
                           firstDate: today,

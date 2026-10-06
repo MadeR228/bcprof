@@ -92,6 +92,16 @@ List<_IssueGroup> _grouped(List<TransportIssue> issues) {
   return groups.values.toList();
 }
 
+/// How many matters of the commute need a look: the same matter on several
+/// days is one.
+int transportIssueCount(List<TransportIssue> issues) => _grouped(issues).length;
+
+/// How many people ride a trip without a boarding stop of their own.
+int workersWithoutStop(List<TransportIssue> issues) => {
+  for (final issue in issues)
+    if (issue.kind == 'no_stop') ?issue.userId,
+}.length;
+
 /// The days of a matter, the first of them by date.
 String _issueDates(S s, _IssueGroup group) => s.issueDates(
   [
@@ -303,7 +313,6 @@ class TransportIssuesStrip extends StatelessWidget {
                 ),
                 const SizedBox(width: 14),
                 Expanded(
-                  flex: 3,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
@@ -332,8 +341,11 @@ class TransportIssuesStrip extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                Flexible(
-                  flex: 2,
+                // As wide as its words, up to a part of the strip.
+                ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: constraints.maxWidth * .24,
+                  ),
                   child: _IssueActions(
                     controller: controller,
                     issue: first.first,

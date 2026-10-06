@@ -6,12 +6,25 @@ import 'package:geolocator/geolocator.dart';
 
 import '../app_controller.dart';
 import '../models/models.dart';
+import '../models/transport_models.dart';
+import '../widgets/admin/list_table.dart';
 import 'app_localizations.dart';
 
+/// The driver's working day in one line: whether it is going, since when
+/// and for how long, whether the place of the bus is shared - and the
+/// button that starts or ends it.
 class DriverWorkdayButton extends StatefulWidget {
-  const DriverWorkdayButton({super.key, required this.controller});
+  const DriverWorkdayButton({
+    super.key,
+    required this.controller,
+    this.inline = false,
+  });
 
   final AppController controller;
+
+  /// Beside the heading of a wide page: as wide as its words, which stand
+  /// in one line. Otherwise it fills the width it is given.
+  final bool inline;
 
   @override
   State<DriverWorkdayButton> createState() => _DriverWorkdayButtonState();
@@ -25,6 +38,9 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
   bool _publishing = false;
   bool _observedTracking = false;
   int _streamGeneration = 0;
+
+  // Keeps the length of the day on screen up to date.
+  Timer? _clock;
 
   bool get _sharing =>
       widget.controller.myDriverTracking?.sharingEnabled ?? false;
@@ -76,6 +92,9 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted && _workdayOpen) unawaited(_resumeSharing());
     });
+    _clock = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (mounted && _workdayOpen) setState(() {});
+    });
   }
 
   @override
@@ -107,6 +126,7 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
   @override
   void dispose() {
     widget.controller.removeListener(_onControllerChanged);
+    _clock?.cancel();
     _streamGeneration++;
     _positionSubscription?.cancel();
     super.dispose();
@@ -366,32 +386,166 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
     return ListenableBuilder(
       listenable: widget.controller,
       builder: (context, _) {
-        final scheme = Theme.of(context).colorScheme;
+        final s = S.of(context);
+        final theme = Theme.of(context);
+        final colors = theme.colorScheme;
         final busy = _changing || widget.controller.actionLoading;
-        return FilledButton.icon(
-          key: const ValueKey('driver-workday-toggle'),
-          onPressed: busy ? null : _toggleWorkday,
-          style: FilledButton.styleFrom(
-            minimumSize: const Size(0, 52),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            backgroundColor: _workdayOpen ? scheme.primaryContainer : null,
-            foregroundColor: _workdayOpen ? scheme.onPrimaryContainer : null,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+        final open = _workdayOpen;
+        final since = open
+            ? DateTime.tryParse(
+                widget.controller.currentWorkday?.clockedInAt ?? '',
+              )?.toLocal()
+            : null;
+        String? worked;
+        if (since != null) {
+          final minutes = DateTime.now().difference(since).inMinutes;
+          final clock =
+              '${since.hour.toString().padLeft(2, '0')}:${since.minute.toString().padLeft(2, '0')}';
+          worked =
+              '${s.driverWorkdaySince(clock)} · ${formatWorkedMinutes(minutes < 0 ? 0 : minutes)}';
+        }
+        final sharing = _tracking
+            ? s.driverLocationShared
+            : s.driverLocationNotShared;
+        final words = Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              open ? s.driverWorkdayOn : s.driverWorkdayOff,
+              style: theme.textTheme.titleSmall?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
             ),
+            Text(
+              worked == null
+                  ? sharing
+                  // A phone gives the place of the bus a line of its own.
+                  : widget.inline
+                  ? '$worked · $sharing'
+                  : '$worked\n· $sharing',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        );
+        final mark = Container(
+          width: 10,
+          height: 10,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: open
+                ? statusTone(
+                    context,
+                    tripStatusColor(DriverAssignmentStatus.inProgress),
+                  )
+                : colors.outline,
           ),
-          icon: busy
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Icon(
-                  _workdayOpen
-                      ? Icons.stop_circle_outlined
-                      : Icons.play_arrow_rounded,
-                  size: 22,
+        );
+        final label = busy
+            ? const SizedBox.square(
+                dimension: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  open ? s.driverWorkdayFinish : s.driverWorkdayStart,
+                  maxLines: 1,
+                  softWrap: false,
                 ),
-          label: Text(_workdayOpen ? S.of(context).m544 : S.of(context).m545),
+              );
+        const size = Size(0, 44);
+        const padding = EdgeInsets.symmetric(horizontal: 16);
+        final shape = RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+        );
+        // Ending the day is the lesser of the two: starting it comes first.
+        final toggle = Tooltip(
+          message: open ? s.m544 : s.m545,
+          child: open
+              ? OutlinedButton(
+                  key: const ValueKey('driver-workday-toggle'),
+                  onPressed: busy ? null : _toggleWorkday,
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: size,
+                    padding: padding,
+                    shape: shape,
+                  ),
+                  child: label,
+                )
+              : FilledButton(
+                  key: const ValueKey('driver-workday-toggle'),
+                  onPressed: busy ? null : _toggleWorkday,
+                  style: FilledButton.styleFrom(
+                    minimumSize: size,
+                    padding: padding,
+                    shape: shape,
+                  ),
+                  child: label,
+                ),
+        );
+        if (widget.inline) {
+          return Card(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 8, 8),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  mark,
+                  const SizedBox(width: 12),
+                  Flexible(child: words),
+                  const SizedBox(width: 12),
+                  toggle,
+                ],
+              ),
+            ),
+          );
+        }
+        return Card(
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final room =
+                  constraints.maxWidth /
+                  MediaQuery.textScalerOf(context).scale(1);
+              // Large letters on a narrow screen: the button goes under
+              // the words.
+              if (room < 300) {
+                return Padding(
+                  padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Row(
+                        children: [
+                          mark,
+                          const SizedBox(width: 12),
+                          Expanded(child: words),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      toggle,
+                    ],
+                  ),
+                );
+              }
+              return Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 10, 10),
+                child: Row(
+                  children: [
+                    mark,
+                    const SizedBox(width: 12),
+                    Expanded(child: words),
+                    const SizedBox(width: 12),
+                    toggle,
+                  ],
+                ),
+              );
+            },
+          ),
         );
       },
     );

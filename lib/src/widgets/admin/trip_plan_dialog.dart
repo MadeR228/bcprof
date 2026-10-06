@@ -9,6 +9,7 @@ import '../debounce.dart';
 import 'admin_boarding_stop_dialog.dart';
 import 'transport_editor_widgets.dart';
 import 'trip_stops_editor.dart';
+import '../app_date_picker.dart';
 
 /// What sets a person apart on a date without making a group of their own.
 String? scheduleExceptionLabel(S s, ScheduleGroupMember member) {
@@ -296,7 +297,7 @@ class _TripPlanEditorDialogState extends State<TripPlanEditorDialog> {
   }
 
   Future<void> _pickDate({required bool from}) async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: from ? _validFrom : _validUntil ?? _validFrom,
       firstDate: from ? DateTime(2000) : _validFrom,
@@ -314,7 +315,7 @@ class _TripPlanEditorDialogState extends State<TripPlanEditorDialog> {
   }
 
   Future<void> _pickGroupsDate() async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: _groupsDate,
       firstDate: DateTime(2000),

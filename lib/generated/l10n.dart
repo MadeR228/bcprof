@@ -469,16 +469,6 @@ class S {
     );
   }
 
-  /// `Выполнено рейсов: {p0} из {p1}`
-  String driverTripsProgress(Object p0, Object p1) {
-    return Intl.message(
-      'Выполнено рейсов: $p0 из $p1',
-      name: 'driverTripsProgress',
-      desc: '',
-      args: [p0, p1],
-    );
-  }
-
   /// `Рейс {p0} из {p1}`
   String driverTripSlidePosition(Object p0, Object p1) {
     return Intl.message(
@@ -486,36 +476,6 @@ class S {
       name: 'driverTripSlidePosition',
       desc: '',
       args: [p0, p1],
-    );
-  }
-
-  /// `Предыдущий рейс`
-  String get driverPreviousTripSlide {
-    return Intl.message(
-      'Предыдущий рейс',
-      name: 'driverPreviousTripSlide',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Следующий рейс`
-  String get driverNextTripSlide {
-    return Intl.message(
-      'Следующий рейс',
-      name: 'driverNextTripSlide',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Показать пассажиров · {p0}`
-  String driverShowPassengers(Object p0) {
-    return Intl.message(
-      'Показать пассажиров · $p0',
-      name: 'driverShowPassengers',
-      desc: '',
-      args: [p0],
     );
   }
 
@@ -559,10 +519,10 @@ class S {
     );
   }
 
-  /// `Рейс выполнен`
+  /// `Завершить рейс`
   String get driverCompleteTrip {
     return Intl.message(
-      'Рейс выполнен',
+      'Завершить рейс',
       name: 'driverCompleteTrip',
       desc: '',
       args: [],
@@ -574,6 +534,96 @@ class S {
     return Intl.message(
       'Сначала завершите предыдущий рейс',
       name: 'driverPreviousTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рабочий день идёт`
+  String get driverWorkdayOn {
+    return Intl.message(
+      'Рабочий день идёт',
+      name: 'driverWorkdayOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рабочий день не начат`
+  String get driverWorkdayOff {
+    return Intl.message(
+      'Рабочий день не начат',
+      name: 'driverWorkdayOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `с {p0}`
+  String driverWorkdaySince(Object p0) {
+    return Intl.message(
+      'с $p0',
+      name: 'driverWorkdaySince',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `геопозиция передаётся`
+  String get driverLocationShared {
+    return Intl.message(
+      'геопозиция передаётся',
+      name: 'driverLocationShared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `геопозиция не передаётся`
+  String get driverLocationNotShared {
+    return Intl.message(
+      'геопозиция не передаётся',
+      name: 'driverLocationNotShared',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Начать`
+  String get driverWorkdayStart {
+    return Intl.message(
+      'Начать',
+      name: 'driverWorkdayStart',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Завершить`
+  String get driverWorkdayFinish {
+    return Intl.message(
+      'Завершить',
+      name: 'driverWorkdayFinish',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `рейсов: {p0} · выполнено {p1}`
+  String driverDaySummary(Object p0, Object p1) {
+    return Intl.message(
+      'рейсов: $p0 · выполнено $p1',
+      name: 'driverDaySummary',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Рейсы дня`
+  String get driverDayTrips {
+    return Intl.message(
+      'Рейсы дня',
+      name: 'driverDayTrips',
       desc: '',
       args: [],
     );
@@ -2049,6 +2099,16 @@ class S {
     );
   }
 
+  /// `Заявку можно подать после окончания смены.`
+  String get overtimeShiftNotOver {
+    return Intl.message(
+      'Заявку можно подать после окончания смены.',
+      name: 'overtimeShiftNotOver',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Заявки на сверхурочные доступны рабочим.`
   String get overtimeWorkerOnly {
     return Intl.message(
@@ -2179,10 +2239,10 @@ class S {
     );
   }
 
-  /// `Страница {p0} из {p1}`
+  /// `{p0} / {p1}`
   String pagerPage(Object p0, Object p1) {
     return Intl.message(
-      'Страница $p0 из $p1',
+      '$p0 / $p1',
       name: 'pagerPage',
       desc: '',
       args: [p0, p1],
@@ -2674,6 +2734,466 @@ class S {
     );
   }
 
+  /// `Не удалось загрузить аналитику. Попробуйте ещё раз.`
+  String get overviewLoadFailed {
+    return Intl.message(
+      'Не удалось загрузить аналитику. Попробуйте ещё раз.',
+      name: 'overviewLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аналитика появится после обновления сервера.`
+  String get overviewUnavailable {
+    return Intl.message(
+      'Аналитика появится после обновления сервера.',
+      name: 'overviewUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Период`
+  String get overviewPeriod {
+    return Intl.message('Период', name: 'overviewPeriod', desc: '', args: []);
+  }
+
+  /// `Неделя`
+  String get overviewPeriodWeek {
+    return Intl.message(
+      'Неделя',
+      name: 'overviewPeriodWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `30 дней`
+  String get overviewPeriodMonth {
+    return Intl.message(
+      '30 дней',
+      name: 'overviewPeriodMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Квартал`
+  String get overviewPeriodQuarter {
+    return Intl.message(
+      'Квартал',
+      name: 'overviewPeriodQuarter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `На смене сегодня`
+  String get overviewOnShiftToday {
+    return Intl.message(
+      'На смене сегодня',
+      name: 'overviewOnShiftToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `из {p0} по графику`
+  String overviewOfScheduled(Object p0) {
+    return Intl.message(
+      'из $p0 по графику',
+      name: 'overviewOfScheduled',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `не вышли: {p0}`
+  String overviewMissing(Object p0) {
+    return Intl.message(
+      'не вышли: $p0',
+      name: 'overviewMissing',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Отработано`
+  String get overviewWorked {
+    return Intl.message(
+      'Отработано',
+      name: 'overviewWorked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} % плана`
+  String overviewPlanShare(Object p0) {
+    return Intl.message(
+      '$p0 % плана',
+      name: 'overviewPlanShare',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `сверхчасы {p0}`
+  String overviewOvertimeHours(Object p0) {
+    return Intl.message(
+      'сверхчасы $p0',
+      name: 'overviewOvertimeHours',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0} ч`
+  String overviewHours(Object p0) {
+    return Intl.message('$p0 ч', name: 'overviewHours', desc: '', args: [p0]);
+  }
+
+  /// `Начислено за {p0}`
+  String overviewAccrued(Object p0) {
+    return Intl.message(
+      'Начислено за $p0',
+      name: 'overviewAccrued',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `к выплате {p0} %`
+  String overviewPayable(Object p0) {
+    return Intl.message(
+      'к выплате $p0 %',
+      name: 'overviewPayable',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `авансы {p0} %`
+  String overviewAdvances(Object p0) {
+    return Intl.message(
+      'авансы $p0 %',
+      name: 'overviewAdvances',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `жильё {p0} %`
+  String overviewHousing(Object p0) {
+    return Intl.message(
+      'жильё $p0 %',
+      name: 'overviewHousing',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Заявки на рассмотрении`
+  String get overviewPendingRequests {
+    return Intl.message(
+      'Заявки на рассмотрении',
+      name: 'overviewPendingRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `дольше двух дней: {p0}`
+  String overviewOlderThanTwoDays(Object p0) {
+    return Intl.message(
+      'дольше двух дней: $p0',
+      name: 'overviewOlderThanTwoDays',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Часы по дням`
+  String get overviewHoursByDay {
+    return Intl.message(
+      'Часы по дням',
+      name: 'overviewHoursByDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Часы по неделям`
+  String get overviewHoursByWeek {
+    return Intl.message(
+      'Часы по неделям',
+      name: 'overviewHoursByWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `отработано`
+  String get overviewLegendWorked {
+    return Intl.message(
+      'отработано',
+      name: 'overviewLegendWorked',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `по графику`
+  String get overviewLegendPlanned {
+    return Intl.message(
+      'по графику',
+      name: 'overviewLegendPlanned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `сверхчасы`
+  String get overviewLegendOvertime {
+    return Intl.message(
+      'сверхчасы',
+      name: 'overviewLegendOvertime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Самый слабый день — {p0}: {p1} % плана.`
+  String overviewWeakestDay(Object p0, Object p1) {
+    return Intl.message(
+      'Самый слабый день — $p0: $p1 % плана.',
+      name: 'overviewWeakestDay',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Сотрудники сегодня`
+  String get overviewStaffToday {
+    return Intl.message(
+      'Сотрудники сегодня',
+      name: 'overviewStaffToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `На смене`
+  String get overviewAtWork {
+    return Intl.message('На смене', name: 'overviewAtWork', desc: '', args: []);
+  }
+
+  /// `Неявка`
+  String get overviewNoShow {
+    return Intl.message('Неявка', name: 'overviewNoShow', desc: '', args: []);
+  }
+
+  /// `{p0} из {p1}`
+  String overviewShiftLine(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 из $p1',
+      name: 'overviewShiftLine',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Транспорт сегодня`
+  String get overviewTransportToday {
+    return Intl.message(
+      'Транспорт сегодня',
+      name: 'overviewTransportToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Загрузка автобусов`
+  String get overviewBusLoad {
+    return Intl.message(
+      'Загрузка автобусов',
+      name: 'overviewBusLoad',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сегодня рейсов нет`
+  String get overviewNoTripsToday {
+    return Intl.message(
+      'Сегодня рейсов нет',
+      name: 'overviewNoTripsToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Проблемы довоза: {p0}`
+  String overviewTransportIssues(Object p0) {
+    return Intl.message(
+      'Проблемы довоза: $p0',
+      name: 'overviewTransportIssues',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Заявки по неделям`
+  String get overviewRequestsByWeek {
+    return Intl.message(
+      'Заявки по неделям',
+      name: 'overviewRequestsByWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `недель: {p0}`
+  String overviewWeeksCount(Object p0) {
+    return Intl.message(
+      'недель: $p0',
+      name: 'overviewWeeksCount',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Одобрено {p0} %`
+  String overviewApproved(Object p0) {
+    return Intl.message(
+      'Одобрено $p0 %',
+      name: 'overviewApproved',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `По местам работы`
+  String get overviewByWorkplace {
+    return Intl.message(
+      'По местам работы',
+      name: 'overviewByWorkplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} чел. · {p1}`
+  String overviewWorkplaceLine(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 чел. · $p1',
+      name: 'overviewWorkplaceLine',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Без места работы`
+  String get overviewNoWorkplace {
+    return Intl.message(
+      'Без места работы',
+      name: 'overviewNoWorkplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Заявки ждут решения`
+  String get overviewWaitingRequests {
+    return Intl.message(
+      'Заявки ждут решения',
+      name: 'overviewWaitingRequests',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Проблемы довоза`
+  String get overviewCommuteIssues {
+    return Intl.message(
+      'Проблемы довоза',
+      name: 'overviewCommuteIssues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудники без остановки`
+  String get overviewWithoutStop {
+    return Intl.message(
+      'Сотрудники без остановки',
+      name: 'overviewWithoutStop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `не попадут в рейсы по графику`
+  String get overviewWithoutStopNote {
+    return Intl.message(
+      'не попадут в рейсы по графику',
+      name: 'overviewWithoutStopNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не вышли на смену сегодня`
+  String get overviewNoShowsToday {
+    return Intl.message(
+      'Не вышли на смену сегодня',
+      name: 'overviewNoShowsToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Всё в порядке: ничего не требует внимания`
+  String get overviewAllClear {
+    return Intl.message(
+      'Всё в порядке: ничего не требует внимания',
+      name: 'overviewAllClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Больше всего сверхчасов`
+  String get overviewOvertimeTop {
+    return Intl.message(
+      'Больше всего сверхчасов',
+      name: 'overviewOvertimeTop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сверхчасов за период нет`
+  String get overviewNoOvertime {
+    return Intl.message(
+      'Сверхчасов за период нет',
+      name: 'overviewNoOvertime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Нет данных за период`
+  String get overviewNoData {
+    return Intl.message(
+      'Нет данных за период',
+      name: 'overviewNoData',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Сейчас {p0}`
   String tripsNow(Object p0) {
     return Intl.message('Сейчас $p0', name: 'tripsNow', desc: '', args: [p0]);
@@ -2774,6 +3294,66 @@ class S {
     return Intl.message(
       'Выбрать дату',
       name: 'tripsPickDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выбрать {p0}`
+  String datePickerChoose(Object p0) {
+    return Intl.message(
+      'Выбрать $p0',
+      name: 'datePickerChoose',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Выбрать`
+  String get datePickerChooseNothing {
+    return Intl.message(
+      'Выбрать',
+      name: 'datePickerChooseNothing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выбрать месяц`
+  String get datePickerPickMonth {
+    return Intl.message(
+      'Выбрать месяц',
+      name: 'datePickerPickMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите месяц, затем день`
+  String get datePickerMonthHint {
+    return Intl.message(
+      'Выберите месяц, затем день',
+      name: 'datePickerMonthHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Предыдущий год`
+  String get datePickerPreviousYear {
+    return Intl.message(
+      'Предыдущий год',
+      name: 'datePickerPreviousYear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Следующий год`
+  String get datePickerNextYear {
+    return Intl.message(
+      'Следующий год',
+      name: 'datePickerNextYear',
       desc: '',
       args: [],
     );
@@ -4769,16 +5349,6 @@ class S {
     );
   }
 
-  /// `Время остановок рейса`
-  String get tripStopTimes {
-    return Intl.message(
-      'Время остановок рейса',
-      name: 'tripStopTimes',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Только для выбранной даты и смены. (+1) — следующие сутки.`
   String get tripStopTimesHint {
     return Intl.message(
@@ -5512,21 +6082,6 @@ class S {
   /// `Создать аккаунт`
   String get m3 {
     return Intl.message('Создать аккаунт', name: 'm3', desc: '', args: []);
-  }
-
-  /// `Активных аккаунтов`
-  String get m4 {
-    return Intl.message('Активных аккаунтов', name: 'm4', desc: '', args: []);
-  }
-
-  /// `{p0} всего`
-  String m5(Object p0) {
-    return Intl.message('$p0 всего', name: 'm5', desc: '', args: [p0]);
-  }
-
-  /// `Рабочих`
-  String get m6 {
-    return Intl.message('Рабочих', name: 'm6', desc: '', args: []);
   }
 
   /// `Водителей`
@@ -7534,9 +8089,9 @@ class S {
     );
   }
 
-  /// `Доп.: {p0}`
+  /// `Доп. смена: {p0}`
   String m279(Object p0) {
-    return Intl.message('Доп.: $p0', name: 'm279', desc: '', args: [p0]);
+    return Intl.message('Доп. смена: $p0', name: 'm279', desc: '', args: [p0]);
   }
 
   /// `Удалить дополнительную смену`
@@ -8924,16 +9479,6 @@ class S {
     );
   }
 
-  /// `Забрать`
-  String get m466 {
-    return Intl.message('Забрать', name: 'm466', desc: '', args: []);
-  }
-
-  /// `Привезти`
-  String get m467 {
-    return Intl.message('Привезти', name: 'm467', desc: '', args: []);
-  }
-
   /// `{p0} · {p1}\nПассажиров: {p2}`
   String m468(Object p0, Object p1, Object p2) {
     return Intl.message(
@@ -9067,16 +9612,6 @@ class S {
   /// `Доп. смена`
   String get m483 {
     return Intl.message('Доп. смена', name: 'm483', desc: '', args: []);
-  }
-
-  /// `Одобрено: {p0}`
-  String m484(Object p0) {
-    return Intl.message('Одобрено: $p0', name: 'm484', desc: '', args: [p0]);
-  }
-
-  /// `Одобрено`
-  String get m485 {
-    return Intl.message('Одобрено', name: 'm485', desc: '', args: []);
   }
 
   /// `Начислено за завершённые смены`
@@ -10822,11 +11357,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Мои рейсы`
-  String get mobileTrips {
-    return Intl.message('Мои рейсы', name: 'mobileTrips', desc: '', args: []);
   }
 
   /// `Аванс`

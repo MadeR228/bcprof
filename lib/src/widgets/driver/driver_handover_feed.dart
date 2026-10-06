@@ -1029,7 +1029,6 @@ class _HandoverTripPickerState extends State<_HandoverTripPicker> {
               ),
               Expanded(child: list),
               if (_page.total > 0) ...[
-                const Divider(height: 1),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
                   child: Pager(

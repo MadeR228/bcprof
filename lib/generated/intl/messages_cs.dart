@@ -56,335 +56,365 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m16(p0) => "Požadavek se nepodařilo dokončit (${p0}).";
 
-  static String m17(p0) => "Priorita ${p0}";
+  static String m17(p0) => "Vybrat ${p0}";
 
-  static String m18(p0) => "Zpoždění ${p0} min";
+  static String m18(p0) => "Priorita ${p0}";
 
-  static String m19(p0) => "Zobrazit cestující · ${p0}";
+  static String m19(p0, p1) => "jízd: ${p0} · dokončeno ${p1}";
 
-  static String m20(p0) => "Výstup: ${p0}";
+  static String m20(p0) => "Zpoždění ${p0} min";
 
-  static String m21(p0) => "Nástup: ${p0}";
+  static String m21(p0) => "Výstup: ${p0}";
 
-  static String m22(p0, p1) => "${p0} · cestující: ${p1}";
+  static String m22(p0) => "Nástup: ${p0}";
 
-  static String m23(p0, p1) => "Jízda ${p0} z ${p1}";
+  static String m23(p0, p1) => "${p0} · cestující: ${p1}";
 
-  static String m24(p0, p1) => "Dokončené jízdy: ${p0} z ${p1}";
+  static String m24(p0, p1) => "Jízda ${p0} z ${p1}";
 
-  static String m25(p0) => "Jako vaše směna ${p0}";
+  static String m25(p0) => "od ${p0}";
 
-  static String m26(p0) => "Odpověď: ${p0}";
+  static String m26(p0) => "Jako vaše směna ${p0}";
 
-  static String m27(p0) => "Od: ${p0}";
+  static String m27(p0) => "Odpověď: ${p0}";
 
-  static String m28(p0) => "Komu: ${p0}";
+  static String m28(p0) => "Od: ${p0}";
 
-  static String m29(p0) => "Autobus v ${p0}";
+  static String m29(p0) => "Komu: ${p0}";
 
-  static String m30(p0) => "za ${p0} h";
+  static String m30(p0) => "Autobus v ${p0}";
 
-  static String m31(p0) => "za ${p0} min";
+  static String m31(p0) => "za ${p0} h";
 
-  static String m32(p0) => "K výplatě za ${p0}";
+  static String m32(p0) => "za ${p0} min";
 
-  static String m33(p0, p1) => "Směn: ${p0} · ${p1}";
+  static String m33(p0) => "K výplatě za ${p0}";
 
-  static String m34(p0) => "Řidič má jinou jízdu: ${p0}";
+  static String m34(p0, p1) => "Směn: ${p0} · ${p1}";
 
-  static String m35(p0) => "Autobus má jinou jízdu: ${p0}";
+  static String m35(p0) => "Řidič má jinou jízdu: ${p0}";
 
-  static String m36(p0) => "Data: ${p0}";
+  static String m36(p0) => "Autobus má jinou jízdu: ${p0}";
 
-  static String m37(p0, p1, p2, p3) =>
+  static String m37(p0) => "Data: ${p0}";
+
+  static String m38(p0, p1, p2, p3) =>
       "${p0}: potřebuje jiný svoz ${p1} v ${p2} (${p3})";
 
-  static String m38(p0) => "${p0}: nemá přiřazenou zastávku";
+  static String m39(p0) => "${p0}: nemá přiřazenou zastávku";
 
-  static String m39(p0, p1) => "Cestujících ${p0}, míst ${p1}";
+  static String m40(p0, p1) => "Cestujících ${p0}, míst ${p1}";
 
-  static String m40(p0) => "Přidat do jízdy ${p0}";
+  static String m41(p0) => "Přidat do jízdy ${p0}";
 
-  static String m41(p0, p1) => "${p0}: zastávka „${p1}“ není v jízdě";
-
-  static String m42(p0, p1) =>
-      "Neodpovídá směně: příjezd do práce ${p0}, směna od ${p1}";
+  static String m42(p0, p1) => "${p0}: zastávka „${p1}“ není v jízdě";
 
   static String m43(p0, p1) =>
+      "Neodpovídá směně: příjezd do práce ${p0}, směna od ${p1}";
+
+  static String m44(p0, p1) =>
       "Neodpovídá směně: odjezd z práce ${p0}, směna do ${p1}";
 
-  static String m44(p0) => "Pracoviště „${p0}“ nemá vyplněnou adresu";
+  static String m45(p0) => "Pracoviště „${p0}“ nemá vyplněnou adresu";
 
-  static String m45(p0) => "Dobrý den, ${p0}";
+  static String m46(p0) => "Dobrý den, ${p0}";
 
-  static String m46(p0) => "První pracovní den: ${p0}";
-
-  static String m47(p0) =>
-      "Role „${p0}“ bude trvale smazána. Nejprve ji odeberte z přiřazených účtů.";
+  static String m47(p0) => "První pracovní den: ${p0}";
 
   static String m48(p0) =>
+      "Role „${p0}“ bude trvale smazána. Nejprve ji odeberte z přiřazených účtů.";
+
+  static String m49(p0) =>
       "„${p0}“ bude trvale smazáno. Smazání je možné pouze bez navázaných účtů, směn a pracovních dnů.";
 
-  static String m49(p0) => "${p0} zastávek";
+  static String m50(p0) => "${p0} zastávek";
 
-  static String m50(p0) => "Přehled ${p0} uložen";
+  static String m51(p0) => "Přehled ${p0} uložen";
 
-  static String m51(p0) =>
+  static String m52(p0) =>
       "„${p0}“ bude odebrána z cyklů a jednotlivých přiřazení. Tuto akci nelze vrátit.";
 
-  static String m52(p0) => "Odjezd ${p0}";
+  static String m53(p0) => "Odjezd ${p0}";
 
-  static String m53(p0) => "${p0} pro týdenní cykly";
+  static String m54(p0) => "${p0} pro týdenní cykly";
 
-  static String m54(p0) => "${p0} Kč ubytování";
+  static String m55(p0) => "${p0} Kč ubytování";
 
-  static String m55(p0) => "K výplatě: ${p0} Kč";
+  static String m56(p0) => "K výplatě: ${p0} Kč";
 
-  static String m56(p0, p1) => "${p0} záznamů · ${p1}";
+  static String m57(p0, p1) => "${p0} záznamů · ${p1}";
 
-  static String m57(p0) => "První pracovní den: ${p0}";
+  static String m58(p0) => "První pracovní den: ${p0}";
 
-  static String m58(p0) => "Jednotlivá směna · ${p0}";
+  static String m59(p0) => "Jednotlivá směna · ${p0}";
 
-  static String m59(p0) => "Datum: ${p0}";
+  static String m60(p0) => "Datum: ${p0}";
 
-  static String m60(p0, p1) =>
+  static String m61(p0, p1) =>
       "${p0} bude volným dnem pro ${p1}. Týdenní cyklus ostatních dnů se nezmění.";
 
-  static String m61(p0) => "Směna zcela odebrána z rozpisu na ${p0}";
+  static String m62(p0) => "Směna zcela odebrána z rozpisu na ${p0}";
 
-  static String m62(p0, p1, p2) =>
+  static String m63(p0, p1, p2) =>
       "${p0} dne ${p1} bude zcela odebrána z rozpisu zaměstnance ${p2} i z PDF.";
 
-  static String m63(p0) => "Cyklus směn · ${p0}";
+  static String m64(p0) => "Cyklus směn · ${p0}";
 
-  static String m64(p0) => "Datum začátku cyklu: ${p0}";
+  static String m65(p0) => "Datum začátku cyklu: ${p0}";
 
-  static String m65(p0) => "Týden ${p0}";
+  static String m66(p0) => "Týden ${p0}";
 
-  static String m66(p0, p1, p2, p3, p4) =>
+  static String m67(p0, p1, p2, p3, p4) =>
       "${p0} · přestávka ${p1} min · placeno ${p2} · ${p3} · ${p4}";
 
-  static String m67(p0, p1) =>
+  static String m68(p0, p1) =>
       "Platí od ${p0} · pracovní dny: ${p1} · opakuje se dokola";
 
-  static String m68(p0, p1) =>
+  static String m69(p0, p1) =>
       "${p0} směn · ${p1} dnů volna · klepnutím rozbalíte";
 
-  static String m69(p0) => "Navíc: ${p0}";
+  static String m70(p0) => "Směna navíc: ${p0}";
 
-  static String m70(p0) => "Smazat: ${p0}";
+  static String m71(p0) => "Smazat: ${p0}";
 
-  static String m71(p0) => "Řidič · fixní mzda ${p0} Kč/měs.";
+  static String m72(p0) => "Řidič · fixní mzda ${p0} Kč/měs.";
 
-  static String m72(p0) => "Pracovní sazba · ${p0} Kč/h";
+  static String m73(p0) => "Pracovní sazba · ${p0} Kč/h";
 
-  static String m73(p0, p1) =>
+  static String m74(p0, p1) =>
       "Pracovní · ${p0} Kč/h  •  Agenturní · ${p1} Kč/h";
 
-  static String m74(p0) => "${p0} Kč pracovníkovi";
+  static String m75(p0) => "${p0} Kč pracovníkovi";
 
-  static String m75(p0, p1) => "${p0} směn · ${p1}";
+  static String m76(p0, p1) => "${p0} směn · ${p1}";
 
-  static String m76(p0, p1) => "${p0} dokončených směn · ${p1}";
+  static String m77(p0, p1) => "${p0} dokončených směn · ${p1}";
 
-  static String m77(p0, p1) => "Mzda ${p0} Kč · přesčasy ${p1} Kč";
+  static String m78(p0, p1) => "Mzda ${p0} Kč · přesčasy ${p1} Kč";
 
-  static String m78(p0, p1) => "${p0} Kč/h · ${p1}";
+  static String m79(p0, p1) => "${p0} Kč/h · ${p1}";
 
-  static String m79(p0) => "${p0} Kč/h · pouze správce";
+  static String m80(p0) => "${p0} Kč/h · pouze správce";
 
-  static String m80(p0, p1) =>
+  static String m81(p0, p1) =>
       "Import dokončen: ${p0} vytvořeno, ${p1} aktualizováno";
 
-  static String m81(p0) => "${p0} účtů v systému";
+  static String m82(p0) => "${p0} účtů v systému";
 
-  static String m82(p0) =>
+  static String m83(p0) =>
       "${p0} nebude dostupný pro nová přiřazení. Historie jízd zůstane zachována.";
 
-  static String m83(p0, p1) =>
+  static String m84(p0, p1) =>
       "${p0} · ${p1}. Jízda zůstane v historii se stavem Zrušeno.";
 
-  static String m84(p0, p1, p2) => "${p0} · ${p1} · ${p2} míst";
+  static String m85(p0, p1, p2) => "${p0} · ${p1} · ${p2} míst";
 
-  static String m85(p0) => "Ubytování · ${p0} Kč/měs.";
+  static String m86(p0) => "Ubytování · ${p0} Kč/měs.";
 
-  static String m86(p0) => "Datum začátku směny: ${p0}";
+  static String m87(p0) => "Datum začátku směny: ${p0}";
 
-  static String m87(p0) => "Od ${p0}";
+  static String m88(p0) => "Od ${p0}";
 
-  static String m88(p0) => "před ${p0} s";
+  static String m89(p0) => "před ${p0} s";
 
-  static String m89(p0) => "před ${p0} min";
+  static String m90(p0) => "před ${p0} min";
 
-  static String m90(p0, p1, p2) => "${p0} · ${p1} — Cestujících: ${p2}";
+  static String m91(p0, p1, p2) => "${p0} · ${p1} — Cestujících: ${p2}";
 
-  static String m91(p0) => "Vítejte, ${p0}";
-
-  static String m92(p0) => "Schváleno: ${p0}";
+  static String m92(p0) => "Vítejte, ${p0}";
 
   static String m93(p0, p1, p2) => "${p0} · ${p1} dokončených směn · ${p2}";
 
   static String m94(p0) => "Žádost čeká na rozhodnutí: ${p0}";
 
-  static String m95(p0) => "Celkem ${p0}";
+  static String m95(p0) => "Začíná za ${p0} h";
 
-  static String m96(p0) => "Začíná za ${p0} h";
+  static String m96(p0, p1) => "Další: ${p0} · ${p1}";
 
-  static String m97(p0, p1) => "Další: ${p0} · ${p1}";
+  static String m97(p0, p1) => "Oběd ${p0} min · placeno ${p1}";
 
-  static String m98(p0, p1) => "Oběd ${p0} min · placeno ${p1}";
+  static String m98(p0) => "Fixní ${p0}";
 
-  static String m99(p0) => "Fixní ${p0}";
+  static String m99(p0, p1) => "${p0} · plánovaný odjezd ${p1}";
 
-  static String m100(p0, p1) => "${p0} · plánovaný odjezd ${p1}";
+  static String m100(p0) => "Vaše zastávka: ${p0}";
 
-  static String m101(p0) => "Vaše zastávka: ${p0}";
+  static String m101(p0) => "${p0} Kč/měs.";
 
-  static String m102(p0) => "${p0} Kč/měs.";
+  static String m102(p0) => "Zastávky trasy ${p0}";
 
-  static String m103(p0) => "Zastávky trasy ${p0}";
+  static String m103(p0) => "Autobus: ${p0}";
 
-  static String m104(p0) => "Autobus: ${p0}";
+  static String m104(p0, p1) => "Řidič: ${p0} · odjezd ${p1}";
 
-  static String m105(p0, p1) => "Řidič: ${p0} · odjezd ${p1}";
+  static String m105(p0) => "Trasa ${p0}";
 
-  static String m106(p0) => "Trasa ${p0}";
+  static String m106(p0) => "Poslední zastávka ${p0}";
 
-  static String m107(p0) => "Poslední zastávka ${p0}";
+  static String m107(p0) => "Pracovníci · ${p0}";
 
-  static String m108(p0) => "Pracovníci · ${p0}";
+  static String m108(p0) => "${p0} osob";
 
-  static String m109(p0) => "${p0} osob";
-
-  static String m110(p0) =>
+  static String m109(p0) =>
       "${p0}: profil, fotografie, relace, směny, přesčasy, polohy a mzdové údaje budou nenávratně smazány. Údaje ostatních zaměstnanců zůstanou bez odkazu na tento účet.";
 
-  static String m111(p0) => "${p0} Kč/h";
+  static String m110(p0) => "${p0} Kč/h";
 
-  static String m112(p0, p1) => "${p0} h ${p1} min";
+  static String m111(p0, p1) => "${p0} h ${p1} min";
 
-  static String m113(p0, p1) => "${p0} · odjezd ${p1}";
+  static String m112(p0, p1) => "${p0} · odjezd ${p1}";
 
-  static String m114(p0) => "Dobrý den, ${p0}";
+  static String m113(p0) => "Dobrý den, ${p0}";
 
-  static String m115(p0, p1) => "${p0} — směna — ${p1}";
+  static String m114(p0, p1) => "${p0} — směna — ${p1}";
 
-  static String m116(p0) => "${p0} po směně";
+  static String m115(p0) => "${p0} po směně";
 
-  static String m117(p0) => "${p0} před směnou";
+  static String m116(p0) => "${p0} před směnou";
 
-  static String m118(p0) => "Výplata: ${p0}";
+  static String m117(p0) => "Výplata: ${p0}";
 
-  static String m119(p0) => "+${p0} h";
+  static String m118(p0) => "+${p0} h";
 
-  static String m120(p0) => "Ke schválení: ${p0}";
+  static String m119(p0) => "Ke schválení: ${p0}";
 
-  static String m121(p0, p1) => "Strana ${p0} z ${p1}";
+  static String m120(p0) => "Vyměřeno za ${p0}";
 
-  static String m122(p0) => "Celkem: ${p0}";
+  static String m121(p0) => "zálohy ${p0} %";
 
-  static String m123(p0, p1) => "${p0} směn · ${p1}";
+  static String m122(p0) => "Schváleno ${p0} %";
 
-  static String m124(p0) => "Den ${p0}";
+  static String m123(p0) => "${p0} h";
 
-  static String m125(p0) => "Odesláno: ${p0}";
+  static String m124(p0) => "bydlení ${p0} %";
 
-  static String m126(p0) => "Vyřízeno: ${p0}";
+  static String m125(p0) => "nepřišlo: ${p0}";
 
-  static String m127(p0) => "Datum směny: ${p0}";
+  static String m126(p0) => "z ${p0} podle rozpisu";
 
-  static String m128(p0) => "Nepracuje od: ${p0}";
+  static String m127(p0) => "déle než dva dny: ${p0}";
 
-  static String m129(p0) => "Platí od ${p0}";
+  static String m128(p0) => "přesčasy ${p0}";
 
-  static String m130(p0, p1) => "Od ${p0} do ${p1} (nezahrnuje)";
+  static String m129(p0) => "k výplatě ${p0} %";
 
-  static String m131(p0) => "Obnovení: ${p0}";
+  static String m130(p0) => "${p0} % plánu";
 
-  static String m132(p0) => "Poslední den dovolené: ${p0}";
+  static String m131(p0, p1) => "${p0} z ${p1}";
 
-  static String m133(p0) => "Zastávka ${p0}";
+  static String m132(p0) => "Problémy se svozem: ${p0}";
 
-  static String m134(p0) => "zastávek: ${p0}";
+  static String m133(p0, p1) => "Nejslabší den — ${p0}: ${p1} % plánu.";
 
-  static String m135(p0, p1) => "${p0} · zastávek: ${p1}";
+  static String m134(p0) => "týdnů: ${p0}";
 
-  static String m136(p0) => "Mzda za ${p0}";
+  static String m135(p0, p1) => "${p0} os. · ${p1}";
 
-  static String m137(p0) => "Platí výchozí datum: ${p0}";
+  static String m136(p0, p1) => "${p0} / ${p1}";
 
-  static String m138(p0) => "nemocenská do ${p0}";
+  static String m137(p0) => "Celkem: ${p0}";
 
-  static String m139(p0) => "dovolená do ${p0}";
+  static String m138(p0, p1) => "${p0} směn · ${p1}";
 
-  static String m140(p0) => "Mimořádná směna · ${p0}";
+  static String m139(p0) => "Den ${p0}";
 
-  static String m141(p0) => "+${p0} přesčas · placeno zvlášť";
+  static String m140(p0) => "Odesláno: ${p0}";
 
-  static String m142(p0) => "Placeno ${p0} – přestávka se neplatí";
+  static String m141(p0) => "Vyřízeno: ${p0}";
 
-  static String m143(p0) => "„${p0}“ bude odstraněna ze seznamu.";
+  static String m142(p0) => "Datum směny: ${p0}";
 
-  static String m144(p0, p1) =>
+  static String m143(p0) => "Nepracuje od: ${p0}";
+
+  static String m144(p0) => "Platí od ${p0}";
+
+  static String m145(p0, p1) => "Od ${p0} do ${p1} (nezahrnuje)";
+
+  static String m146(p0) => "Obnovení: ${p0}";
+
+  static String m147(p0) => "Poslední den dovolené: ${p0}";
+
+  static String m148(p0) => "Zastávka ${p0}";
+
+  static String m149(p0) => "zastávek: ${p0}";
+
+  static String m150(p0, p1) => "${p0} · zastávek: ${p1}";
+
+  static String m151(p0) => "Mzda za ${p0}";
+
+  static String m152(p0) => "Platí výchozí datum: ${p0}";
+
+  static String m153(p0) => "nemocenská do ${p0}";
+
+  static String m154(p0) => "dovolená do ${p0}";
+
+  static String m155(p0) => "Mimořádná směna · ${p0}";
+
+  static String m156(p0) => "+${p0} přesčas · placeno zvlášť";
+
+  static String m157(p0) => "Placeno ${p0} – přestávka se neplatí";
+
+  static String m158(p0) => "„${p0}“ bude odstraněna ze seznamu.";
+
+  static String m159(p0, p1) =>
       "Všichni lidé a jízdy zastávky „${p0}“ přejdou na „${p1}“ a první bude smazána. Nelze to vrátit.";
 
-  static String m145(p0, p1) => "Zaměstnanců: ${p0} · stálých jízd: ${p1}";
+  static String m160(p0, p1) => "Zaměstnanců: ${p0} · stálých jízd: ${p1}";
 
-  static String m146(p0, p1) =>
+  static String m161(p0, p1) =>
       "Počet cestujících: ${p0}, míst: ${p1}. Zkontrolujte kapacitu.";
 
-  static String m147(p0) => "Vyžaduje pozornost: ${p0}";
+  static String m162(p0) => "Vyžaduje pozornost: ${p0}";
 
-  static String m148(p0) => "Cestující · ${p0}";
+  static String m163(p0) => "Cestující · ${p0}";
 
-  static String m149(p0) => "Jízd: ${p0}";
+  static String m164(p0) => "Jízd: ${p0}";
 
-  static String m150(p0) => "Časy zastávek na ${p0} uloženy";
+  static String m165(p0) => "Časy zastávek na ${p0} uloženy";
 
-  static String m151(p0) => "zastávka „${p0}“ není v jízdě";
+  static String m166(p0) => "zastávka „${p0}“ není v jízdě";
 
-  static String m152(p0, p1) => "Příjezd do práce ${p0} · směna od ${p1}";
+  static String m167(p0, p1) => "Příjezd do práce ${p0} · směna od ${p1}";
 
-  static String m153(p0) =>
+  static String m168(p0) =>
       "„${p0}“: budoucí jízdy budou smazány, odjeté zůstanou.";
 
-  static String m154(p0) => "${p0} os.";
+  static String m169(p0) => "${p0} os.";
 
-  static String m155(p0) => "nyní: ${p0}";
+  static String m170(p0) => "nyní: ${p0}";
 
-  static String m156(p0, p1) => "Odjezd z práce ${p0} · směna do ${p1}";
+  static String m171(p0, p1) => "Odjezd z práce ${p0} · směna do ${p1}";
 
-  static String m157(p0) => "Už je v jiném svozu pro stejnou směnu: ${p0}";
+  static String m172(p0) => "Už je v jiném svozu pro stejnou směnu: ${p0}";
 
-  static String m158(p0) => "zaměstnanců: ${p0}";
+  static String m173(p0) => "zaměstnanců: ${p0}";
 
-  static String m159(p0) => "Zastávky zaměstnanců nejsou v jízdě: ${p0}";
+  static String m174(p0) => "Zastávky zaměstnanců nejsou v jízdě: ${p0}";
 
-  static String m160(p0) => "vybráno: ${p0}";
+  static String m175(p0) => "vybráno: ${p0}";
 
-  static String m161(p0) => "Bez zastávky: ${p0}. Přiřaďte zastávku:";
+  static String m176(p0) => "Bez zastávky: ${p0}. Přiřaďte zastávku:";
 
-  static String m162(p0) => "Zrušených dnů: ${p0}";
+  static String m177(p0) => "Zrušených dnů: ${p0}";
 
-  static String m163(p0) => "Ručně změněných dnů: ${p0}";
+  static String m178(p0) => "Ručně změněných dnů: ${p0}";
 
-  static String m164(p0) =>
+  static String m179(p0) =>
       "Jízdy „${p0}“ v budoucích dnech budou odstraněny. Zahájené a minulé zůstanou.";
 
-  static String m165(p0) => "od ${p0}";
+  static String m180(p0) => "od ${p0}";
 
-  static String m166(p0) => "do ${p0}";
+  static String m181(p0) => "do ${p0}";
 
-  static String m167(p0) =>
+  static String m182(p0) =>
       "Dny stálých jízd po ${p0} vznikají, až když se otevřou v kalendáři stálé jízdy. Zde jsou jízdy, které už existují.";
 
-  static String m168(p0) => "Nyní ${p0}";
+  static String m183(p0) => "Nyní ${p0}";
 
-  static String m169(p0) =>
+  static String m184(p0) =>
       "${p0} zmizí ze seznamu vozidel. Pokud má jízdy v historii, zůstane v archivu a bude smazán spolu s nimi.";
 
-  static String m170(p0, p1) => "${p0} · ${p1} míst";
+  static String m185(p0, p1) => "${p0} · ${p1} míst";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -660,20 +690,32 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "czech": MessageLookupByLibrary.simpleMessage("Čeština"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Tmavý"),
-    "dayPriority": m17,
+    "datePickerChoose": m17,
+    "datePickerChooseNothing": MessageLookupByLibrary.simpleMessage("Vybrat"),
+    "datePickerMonthHint": MessageLookupByLibrary.simpleMessage(
+      "Vyberte měsíc, potom den",
+    ),
+    "datePickerNextYear": MessageLookupByLibrary.simpleMessage("Další rok"),
+    "datePickerPickMonth": MessageLookupByLibrary.simpleMessage("Vybrat měsíc"),
+    "datePickerPreviousYear": MessageLookupByLibrary.simpleMessage(
+      "Předchozí rok",
+    ),
+    "dayPriority": m18,
     "directories": MessageLookupByLibrary.simpleMessage("Číselníky"),
     "driver": MessageLookupByLibrary.simpleMessage("Řidič"),
     "driverAllPeople": MessageLookupByLibrary.simpleMessage("Všichni lidé"),
     "driverCompleteTrip": MessageLookupByLibrary.simpleMessage(
-      "Jízda dokončena",
+      "Dokončit jízdu",
     ),
+    "driverDaySummary": m19,
+    "driverDayTrips": MessageLookupByLibrary.simpleMessage("Jízdy dne"),
     "driverDelayAction": MessageLookupByLibrary.simpleMessage(
       "Oznámit zpoždění",
     ),
     "driverDelayMessage": MessageLookupByLibrary.simpleMessage(
       "Zpráva cestujícím",
     ),
-    "driverDelayMinutes": m18,
+    "driverDelayMinutes": m20,
     "driverDelayNotification": MessageLookupByLibrary.simpleMessage(
       "Zpoždění svozu",
     ),
@@ -709,21 +751,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverHandoverSendRequest": MessageLookupByLibrary.simpleMessage(
       "Odeslat žádost",
     ),
-    "driverNextTripSlide": MessageLookupByLibrary.simpleMessage("Další jízda"),
+    "driverLocationNotShared": MessageLookupByLibrary.simpleMessage(
+      "poloha se nesdílí",
+    ),
+    "driverLocationShared": MessageLookupByLibrary.simpleMessage(
+      "poloha se sdílí",
+    ),
     "driverNoReplacement": MessageLookupByLibrary.simpleMessage(
       "Žádní další aktivní řidiči",
     ),
     "driverPreviousTrip": MessageLookupByLibrary.simpleMessage(
       "Nejprve dokončete předchozí jízdu",
     ),
-    "driverPreviousTripSlide": MessageLookupByLibrary.simpleMessage(
-      "Předchozí jízda",
-    ),
     "driverReplacement": MessageLookupByLibrary.simpleMessage("Náhradní řidič"),
-    "driverShowPassengers": m19,
     "driverStartTrip": MessageLookupByLibrary.simpleMessage("Zahájit jízdu"),
-    "driverStopAlighting": m20,
-    "driverStopBoarding": m21,
+    "driverStopAlighting": m21,
+    "driverStopBoarding": m22,
     "driverTodayOnly": MessageLookupByLibrary.simpleMessage(
       "Akce je dostupná pouze pro vaše dnešní nedokončené jízdy",
     ),
@@ -733,21 +776,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverTripNotStarted": MessageLookupByLibrary.simpleMessage(
       "Nejprve zahajte jízdu",
     ),
-    "driverTripPassengerSubtitle": m22,
+    "driverTripPassengerSubtitle": m23,
     "driverTripPassengers": MessageLookupByLibrary.simpleMessage(
       "Cestující jízdy",
     ),
-    "driverTripSlidePosition": m23,
+    "driverTripSlidePosition": m24,
     "driverTripTooEarly": MessageLookupByLibrary.simpleMessage(
       "Čas odjezdu ještě nenastal",
     ),
-    "driverTripsProgress": m24,
     "driverTripsSequentialHint": MessageLookupByLibrary.simpleMessage(
       "Nová jízda musí začít až po poslední zastávce předchozí jízdy.",
     ),
     "driverTripsThatDay": MessageLookupByLibrary.simpleMessage(
       "Další jízdy řidiče v tento den",
     ),
+    "driverWorkdayFinish": MessageLookupByLibrary.simpleMessage("Ukončit"),
+    "driverWorkdayOff": MessageLookupByLibrary.simpleMessage(
+      "Pracovní den nezačal",
+    ),
+    "driverWorkdayOn": MessageLookupByLibrary.simpleMessage(
+      "Pracovní den běží",
+    ),
+    "driverWorkdaySince": m25,
+    "driverWorkdayStart": MessageLookupByLibrary.simpleMessage("Začít"),
     "e0": MessageLookupByLibrary.simpleMessage(
       "Nelze se připojit k serveru. Zkontrolujte API a síť.",
     ),
@@ -967,7 +1018,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Vzorec nemá uložený výsledek. Před importem soubor v Excelu přepočítejte a uložte.",
     ),
     "expandSidebar": MessageLookupByLibrary.simpleMessage("Rozbalit nabídku"),
-    "extraShiftAsRegular": m25,
+    "extraShiftAsRegular": m26,
     "extraShiftExists": MessageLookupByLibrary.simpleMessage(
       "Směna navíc na toto datum už existuje nebo čeká na rozhodnutí.",
     ),
@@ -992,8 +1043,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "handoverAlreadyAsked": MessageLookupByLibrary.simpleMessage(
       "Žádost už byla odeslána",
     ),
-    "handoverAnsweredOn": m26,
-    "handoverFrom": m27,
+    "handoverAnsweredOn": m27,
+    "handoverFrom": m28,
     "handoverNoTrips": MessageLookupByLibrary.simpleMessage(
       "V nejbližších týdnech nemáte žádné naplánované jízdy",
     ),
@@ -1008,7 +1059,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Čeká na odpověď",
     ),
     "handoverStatusRejected": MessageLookupByLibrary.simpleMessage("Odmítnuto"),
-    "handoverTo": m28,
+    "handoverTo": m29,
     "handoverTrip": MessageLookupByLibrary.simpleMessage("Jízda"),
     "handoverTripSearch": MessageLookupByLibrary.simpleMessage(
       "Datum nebo název jízdy",
@@ -1017,28 +1068,28 @@ class MessageLookup extends MessageLookupByLibrary {
       "Žádné jízdy nenalezeny",
     ),
     "home": MessageLookupByLibrary.simpleMessage("Domů"),
-    "homeBusAt": m29,
+    "homeBusAt": m30,
     "homeBusNotAssigned": MessageLookupByLibrary.simpleMessage(
       "Čas svozu ještě není určen",
     ),
-    "homeInHours": m30,
-    "homeInMinutes": m31,
+    "homeInHours": m31,
+    "homeInMinutes": m32,
     "homeNextShift": MessageLookupByLibrary.simpleMessage("Další směna"),
     "homeNotAssigned": MessageLookupByLibrary.simpleMessage("Nepřiřazena"),
-    "homePayableFor": m32,
+    "homePayableFor": m33,
     "homeShiftToday": MessageLookupByLibrary.simpleMessage("Dnešní směna"),
-    "homeShiftsHours": m33,
+    "homeShiftsHours": m34,
     "homeTomorrow": MessageLookupByLibrary.simpleMessage("Zítra"),
     "issueAssignStop": MessageLookupByLibrary.simpleMessage(
       "Přiřadit zastávku",
     ),
     "issueCreateTrip": MessageLookupByLibrary.simpleMessage("Vytvořit jízdu"),
-    "issueCrewConflictDriver": m34,
-    "issueCrewConflictVehicle": m35,
-    "issueDates": m36,
-    "issueNeedsCommute": m37,
-    "issueNoStop": m38,
-    "issueOverCapacity": m39,
+    "issueCrewConflictDriver": m35,
+    "issueCrewConflictVehicle": m36,
+    "issueDates": m37,
+    "issueNeedsCommute": m38,
+    "issueNoStop": m39,
+    "issueOverCapacity": m40,
     "issuePassengerAdded": MessageLookupByLibrary.simpleMessage(
       "Cestující přidán do jízdy",
     ),
@@ -1051,17 +1102,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "issueReasonOvertimeBefore": MessageLookupByLibrary.simpleMessage(
       "přesčas před směnou",
     ),
-    "issueSeatOnTrip": m40,
-    "issueStopNotInTrip": m41,
+    "issueSeatOnTrip": m41,
+    "issueStopNotInTrip": m42,
     "issueTemplateNotRunning": MessageLookupByLibrary.simpleMessage(
       "Jízdy nevznikají: řidič, autobus nebo pracoviště není k dispozici",
     ),
-    "issueTimeMismatchIn": m42,
-    "issueTimeMismatchOut": m43,
+    "issueTimeMismatchIn": m43,
+    "issueTimeMismatchOut": m44,
     "issueTripNotCreated": MessageLookupByLibrary.simpleMessage(
       "Jízda nevznikla: řidič nebo autobus odjíždí ve stejnou dobu",
     ),
-    "issueWorkplaceAddress": m44,
+    "issueWorkplaceAddress": m45,
     "language": MessageLookupByLibrary.simpleMessage("Jazyk"),
     "lastChiefAdministrator": MessageLookupByLibrary.simpleMessage(
       "Posledního aktivního hlavního administrátora nelze smazat, deaktivovat ani mu odebrat roli.",
@@ -1071,7 +1122,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "logout": MessageLookupByLibrary.simpleMessage("Odhlásit se"),
     "logoutAccount": MessageLookupByLibrary.simpleMessage("Odhlásit se z účtu"),
     "m0": MessageLookupByLibrary.simpleMessage("Řidič není přiřazen"),
-    "m1": m45,
+    "m1": m46,
     "m10": MessageLookupByLibrary.simpleMessage("Čekají na rozhodnutí"),
     "m100": MessageLookupByLibrary.simpleMessage("Z práce"),
     "m101": MessageLookupByLibrary.simpleMessage("Trasa je aktivní"),
@@ -1170,18 +1221,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "m155": MessageLookupByLibrary.simpleMessage(
       "První pracovní den: neuveden",
     ),
-    "m156": m46,
+    "m156": m47,
     "m157": MessageLookupByLibrary.simpleMessage("Vymazat datum"),
     "m158": MessageLookupByLibrary.simpleMessage("Telefon"),
     "m159": MessageLookupByLibrary.simpleMessage("Adresa"),
     "m16": MessageLookupByLibrary.simpleMessage("Žádné aktivní trasy"),
     "m160": MessageLookupByLibrary.simpleMessage("Účet je aktivní"),
     "m161": MessageLookupByLibrary.simpleMessage("Smazat roli?"),
-    "m162": m47,
+    "m162": m48,
     "m163": MessageLookupByLibrary.simpleMessage("Role smazána"),
     "m164": MessageLookupByLibrary.simpleMessage("Roli se nepodařilo smazat"),
     "m165": MessageLookupByLibrary.simpleMessage("Smazat pracoviště?"),
-    "m166": m48,
+    "m166": m49,
     "m167": MessageLookupByLibrary.simpleMessage("Pracoviště smazáno"),
     "m168": MessageLookupByLibrary.simpleMessage(
       "Pracoviště se nepodařilo smazat",
@@ -1201,9 +1252,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "m179": MessageLookupByLibrary.simpleMessage(
       "Mzdový soubor se nepodařilo připravit",
     ),
-    "m18": m49,
+    "m18": m50,
     "m180": MessageLookupByLibrary.simpleMessage("Uložit mzdový přehled"),
-    "m181": m50,
+    "m181": m51,
     "m182": MessageLookupByLibrary.simpleMessage(
       "Osobní přehled se nepodařilo připravit",
     ),
@@ -1218,9 +1269,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Český rozpis směn PDF uložen",
     ),
     "m187": MessageLookupByLibrary.simpleMessage("Smazat typ směny?"),
-    "m188": m51,
+    "m188": m52,
     "m189": MessageLookupByLibrary.simpleMessage("Typ směny smazán"),
-    "m19": m52,
+    "m19": m53,
     "m190": MessageLookupByLibrary.simpleMessage(
       "Typ směny se nepodařilo smazat",
     ),
@@ -1232,7 +1283,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m194": MessageLookupByLibrary.simpleMessage("Mzdy PDF"),
     "m195": MessageLookupByLibrary.simpleMessage("Nový typ směny"),
     "m196": MessageLookupByLibrary.simpleMessage("Aktivní typy směn"),
-    "m197": m53,
+    "m197": m54,
     "m198": MessageLookupByLibrary.simpleMessage("Pracovníci k rozdělení"),
     "m199": MessageLookupByLibrary.simpleMessage("Pracovní dny lze nastavit"),
     "m2": MessageLookupByLibrary.simpleMessage("Dnešní přehled BC Profession"),
@@ -1240,13 +1291,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "m200": MessageLookupByLibrary.simpleMessage(
       "Plánovaný příjem zaměstnanců",
     ),
-    "m201": m54,
-    "m202": m55,
+    "m201": m55,
+    "m202": m56,
     "m203": MessageLookupByLibrary.simpleMessage(
       "Mzda a přesčasy po odečtení ubytování",
     ),
     "m204": MessageLookupByLibrary.simpleMessage("Přiřazené přesčasy"),
-    "m205": m56,
+    "m205": m57,
     "m206": MessageLookupByLibrary.simpleMessage("Typy směn"),
     "m207": MessageLookupByLibrary.simpleMessage(
       "Správce určuje začátek, konec a účel směny",
@@ -1269,7 +1320,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m216": MessageLookupByLibrary.simpleMessage(
       "První pracovní den není uveden — běžné směny se zatím nepočítají.",
     ),
-    "m217": m57,
+    "m217": m58,
     "m218": MessageLookupByLibrary.simpleMessage("Přesčasy"),
     "m219": MessageLookupByLibrary.simpleMessage(
       "Samostatná přiřazení s pracovní a agenturní sazbou stanovenou k datu přiřazení",
@@ -1304,8 +1355,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Seznam se zobrazí po zadání jména, přihlášení nebo jiných údajů",
     ),
     "m233": MessageLookupByLibrary.simpleMessage("Změňte nebo vymažte hledání"),
-    "m234": m58,
-    "m235": m59,
+    "m234": m59,
+    "m235": m60,
     "m236": MessageLookupByLibrary.simpleMessage("Přiřazení pro tento den"),
     "m237": MessageLookupByLibrary.simpleMessage("Volno — odebrat směnu"),
     "m238": MessageLookupByLibrary.simpleMessage("Začátek pro zaměstnance"),
@@ -1327,33 +1378,33 @@ class MessageLookup extends MessageLookupByLibrary {
       "Cyklus se nepodařilo obnovit",
     ),
     "m245": MessageLookupByLibrary.simpleMessage("Smazat směnu z rozpisu?"),
-    "m246": m60,
+    "m246": m61,
     "m247": MessageLookupByLibrary.simpleMessage("Smazat směnu"),
-    "m248": m61,
+    "m248": m62,
     "m249": MessageLookupByLibrary.simpleMessage("Směnu se nepodařilo smazat"),
     "m25": MessageLookupByLibrary.simpleMessage("Export XLSX se nezdařil"),
     "m250": MessageLookupByLibrary.simpleMessage("Smazat mimořádnou směnu?"),
-    "m251": m62,
+    "m251": m63,
     "m252": MessageLookupByLibrary.simpleMessage(
       "Mimořádná směna odebrána z rozpisu i PDF",
     ),
     "m253": MessageLookupByLibrary.simpleMessage(
       "Mimořádnou směnu se nepodařilo smazat",
     ),
-    "m254": m63,
-    "m255": m64,
+    "m254": m64,
+    "m255": m65,
     "m256": MessageLookupByLibrary.simpleMessage("Od prvního pracovního dne"),
     "m257": MessageLookupByLibrary.simpleMessage("Pracovní dny v týdnu"),
     "m258": MessageLookupByLibrary.simpleMessage(
       "Nevybrané dny jsou automaticky volné.",
     ),
-    "m259": m65,
+    "m259": m66,
     "m26": MessageLookupByLibrary.simpleMessage("Uložit seznam zaměstnanců"),
     "m260": MessageLookupByLibrary.simpleMessage("Odebrat týden"),
     "m261": MessageLookupByLibrary.simpleMessage("Přidat týden"),
     "m262": MessageLookupByLibrary.simpleMessage("Uložit cyklus"),
     "m263": MessageLookupByLibrary.simpleMessage("Týdenní cyklus uložen"),
-    "m264": m66,
+    "m264": m67,
     "m265": MessageLookupByLibrary.simpleMessage("Mimořádná"),
     "m266": MessageLookupByLibrary.simpleMessage("Aktivní"),
     "m267": MessageLookupByLibrary.simpleMessage("Deaktivována"),
@@ -1361,10 +1412,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "m269": MessageLookupByLibrary.simpleMessage("Smazat typ směny"),
     "m27": MessageLookupByLibrary.simpleMessage("Seznam zaměstnanců uložen"),
     "m270": MessageLookupByLibrary.simpleMessage("Cyklus zatím není přiřazen"),
-    "m271": m67,
+    "m271": m68,
     "m272": MessageLookupByLibrary.simpleMessage("Náhled rozpisu"),
     "m273": MessageLookupByLibrary.simpleMessage("Rozpis zatím není načten"),
-    "m274": m68,
+    "m274": m69,
     "m275": MessageLookupByLibrary.simpleMessage(
       "Ve vybraném měsíci nejsou směny.",
     ),
@@ -1375,30 +1426,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "m278": MessageLookupByLibrary.simpleMessage(
       "Jednotlivě přiřazeno správcem",
     ),
-    "m279": m69,
+    "m279": m70,
     "m28": MessageLookupByLibrary.simpleMessage("Vyberte jeden soubor XLSX"),
     "m280": MessageLookupByLibrary.simpleMessage("Smazat mimořádnou směnu"),
-    "m281": m70,
+    "m281": m71,
     "m282": MessageLookupByLibrary.simpleMessage("Přiřadit směnu"),
     "m283": MessageLookupByLibrary.simpleMessage("Upravit nebo odebrat směnu"),
     "m284": MessageLookupByLibrary.simpleMessage(
       "Zcela odebrat směnu z rozpisu",
     ),
     "m285": MessageLookupByLibrary.simpleMessage("Obnovit týdenní cyklus"),
-    "m286": m71,
-    "m287": m72,
-    "m288": m73,
-    "m289": m74,
+    "m286": m72,
+    "m287": m73,
+    "m288": m74,
+    "m289": m75,
     "m29": MessageLookupByLibrary.simpleMessage("Vyberte soubor XLSX"),
     "m290": MessageLookupByLibrary.simpleMessage("Plánovaný příjem"),
-    "m291": m75,
+    "m291": m76,
     "m292": MessageLookupByLibrary.simpleMessage(
       "Fixní částka za vybrané období",
     ),
-    "m293": m76,
+    "m293": m77,
     "m294": MessageLookupByLibrary.simpleMessage("Mzda pracovníka za přesčasy"),
     "m295": MessageLookupByLibrary.simpleMessage("Agenturní příjem"),
-    "m296": m77,
+    "m296": m78,
     "m297": MessageLookupByLibrary.simpleMessage("Mzdový přehled PDF"),
     "m298": MessageLookupByLibrary.simpleMessage("Rozpis směn PDF"),
     "m299": MessageLookupByLibrary.simpleMessage("Bez poznámky"),
@@ -1414,8 +1465,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "m303": MessageLookupByLibrary.simpleMessage("Zpět"),
     "m304": MessageLookupByLibrary.simpleMessage("Zrušit"),
     "m305": MessageLookupByLibrary.simpleMessage("Mzda pracovníka za přesčasy"),
-    "m306": m78,
-    "m307": m79,
+    "m306": m79,
+    "m307": m80,
     "m308": MessageLookupByLibrary.simpleMessage(
       "Nejprve vytvořte aktivního pracovníka",
     ),
@@ -1433,7 +1484,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m317": MessageLookupByLibrary.simpleMessage("Zadejte název"),
     "m318": MessageLookupByLibrary.simpleMessage("Kód (latinkou)"),
     "m319": MessageLookupByLibrary.simpleMessage("Například: morning_a"),
-    "m32": m80,
+    "m32": m81,
     "m320": MessageLookupByLibrary.simpleMessage("Začátek HH:MM"),
     "m321": MessageLookupByLibrary.simpleMessage("Neplatný čas"),
     "m322": MessageLookupByLibrary.simpleMessage("Konec HH:MM"),
@@ -1467,7 +1518,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m338": MessageLookupByLibrary.simpleMessage("Typ je aktivní"),
     "m339": MessageLookupByLibrary.simpleMessage("leden"),
-    "m34": m81,
+    "m34": m82,
     "m340": MessageLookupByLibrary.simpleMessage("únor"),
     "m341": MessageLookupByLibrary.simpleMessage("březen"),
     "m342": MessageLookupByLibrary.simpleMessage("duben"),
@@ -1495,7 +1546,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m360": MessageLookupByLibrary.simpleMessage("Autobus přidán"),
     "m361": MessageLookupByLibrary.simpleMessage("Autobus aktualizován"),
     "m362": MessageLookupByLibrary.simpleMessage("Deaktivovat autobus?"),
-    "m363": m82,
+    "m363": m83,
     "m364": MessageLookupByLibrary.simpleMessage("Deaktivovat"),
     "m365": MessageLookupByLibrary.simpleMessage("Autobus deaktivován"),
     "m366": MessageLookupByLibrary.simpleMessage(
@@ -1505,7 +1556,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m368": MessageLookupByLibrary.simpleMessage("Jízda aktualizována"),
     "m369": MessageLookupByLibrary.simpleMessage("Zrušit jízdu?"),
     "m37": MessageLookupByLibrary.simpleMessage("Vytvořit"),
-    "m370": m83,
+    "m370": m84,
     "m371": MessageLookupByLibrary.simpleMessage("Zrušit jízdu"),
     "m372": MessageLookupByLibrary.simpleMessage("Jízda zrušena"),
     "m373": MessageLookupByLibrary.simpleMessage("Jízdu se nepodařilo zrušit"),
@@ -1537,7 +1588,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m388": MessageLookupByLibrary.simpleMessage(
       "Vyberte řidiče a autobus pro vytvoření jízdy.",
     ),
-    "m389": m84,
+    "m389": m85,
     "m39": MessageLookupByLibrary.simpleMessage("Zaměstnanci nenalezeni"),
     "m390": MessageLookupByLibrary.simpleMessage("Neaktivní"),
     "m391": MessageLookupByLibrary.simpleMessage("Upravit autobus"),
@@ -1553,7 +1604,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m398": MessageLookupByLibrary.simpleMessage("SPZ"),
     "m399": MessageLookupByLibrary.simpleMessage("Zadejte SPZ"),
-    "m4": MessageLookupByLibrary.simpleMessage("Aktivní účty"),
     "m40": MessageLookupByLibrary.simpleMessage("Trasa"),
     "m400": MessageLookupByLibrary.simpleMessage("Typ vozidla"),
     "m401": MessageLookupByLibrary.simpleMessage("Například: bus"),
@@ -1567,14 +1617,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Nejdřív přidejte aktivní účet s rolí „Řidič“",
     ),
     "m409": MessageLookupByLibrary.simpleMessage("Autobus"),
-    "m41": m85,
+    "m41": m86,
     "m410": MessageLookupByLibrary.simpleMessage("Vyberte autobus"),
     "m411": MessageLookupByLibrary.simpleMessage("Směna cestujících"),
     "m412": MessageLookupByLibrary.simpleMessage("Bez vazby na směnu"),
     "m413": MessageLookupByLibrary.simpleMessage("Úkol řidiče"),
     "m414": MessageLookupByLibrary.simpleMessage("Přivézt na začátek směny"),
     "m415": MessageLookupByLibrary.simpleMessage("Vyzvednout po směně"),
-    "m416": m86,
+    "m416": m87,
     "m417": MessageLookupByLibrary.simpleMessage(
       "Cestující se určují podle rozpisů pracovníků. Níže lze upravit datum a čas odjezdu.",
     ),
@@ -1603,7 +1653,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m429": MessageLookupByLibrary.simpleMessage(
       "Profilová fotografie smazána",
     ),
-    "m43": m87,
+    "m43": m88,
     "m430": MessageLookupByLibrary.simpleMessage(
       "JPEG, PNG nebo WebP · do 5 MB",
     ),
@@ -1625,8 +1675,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m442": MessageLookupByLibrary.simpleMessage("neznámý čas"),
     "m443": MessageLookupByLibrary.simpleMessage("nyní"),
-    "m444": m88,
-    "m445": m89,
+    "m444": m89,
+    "m445": m90,
     "m446": MessageLookupByLibrary.simpleMessage(
       "BC Profession — sdílení polohy zapnuto",
     ),
@@ -1673,9 +1723,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m463": MessageLookupByLibrary.simpleMessage("Svozy podle směn"),
     "m464": MessageLookupByLibrary.simpleMessage("Obnovit"),
     "m465": MessageLookupByLibrary.simpleMessage("Na toto datum nejsou úkoly"),
-    "m466": MessageLookupByLibrary.simpleMessage("Vyzvednout"),
-    "m467": MessageLookupByLibrary.simpleMessage("Přivézt"),
-    "m468": m90,
+    "m468": m91,
     "m469": MessageLookupByLibrary.simpleMessage(
       "Na vybrané datum nejsou pracovníci s touto směnou",
     ),
@@ -1700,13 +1748,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "m479": MessageLookupByLibrary.simpleMessage("Světlý vzhled"),
     "m48": MessageLookupByLibrary.simpleMessage("Agenturní sazba"),
     "m480": MessageLookupByLibrary.simpleMessage("Tmavý vzhled"),
-    "m481": m91,
+    "m481": m92,
     "m482": MessageLookupByLibrary.simpleMessage(
       "Správce musí před žádostí o směnu přiřadit pracoviště",
     ),
     "m483": MessageLookupByLibrary.simpleMessage("Mimořádná směna"),
-    "m484": m92,
-    "m485": MessageLookupByLibrary.simpleMessage("Schváleno"),
     "m486": MessageLookupByLibrary.simpleMessage("Mzda za dokončené směny"),
     "m487": MessageLookupByLibrary.simpleMessage(
       "Správce neuvedl první pracovní den",
@@ -1728,19 +1774,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "m497": MessageLookupByLibrary.simpleMessage("Dnes"),
     "m498": m94,
     "m499": MessageLookupByLibrary.simpleMessage("Čeká na schválení"),
-    "m5": m95,
     "m50": MessageLookupByLibrary.simpleMessage("První pracovní den"),
     "m500": MessageLookupByLibrary.simpleMessage("Dnes je volno"),
     "m501": MessageLookupByLibrary.simpleMessage("Směna skončila"),
     "m502": MessageLookupByLibrary.simpleMessage("Směna probíhá"),
-    "m503": m96,
+    "m503": m95,
     "m504": MessageLookupByLibrary.simpleMessage(
       "Další směna zatím není přiřazena",
     ),
-    "m505": m97,
+    "m505": m96,
     "m506": MessageLookupByLibrary.simpleMessage("Směna není přiřazena"),
     "m507": MessageLookupByLibrary.simpleMessage("Pracoviště není přiřazeno"),
-    "m508": m98,
+    "m508": m97,
     "m509": MessageLookupByLibrary.simpleMessage("Váš svoz"),
     "m51": MessageLookupByLibrary.simpleMessage("Stav"),
     "m510": MessageLookupByLibrary.simpleMessage("Podle rozpisu"),
@@ -1756,11 +1801,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m518": MessageLookupByLibrary.simpleMessage("Svoz a řidiči"),
     "m519": MessageLookupByLibrary.simpleMessage("Let zatím nebyl naplánován."),
-    "m52": m99,
+    "m52": m98,
     "m520": MessageLookupByLibrary.simpleMessage(
       "Přiřazená zastávka zatím není dostupná ve zveřejněných trasách",
     ),
-    "m521": m100,
+    "m521": m99,
     "m522": MessageLookupByLibrary.simpleMessage("Bez rozpisu"),
     "m523": MessageLookupByLibrary.simpleMessage("Jízdní řád svozu"),
     "m524": MessageLookupByLibrary.simpleMessage(
@@ -1774,14 +1819,14 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m527": MessageLookupByLibrary.simpleMessage("Plánovaný odjezd"),
     "m528": MessageLookupByLibrary.simpleMessage("Nepřiřazena"),
-    "m529": m101,
-    "m53": m102,
-    "m530": m103,
+    "m529": m100,
+    "m53": m101,
+    "m530": m102,
     "m531": MessageLookupByLibrary.simpleMessage(
       "Zastávky zatím nebyly přidány",
     ),
-    "m532": m104,
-    "m533": m105,
+    "m532": m103,
+    "m533": m104,
     "m534": MessageLookupByLibrary.simpleMessage("Vaše"),
     "m535": MessageLookupByLibrary.simpleMessage(
       "Relaci polohy se nepodařilo aktualizovat",
@@ -1791,7 +1836,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Nyní lze zapnout sdílení polohy",
     ),
     "m538": MessageLookupByLibrary.simpleMessage("Trasa není přiřazena"),
-    "m539": m106,
+    "m539": m105,
     "m54": MessageLookupByLibrary.simpleMessage("Neposkytuje se"),
     "m541": MessageLookupByLibrary.simpleMessage("pracoviště neuvedeno"),
     "m542": MessageLookupByLibrary.simpleMessage("Poloha dostupná"),
@@ -1802,7 +1847,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Na Androidu a iOS sdílení pokračuje na pozadí i při zamčené obrazovce. Vynucené zavření aplikace ho zastaví; ukončení pracovního dne ho automaticky vypne.",
     ),
     "m547": MessageLookupByLibrary.simpleMessage("Zastávek"),
-    "m548": m107,
+    "m548": m106,
     "m549": MessageLookupByLibrary.simpleMessage(
       "Správce zatím nepřiřadil jízdu",
     ),
@@ -1855,7 +1900,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m584": MessageLookupByLibrary.simpleMessage("Cestující na mé trase"),
     "m585": MessageLookupByLibrary.simpleMessage("Řidiči"),
     "m586": MessageLookupByLibrary.simpleMessage("Pracovníci"),
-    "m587": m108,
+    "m587": m107,
     "m588": MessageLookupByLibrary.simpleMessage("Administrátoři"),
     "m589": MessageLookupByLibrary.simpleMessage("Ostatní role"),
     "m59": MessageLookupByLibrary.simpleMessage("Smazat"),
@@ -1877,7 +1922,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m598": MessageLookupByLibrary.simpleMessage("Cestující"),
     "m599": MessageLookupByLibrary.simpleMessage("Všichni"),
-    "m6": MessageLookupByLibrary.simpleMessage("Pracovníků"),
     "m60": MessageLookupByLibrary.simpleMessage("Smazat účet?"),
     "m600": MessageLookupByLibrary.simpleMessage("Moje směna"),
     "m601": MessageLookupByLibrary.simpleMessage("Moje pracoviště"),
@@ -1885,7 +1929,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m603": MessageLookupByLibrary.simpleMessage(
       "Změňte hledání nebo kategorii.",
     ),
-    "m604": m109,
+    "m604": m108,
     "m605": MessageLookupByLibrary.simpleMessage("Adresář zatím není dostupný"),
     "m606": MessageLookupByLibrary.simpleMessage("Zkusit znovu"),
     "m607": MessageLookupByLibrary.simpleMessage(
@@ -1893,10 +1937,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m608": MessageLookupByLibrary.simpleMessage("Zavolat"),
     "m609": MessageLookupByLibrary.simpleMessage("Napsat e-mail"),
-    "m61": m110,
-    "m610": m111,
+    "m61": m109,
+    "m610": m110,
     "m611": MessageLookupByLibrary.simpleMessage("Trasa neuvedena"),
-    "m612": m112,
+    "m612": m111,
     "m613": MessageLookupByLibrary.simpleMessage("Plánováno"),
     "m614": MessageLookupByLibrary.simpleMessage("Probíhá"),
     "m615": MessageLookupByLibrary.simpleMessage("Dokončeno"),
@@ -1958,7 +2002,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Vytvořte trasu, kterou pak můžete přiřadit řidiči.",
     ),
     "m8": MessageLookupByLibrary.simpleMessage("Žádosti o směny"),
-    "m80": m113,
+    "m80": m112,
     "m81": MessageLookupByLibrary.simpleMessage("Upravit trasu"),
     "m82": MessageLookupByLibrary.simpleMessage("Zastávky nebyly přidány"),
     "m83": MessageLookupByLibrary.simpleMessage("Plánovaný příjezd"),
@@ -1989,7 +2033,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobileDriverHint": MessageLookupByLibrary.simpleMessage(
       "Zahajte den a zapněte sdílení polohy, aby cestující viděli váš autobus na mapě.",
     ),
-    "mobileGreeting": m114,
+    "mobileGreeting": m113,
     "mobileIncome": MessageLookupByLibrary.simpleMessage("Výdělek za měsíc"),
     "mobileIncomeDetails": MessageLookupByLibrary.simpleMessage(
       "Podrobnosti výdělku",
@@ -1999,7 +2043,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobileRouteDetails": MessageLookupByLibrary.simpleMessage(
       "Zastávky trasy",
     ),
-    "mobileTrips": MessageLookupByLibrary.simpleMessage("Moje jízdy"),
     "myRequests": MessageLookupByLibrary.simpleMessage("Moje žádosti"),
     "myRequestsHint": MessageLookupByLibrary.simpleMessage(
       "Zálohy, směny navíc a přesčasy: stav a rozhodnutí administrátora.",
@@ -2168,10 +2211,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeAlreadyAssigned": MessageLookupByLibrary.simpleMessage(
       "Na tento den je již přesčas přidělen. Zkontrolujte záznamy, aby nedošlo k dvojí platbě.",
     ),
-    "overtimeBarShift": m115,
+    "overtimeBarShift": m114,
     "overtimeBefore": MessageLookupByLibrary.simpleMessage("Před směnou"),
-    "overtimeBreakdownAfter": m116,
-    "overtimeBreakdownBefore": m117,
+    "overtimeBreakdownAfter": m115,
+    "overtimeBreakdownBefore": m116,
     "overtimeDecisionSaved": MessageLookupByLibrary.simpleMessage(
       "Rozhodnutí o přesčasu uloženo",
     ),
@@ -2195,12 +2238,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimePaymentHint": MessageLookupByLibrary.simpleMessage(
       "Přesčas zůstane v rozpisu odpracovaného dne. Do mzdy se započítá až ve vybraném měsíci.",
     ),
-    "overtimePaymentLabel": m118,
+    "overtimePaymentLabel": m117,
     "overtimePaymentMonth": MessageLookupByLibrary.simpleMessage(
       "Měsíc výplaty přesčasů",
     ),
     "overtimePickTime": MessageLookupByLibrary.simpleMessage("Zadat čas"),
-    "overtimePlusHours": m119,
+    "overtimePlusHours": m118,
     "overtimeRequestExists": MessageLookupByLibrary.simpleMessage(
       "Žádost o přesčas pro tuto směnu již čeká na vyřízení nebo je schválená.",
     ),
@@ -2213,7 +2256,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeRequestSent": MessageLookupByLibrary.simpleMessage(
       "Žádost o přesčas odeslána",
     ),
-    "overtimeRequestedMinutes": m120,
+    "overtimeRequestedMinutes": m119,
     "overtimeRequests": MessageLookupByLibrary.simpleMessage("Přesčasy"),
     "overtimeScheduleFailed": MessageLookupByLibrary.simpleMessage(
       "Směnu se nepodařilo načíst. Vyberte datum znovu.",
@@ -2222,17 +2265,114 @@ class MessageLookup extends MessageLookupByLibrary {
       "Vyberte zaměstnance z výsledků vyhledávání",
     ),
     "overtimeShiftDate": MessageLookupByLibrary.simpleMessage("Datum směny"),
+    "overtimeShiftNotOver": MessageLookupByLibrary.simpleMessage(
+      "Žádost lze podat až po skončení směny.",
+    ),
     "overtimeTotalLabel": MessageLookupByLibrary.simpleMessage("Ke schválení"),
     "overtimeWorkerOnly": MessageLookupByLibrary.simpleMessage(
       "O přesčas mohou žádat pouze pracovníci.",
     ),
     "overview": MessageLookupByLibrary.simpleMessage("Přehled"),
+    "overviewAccrued": m120,
+    "overviewAdvances": m121,
+    "overviewAllClear": MessageLookupByLibrary.simpleMessage(
+      "Vše v pořádku: nic nevyžaduje pozornost",
+    ),
+    "overviewApproved": m122,
+    "overviewAtWork": MessageLookupByLibrary.simpleMessage("Ve směně"),
+    "overviewBusLoad": MessageLookupByLibrary.simpleMessage(
+      "Vytížení autobusů",
+    ),
+    "overviewByWorkplace": MessageLookupByLibrary.simpleMessage(
+      "Podle pracovišť",
+    ),
+    "overviewCommuteIssues": MessageLookupByLibrary.simpleMessage(
+      "Problémy se svozem",
+    ),
+    "overviewHours": m123,
+    "overviewHoursByDay": MessageLookupByLibrary.simpleMessage(
+      "Hodiny po dnech",
+    ),
+    "overviewHoursByWeek": MessageLookupByLibrary.simpleMessage(
+      "Hodiny po týdnech",
+    ),
+    "overviewHousing": m124,
+    "overviewLegendOvertime": MessageLookupByLibrary.simpleMessage("přesčasy"),
+    "overviewLegendPlanned": MessageLookupByLibrary.simpleMessage(
+      "podle rozpisu",
+    ),
+    "overviewLegendWorked": MessageLookupByLibrary.simpleMessage("odpracováno"),
+    "overviewLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Přehled se nepodařilo načíst. Zkuste to znovu.",
+    ),
+    "overviewMissing": m125,
+    "overviewNoData": MessageLookupByLibrary.simpleMessage(
+      "Za období nejsou data",
+    ),
+    "overviewNoOvertime": MessageLookupByLibrary.simpleMessage(
+      "Za období žádné přesčasy",
+    ),
+    "overviewNoShow": MessageLookupByLibrary.simpleMessage("Absence"),
+    "overviewNoShowsToday": MessageLookupByLibrary.simpleMessage(
+      "Dnes nepřišli na směnu",
+    ),
+    "overviewNoTripsToday": MessageLookupByLibrary.simpleMessage(
+      "Dnes žádné jízdy",
+    ),
+    "overviewNoWorkplace": MessageLookupByLibrary.simpleMessage(
+      "Bez pracoviště",
+    ),
+    "overviewOfScheduled": m126,
+    "overviewOlderThanTwoDays": m127,
+    "overviewOnShiftToday": MessageLookupByLibrary.simpleMessage(
+      "Dnes ve směně",
+    ),
+    "overviewOvertimeHours": m128,
+    "overviewOvertimeTop": MessageLookupByLibrary.simpleMessage(
+      "Nejvíce přesčasů",
+    ),
+    "overviewPayable": m129,
+    "overviewPendingRequests": MessageLookupByLibrary.simpleMessage(
+      "Žádosti k vyřízení",
+    ),
+    "overviewPeriod": MessageLookupByLibrary.simpleMessage("Období"),
+    "overviewPeriodMonth": MessageLookupByLibrary.simpleMessage("30 dní"),
+    "overviewPeriodQuarter": MessageLookupByLibrary.simpleMessage("Čtvrtletí"),
+    "overviewPeriodWeek": MessageLookupByLibrary.simpleMessage("Týden"),
+    "overviewPlanShare": m130,
+    "overviewRequestsByWeek": MessageLookupByLibrary.simpleMessage(
+      "Žádosti po týdnech",
+    ),
+    "overviewShiftLine": m131,
+    "overviewStaffToday": MessageLookupByLibrary.simpleMessage(
+      "Zaměstnanci dnes",
+    ),
+    "overviewTransportIssues": m132,
+    "overviewTransportToday": MessageLookupByLibrary.simpleMessage(
+      "Doprava dnes",
+    ),
+    "overviewUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Přehled bude dostupný po aktualizaci serveru.",
+    ),
+    "overviewWaitingRequests": MessageLookupByLibrary.simpleMessage(
+      "Žádosti čekají na rozhodnutí",
+    ),
+    "overviewWeakestDay": m133,
+    "overviewWeeksCount": m134,
+    "overviewWithoutStop": MessageLookupByLibrary.simpleMessage(
+      "Zaměstnanci bez zastávky",
+    ),
+    "overviewWithoutStopNote": MessageLookupByLibrary.simpleMessage(
+      "nedostanou se do jízd podle rozpisu",
+    ),
+    "overviewWorked": MessageLookupByLibrary.simpleMessage("Odpracováno"),
+    "overviewWorkplaceLine": m135,
     "pagerFirst": MessageLookupByLibrary.simpleMessage("První strana"),
     "pagerLast": MessageLookupByLibrary.simpleMessage("Poslední strana"),
     "pagerNext": MessageLookupByLibrary.simpleMessage("Další strana"),
-    "pagerPage": m121,
+    "pagerPage": m136,
     "pagerPrevious": MessageLookupByLibrary.simpleMessage("Předchozí strana"),
-    "pagerTotal": m122,
+    "pagerTotal": m137,
     "password": MessageLookupByLibrary.simpleMessage("Heslo"),
     "payrollHistory": MessageLookupByLibrary.simpleMessage("Historie mzdy"),
     "payrollHistoryHint": MessageLookupByLibrary.simpleMessage(
@@ -2241,7 +2381,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "payrollHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Přehled se nepodařilo načíst. Zkuste to znovu.",
     ),
-    "payrollHistoryShifts": m123,
+    "payrollHistoryShifts": m138,
     "payrollReportMonth": MessageLookupByLibrary.simpleMessage(
       "Měsíc přehledu",
     ),
@@ -2251,7 +2391,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "people": MessageLookupByLibrary.simpleMessage("Lidé"),
     "pickerSearchEmpty": MessageLookupByLibrary.simpleMessage("Nic nenalezeno"),
     "pickerSearchHint": MessageLookupByLibrary.simpleMessage("Hledat"),
-    "priorityCalendarDay": m124,
+    "priorityCalendarDay": m139,
     "profile": MessageLookupByLibrary.simpleMessage("Profil"),
     "profileTransport": MessageLookupByLibrary.simpleMessage(
       "Doprava a adresa",
@@ -2263,7 +2403,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "reports": MessageLookupByLibrary.simpleMessage("Přehledy"),
     "requestAdvance": MessageLookupByLibrary.simpleMessage("Požádat o zálohu"),
-    "requestCreatedOn": m125,
+    "requestCreatedOn": m140,
     "requestDecisionChanged": MessageLookupByLibrary.simpleMessage(
       "Rozhodnutí se již změnilo. Obnovte žádosti a zkuste to znovu.",
     ),
@@ -2300,12 +2440,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "requestReviewFailed": MessageLookupByLibrary.simpleMessage(
       "Rozhodnutí se nepodařilo uložit. Zkuste to znovu.",
     ),
-    "requestReviewedOn": m126,
+    "requestReviewedOn": m141,
     "requestSearch": MessageLookupByLibrary.simpleMessage(
       "Jméno, žádost nebo komentář",
     ),
     "requestSend": MessageLookupByLibrary.simpleMessage("Odeslat"),
-    "requestShiftDate": m127,
+    "requestShiftDate": m142,
     "requestStatusApproved": MessageLookupByLibrary.simpleMessage("Schváleno"),
     "requestStatusFilter": MessageLookupByLibrary.simpleMessage("Stav"),
     "requestStatusPending": MessageLookupByLibrary.simpleMessage(
@@ -2368,21 +2508,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotationNotFound": MessageLookupByLibrary.simpleMessage(
       "Nejprve přiřaďte pracovníkovi cyklus směn.",
     ),
-    "rotationNotWorkingFrom": m128,
-    "rotationOpenFrom": m129,
+    "rotationNotWorkingFrom": m143,
+    "rotationOpenFrom": m144,
     "rotationPauseInvalid": MessageLookupByLibrary.simpleMessage(
       "Zkontrolujte data: přerušení nesmí předcházet cyklu a konec dovolené jejímu začátku.",
     ),
-    "rotationPeriod": m130,
+    "rotationPeriod": m145,
     "rotationReplaceHint": MessageLookupByLibrary.simpleMessage(
       "Nový cyklus nahradí rozpis od vybraného data. Starší dny a pracoviště zůstanou v historii.",
     ),
-    "rotationResumes": m131,
+    "rotationResumes": m146,
     "rotationVacation": MessageLookupByLibrary.simpleMessage("Dovolená"),
     "rotationVacationHint": MessageLookupByLibrary.simpleMessage(
       "Po celé období nejsou směny. Po posledním dni dovolené začne další směna v cyklu, nikoli předchozí.",
     ),
-    "rotationVacationThrough": m132,
+    "rotationVacationThrough": m147,
     "route": MessageLookupByLibrary.simpleMessage("Trasa"),
     "routeActiveHelp": MessageLookupByLibrary.simpleMessage(
       "Lze ji přiřazovat jízdám a pracovníkům",
@@ -2400,16 +2540,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeStopNotInbound": MessageLookupByLibrary.simpleMessage(
       "Zastávku pracovníka lze vybrat jen ve směru „Do práce“",
     ),
-    "routeStopNumber": m133,
+    "routeStopNumber": m148,
     "routeStopUnnamed": MessageLookupByLibrary.simpleMessage("Bez názvu"),
-    "routeStopsTotal": m134,
-    "routeTabSummary": m135,
+    "routeStopsTotal": m149,
+    "routeTabSummary": m150,
     "routes": MessageLookupByLibrary.simpleMessage("Trasy"),
     "russian": MessageLookupByLibrary.simpleMessage("Русский"),
     "salaryPaymentClear": MessageLookupByLibrary.simpleMessage(
       "Zrušit datum výplaty",
     ),
-    "salaryPaymentFor": m136,
+    "salaryPaymentFor": m151,
     "salaryPaymentGlobal": MessageLookupByLibrary.simpleMessage(
       "Výchozí datum — všechna pracoviště",
     ),
@@ -2419,7 +2559,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "salaryPaymentHint": MessageLookupByLibrary.simpleMessage(
       "Datum pracoviště má přednost před výchozím. Jeho zrušením se obnoví výchozí datum. Jde o plán výplaty, nikoli potvrzení zaplacení.",
     ),
-    "salaryPaymentInherited": m137,
+    "salaryPaymentInherited": m152,
     "salaryPaymentScope": MessageLookupByLibrary.simpleMessage(
       "Datum výplaty pro",
     ),
@@ -2449,8 +2589,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleExceptionOvertime": MessageLookupByLibrary.simpleMessage(
       "přesčas",
     ),
-    "scheduleExceptionSick": m138,
-    "scheduleExceptionVacation": m139,
+    "scheduleExceptionSick": m153,
+    "scheduleExceptionVacation": m154,
     "scheduleExport": MessageLookupByLibrary.simpleMessage(
       "Stáhnout rozpis PDF",
     ),
@@ -2458,7 +2598,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryEmpty": MessageLookupByLibrary.simpleMessage(
       "Na tento měsíc nejsou naplánovány žádné směny.",
     ),
-    "scheduleHistoryExtra": m140,
+    "scheduleHistoryExtra": m155,
     "scheduleHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Rozpis se nepodařilo načíst. Zkuste to znovu.",
     ),
@@ -2471,7 +2611,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryPlanned": MessageLookupByLibrary.simpleMessage(
       "Plánovaný rozpis",
     ),
-    "scheduleOvertime": m141,
+    "scheduleOvertime": m156,
     "serviceUnavailable": MessageLookupByLibrary.simpleMessage(
       "Služba je dočasně nedostupná",
     ),
@@ -2506,7 +2646,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "shiftTypeBreak": MessageLookupByLibrary.simpleMessage("Přestávka, min"),
     "shiftTypeEnd": MessageLookupByLibrary.simpleMessage("Konec"),
-    "shiftTypePaidSummary": m142,
+    "shiftTypePaidSummary": m157,
     "shiftTypePayHelp": MessageLookupByLibrary.simpleMessage(
       "Prázdná sazba – použije se sazba zaměstnance. Příplatek se přičítá za každou placenou hodinu.",
     ),
@@ -2567,7 +2707,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stopAlreadyOnTrip": MessageLookupByLibrary.simpleMessage("už je v jízdě"),
     "stopCity": MessageLookupByLibrary.simpleMessage("Město"),
     "stopColumnUsage": MessageLookupByLibrary.simpleMessage("Kde se používá"),
-    "stopDeleteConfirm": m143,
+    "stopDeleteConfirm": m158,
     "stopDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Zastávku se nepodařilo smazat",
     ),
@@ -2585,7 +2725,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Vypnutou zastávku nelze vybrat pro nové jízdy a zaměstnance",
     ),
     "stopMerge": MessageLookupByLibrary.simpleMessage("Sloučit s jinou"),
-    "stopMergeConfirm": m144,
+    "stopMergeConfirm": m159,
     "stopMergeConflict": MessageLookupByLibrary.simpleMessage(
       "Obě zastávky jsou v jedné jízdě. Nejdřív jednu z nich z této jízdy odeberte.",
     ),
@@ -2604,7 +2744,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stopUnavailable": MessageLookupByLibrary.simpleMessage(
       "Zastávka nebyla nalezena nebo se nepoužívá",
     ),
-    "stopUsage": m145,
+    "stopUsage": m160,
     "stopWorkerOnly": MessageLookupByLibrary.simpleMessage(
       "Zastávku lze přiřadit pouze pracovníkovi",
     ),
@@ -2631,7 +2771,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "transportAnyWorkplace": MessageLookupByLibrary.simpleMessage(
       "Všechna pracoviště",
     ),
-    "transportCapacityWarning": m146,
+    "transportCapacityWarning": m161,
     "transportCar": MessageLookupByLibrary.simpleMessage("Osobní auto"),
     "transportCrew": MessageLookupByLibrary.simpleMessage("Řidič a autobus"),
     "transportCustomType": MessageLookupByLibrary.simpleMessage("Jiný"),
@@ -2648,7 +2788,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Aktivní řidiči.",
     ),
     "transportInbound": MessageLookupByLibrary.simpleMessage("Do práce"),
-    "transportIssuesCount": m147,
+    "transportIssuesCount": m162,
     "transportIssuesEmpty": MessageLookupByLibrary.simpleMessage(
       "Žádné problémy",
     ),
@@ -2669,7 +2809,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "transportPassengerSearch": MessageLookupByLibrary.simpleMessage(
       "Jméno, přihlašovací jméno, telefon nebo adresa",
     ),
-    "transportPassengersCount": m148,
+    "transportPassengersCount": m163,
     "transportPassengersError": MessageLookupByLibrary.simpleMessage(
       "Cestující se nepodařilo načíst. Zkuste to znovu.",
     ),
@@ -2716,7 +2856,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "V tomto měsíci nejsou žádné dny, které lze změnit",
     ),
     "tripCalendarNoTrip": MessageLookupByLibrary.simpleMessage("bez jízdy"),
-    "tripCalendarTrips": m149,
+    "tripCalendarTrips": m164,
     "tripChangedBadge": MessageLookupByLibrary.simpleMessage("Změněno ručně"),
     "tripColumnDays": MessageLookupByLibrary.simpleMessage("Dny a čas odjezdu"),
     "tripColumnDeparture": MessageLookupByLibrary.simpleMessage("Odjezd"),
@@ -2740,7 +2880,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripDayTimesPickDate": MessageLookupByLibrary.simpleMessage(
       "Vyberte datum jízdy",
     ),
-    "tripDayTimesSaved": m150,
+    "tripDayTimesSaved": m165,
     "tripDriverBusy": MessageLookupByLibrary.simpleMessage(
       "Řidič má v tuto dobu jinou jízdu",
     ),
@@ -2769,7 +2909,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPassengerRemove": MessageLookupByLibrary.simpleMessage(
       "Odebrat z jízdy",
     ),
-    "tripPassengerStopElsewhere": m151,
+    "tripPassengerStopElsewhere": m166,
     "tripPassengersFinal": MessageLookupByLibrary.simpleMessage(
       "Cestující zahájené nebo zrušené jízdy nelze měnit.",
     ),
@@ -2777,7 +2917,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Žádní cestující",
     ),
     "tripPlanAddShift": MessageLookupByLibrary.simpleMessage("Přidat směnu"),
-    "tripPlanArrival": m152,
+    "tripPlanArrival": m167,
     "tripPlanChoosePeopleFirst": MessageLookupByLibrary.simpleMessage(
       "Vyberte zaměstnance — objeví se směny jejich rozvrhu.",
     ),
@@ -2792,15 +2932,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanDaySame": MessageLookupByLibrary.simpleMessage(
       "v den začátku směny",
     ),
-    "tripPlanDeleteConfirm": m153,
+    "tripPlanDeleteConfirm": m168,
     "tripPlanDeleteTitle": MessageLookupByLibrary.simpleMessage("Smazat svoz?"),
     "tripPlanDeleted": MessageLookupByLibrary.simpleMessage("Svoz smazán"),
     "tripPlanDepartureDay": MessageLookupByLibrary.simpleMessage("Den odjezdu"),
     "tripPlanEdit": MessageLookupByLibrary.simpleMessage(
       "Upravit svoz podle rozvrhu",
     ),
-    "tripPlanGroupCount": m154,
-    "tripPlanGroupStage": m155,
+    "tripPlanGroupCount": m169,
+    "tripPlanGroupStage": m170,
     "tripPlanGroupsDate": MessageLookupByLibrary.simpleMessage(
       "Rozvrhy k datu",
     ),
@@ -2810,22 +2950,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanHint": MessageLookupByLibrary.simpleMessage(
       "Jízdy vznikají na dny, kdy vybraní zaměstnanci pracují směnu.",
     ),
-    "tripPlanLeaving": m156,
+    "tripPlanLeaving": m171,
     "tripPlanLegIncomplete": MessageLookupByLibrary.simpleMessage(
       "Vyberte řidiče a autobus pro každou zapnutou cestu",
     ),
     "tripPlanLegsRequired": MessageLookupByLibrary.simpleMessage(
       "Zapněte alespoň jednu cestu",
     ),
-    "tripPlanMemberConflict": m157,
-    "tripPlanMembers": m158,
+    "tripPlanMemberConflict": m172,
+    "tripPlanMembers": m173,
     "tripPlanMembersInvalid": MessageLookupByLibrary.simpleMessage(
       "Svoz lze nastavit pouze aktivním pracovníkům. Zkontrolujte výběr.",
     ),
     "tripPlanMembersRequired": MessageLookupByLibrary.simpleMessage(
       "Vyberte alespoň jednoho zaměstnance",
     ),
-    "tripPlanMissingStops": m159,
+    "tripPlanMissingStops": m174,
     "tripPlanNew": MessageLookupByLibrary.simpleMessage("Svoz podle rozvrhu"),
     "tripPlanNoCycle": MessageLookupByLibrary.simpleMessage("Bez cyklu směn"),
     "tripPlanNoGroups": MessageLookupByLibrary.simpleMessage(
@@ -2846,7 +2986,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanSearch": MessageLookupByLibrary.simpleMessage(
       "Jméno, login nebo pracoviště",
     ),
-    "tripPlanSelected": m160,
+    "tripPlanSelected": m175,
     "tripPlanShifts": MessageLookupByLibrary.simpleMessage("Směny"),
     "tripPlanShiftsHint": MessageLookupByLibrary.simpleMessage(
       "Pro každou směnu nastavte cestu do práce a z práce.",
@@ -2854,7 +2994,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanTimeMismatch": MessageLookupByLibrary.simpleMessage(
       "Svoz neodpovídá času směny",
     ),
-    "tripPlanWithoutStop": m161,
+    "tripPlanWithoutStop": m176,
     "tripRepeat": MessageLookupByLibrary.simpleMessage("Opakovat jízdu"),
     "tripRepeatUntil": MessageLookupByLibrary.simpleMessage("Opakovat do"),
     "tripRepeatWeekdays": MessageLookupByLibrary.simpleMessage("Dny jízdy"),
@@ -2866,8 +3006,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tripSeriesAddDate": MessageLookupByLibrary.simpleMessage("Přidat datum"),
     "tripSeriesBadge": MessageLookupByLibrary.simpleMessage("Stálá jízda"),
-    "tripSeriesCancelledDays": m162,
-    "tripSeriesChangedDays": m163,
+    "tripSeriesCancelledDays": m177,
+    "tripSeriesChangedDays": m178,
     "tripSeriesCreated": MessageLookupByLibrary.simpleMessage(
       "Stálá jízda vytvořena",
     ),
@@ -2881,7 +3021,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesDaysRequired": MessageLookupByLibrary.simpleMessage(
       "Vyberte alespoň jeden den jízdy",
     ),
-    "tripSeriesDeleteConfirm": m164,
+    "tripSeriesDeleteConfirm": m179,
     "tripSeriesDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Stálou jízdu se nepodařilo smazat",
     ),
@@ -2909,7 +3049,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesExceptionsHint": MessageLookupByLibrary.simpleMessage(
       "Jiný čas nebo den bez jízdy v konkrétní datum.",
     ),
-    "tripSeriesFrom": m165,
+    "tripSeriesFrom": m180,
     "tripSeriesHint": MessageLookupByLibrary.simpleMessage(
       "Jedna jízda na všechny dny: název, pracoviště, zastávky a čas odjezdu.",
     ),
@@ -2954,7 +3094,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesTimesHint": MessageLookupByLibrary.simpleMessage(
       "Klepněte na čas dne a nastavte pro něj jiný.",
     ),
-    "tripSeriesUntil": m166,
+    "tripSeriesUntil": m181,
     "tripSeriesUsualTime": MessageLookupByLibrary.simpleMessage(
       "Obvyklý čas odjezdu",
     ),
@@ -2970,9 +3110,6 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tripStopTimeInvalid": MessageLookupByLibrary.simpleMessage(
       "Příjezd musí být po odjezdu nebo ve stejný čas, nejpozději do 48 hodin.",
-    ),
-    "tripStopTimes": MessageLookupByLibrary.simpleMessage(
-      "Časy zastávek spoje",
     ),
     "tripStopTimesHint": MessageLookupByLibrary.simpleMessage(
       "Pouze pro datum a směnu tohoto spoje. (+1) znamená následující den.",
@@ -3018,7 +3155,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripWorkplaceSearch": MessageLookupByLibrary.simpleMessage(
       "Název nebo město",
     ),
-    "tripsBeyondHorizon": m167,
+    "tripsBeyondHorizon": m182,
     "tripsDayEmpty": MessageLookupByLibrary.simpleMessage(
       "V tento den nejsou žádné jízdy",
     ),
@@ -3032,7 +3169,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Jízdy se nepodařilo načíst. Zkuste to znovu.",
     ),
     "tripsNextWeek": MessageLookupByLibrary.simpleMessage("Další týden"),
-    "tripsNow": m168,
+    "tripsNow": m183,
     "tripsPickDate": MessageLookupByLibrary.simpleMessage("Vybrat datum"),
     "tripsPreviousWeek": MessageLookupByLibrary.simpleMessage(
       "Předchozí týden",
@@ -3050,7 +3187,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vehicleArchived": MessageLookupByLibrary.simpleMessage(
       "Autobus byl odebrán ze seznamu a zůstane v archivu do smazání jeho jízd",
     ),
-    "vehicleDeleteConfirm": m169,
+    "vehicleDeleteConfirm": m184,
     "vehicleDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Autobus se nepodařilo odstranit",
     ),
@@ -3060,7 +3197,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vehicleDeleted": MessageLookupByLibrary.simpleMessage(
       "Autobus byl odstraněn",
     ),
-    "vehicleDetails": m170,
+    "vehicleDetails": m185,
     "weekdayPriorities": MessageLookupByLibrary.simpleMessage("Priority dnů"),
     "weekdayPrioritiesHelp": MessageLookupByLibrary.simpleMessage(
       "Zvolte pořadí 1…N. Priorita 1 je první den tohoto typu směny v cyklu.",

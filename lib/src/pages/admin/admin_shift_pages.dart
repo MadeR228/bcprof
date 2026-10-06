@@ -15,6 +15,7 @@ import '../../widgets/admin/workplace_picker.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/payment_timing.dart';
+import '../../widgets/app_date_picker.dart';
 
 class AdminShiftsPage extends StatefulWidget {
   const AdminShiftsPage({super.key, required this.controller});
@@ -174,7 +175,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
         )
         .firstOrNull;
     final first = DateTime(_month.year, _month.month + 1);
-    final selected = await showDatePicker(
+    final selected = await showAppDatePicker(
       context: context,
       helpText: S
           .of(context)
@@ -1564,7 +1565,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                       onPressed: controller.actionLoading
                           ? null
                           : () async {
-                              final selected = await showDatePicker(
+                              final selected = await showAppDatePicker(
                                 context: context,
                                 initialDate: from,
                                 firstDate: editing == null
@@ -1591,7 +1592,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                         onPressed: controller.actionLoading
                             ? null
                             : () async {
-                                final selected = await showDatePicker(
+                                final selected = await showAppDatePicker(
                                   context: context,
                                   initialDate: through,
                                   firstDate: from,
@@ -1789,7 +1790,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                         OutlinedButton.icon(
                           key: const ValueKey('rotation-start-date'),
                           onPressed: () async {
-                            final selected = await showDatePicker(
+                            final selected = await showAppDatePicker(
                               context: context,
                               initialDate: effectiveFrom,
                               firstDate: earliestDate,
@@ -2057,7 +2058,7 @@ class _ShiftDayDialogState extends State<_ShiftDayDialog> {
   }
 
   Future<void> _pickDate() async {
-    final selected = await showDatePicker(
+    final selected = await showAppDatePicker(
       context: context,
       initialDate: _workDate,
       firstDate: DateTime(2000),
@@ -2646,7 +2647,10 @@ class _SchedulePreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final days = schedule?.items ?? const <ShiftScheduleDay>[];
-    final assigned = days.where((day) => day.baseShift != null).length;
+    // A day with an extra shift is a working day like the others.
+    bool works(ShiftScheduleDay day) =>
+        day.baseShift != null || day.approvedExtras.isNotEmpty;
+    final assigned = days.where(works).length;
     return Card(
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
@@ -2668,9 +2672,9 @@ class _SchedulePreview extends StatelessWidget {
               AdminRecordTile(
                 contentPadding: EdgeInsets.fromLTRB(20, 10, 20, 16),
                 leading: Icon(
-                  day.baseShift == null
-                      ? Icons.weekend_outlined
-                      : Icons.calendar_today_outlined,
+                  works(day)
+                      ? Icons.calendar_today_outlined
+                      : Icons.weekend_outlined,
                 ),
                 title: Text(day.date),
                 subtitle: Text(
@@ -2681,14 +2685,22 @@ class _SchedulePreview extends StatelessWidget {
                       S.of(context).noShow
                     else if (day.absenceReason == 'sick_leave')
                       S.of(context).sickLeave
-                    else
+                    else if (day.approvedExtras.isEmpty)
                       S.of(context).m276,
                     if (day.override != null)
                       day.override!.isDayOff
                           ? S.of(context).m277
                           : S.of(context).m278,
+                    // An extra shift with its hours, as a regular one has.
                     for (final extra in day.approvedExtras)
-                      S.of(context).m279(extra.shiftTypeName),
+                      S
+                          .of(context)
+                          .m279(
+                            [
+                              extra.shiftTypeName,
+                              ?extra.scheduleLabel,
+                            ].join(' · '),
+                          ),
                     if (day.overtimeMinutes > 0)
                       S
                           .of(context)
@@ -3208,7 +3220,7 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
   }
 
   Future<void> pickDate() async {
-    final selected = await showDatePicker(
+    final selected = await showAppDatePicker(
       context: context,
       initialDate: workDate,
       firstDate: DateTime(2020),

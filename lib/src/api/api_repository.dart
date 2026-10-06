@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 
 import '../localization/api_error_localizations.dart';
 import '../localization/app_localizations.dart';
+import '../models/admin_overview.dart';
 import '../models/advance_rules.dart';
 import '../models/announcement_models.dart';
 import '../models/directory_models.dart';
@@ -313,6 +314,12 @@ abstract interface class BcRepository implements NotificationsRepository {
 
   /// The figures of the transport page, counted by the server.
   Future<TransportSummary> getTransportSummary(String token);
+
+  /// What an administrator looks at first, counted by the server for the
+  /// last [days] days - 7, 30 or 90: who works today, hours against the
+  /// schedule, the money of the month and the requests. Null from an API
+  /// that does not count it yet.
+  Future<AdminOverview?> getAdminOverview(String token, {int days});
   Future<DriverAssignment> createDriverAssignment(
     String token,
     DriverAssignmentInput input,
@@ -1888,6 +1895,23 @@ class ApiRepository implements BcRepository {
     } on RepositoryException catch (exception) {
       // An older API counts nothing: the page shows what it has.
       if (exception.statusCode == 404) return const TransportSummary();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<AdminOverview?> getAdminOverview(
+    String token, {
+    int days = overviewDefaultDays,
+  }) async {
+    try {
+      final json = _decode(
+        await _request('GET', 'reports/overview?days=$days', token: token),
+      );
+      return AdminOverview.fromJson(Map<String, dynamic>.from(json as Map));
+    } on RepositoryException catch (exception) {
+      // An older API has no overview: the page says so and shows the rest.
+      if (exception.statusCode == 404) return null;
       rethrow;
     }
   }
@@ -5745,6 +5769,300 @@ class DemoRepository implements BcRepository {
   }
 
   @override
+  Future<AdminOverview?> getAdminOverview(
+    String token, {
+    int days = overviewDefaultDays,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final from = DateTime(today.year, today.month, today.day - (days - 1));
+    DateTime dayOf(String date) => DateTime.parse(date);
+    bool over(String date, String startTime, int durationMinutes) {
+      final start = parseClockMinutes(startTime);
+      if (start == null) return false;
+      final day = dayOf(date);
+      return !DateTime(
+        day.year,
+        day.month,
+        day.day,
+        0,
+        start + durationMinutes,
+      ).isAfter(now);
+    }
+
+    final daily = {
+      for (var offset = 0; offset < days; offset++)
+        dateOnly(DateTime(from.year, from.month, from.day + offset)): (
+          planned: 0,
+          worked: 0,
+          overtime: 0,
+        ),
+    };
+    var scheduled = 0, working = 0, sick = 0, vacation = 0, missed = 0, off = 0;
+    final lines = <String, OverviewShiftLine>{};
+    final places =
+        <
+          String,
+          ({
+            String? id,
+            String? name,
+            Set<String> people,
+            int planned,
+            int worked,
+          })
+        >{};
+    final overtime = <OverviewOvertime>[];
+    // The schedules of those who work by one: active workers. A driver is
+    // paid a fixed salary and has none.
+    for (final user in _users.where(
+      (user) =>
+          user.active &&
+          user.roles.contains('worker') &&
+          !user.roles.contains('driver') &&
+          _visibleDemoAccount(user),
+    )) {
+      var extraMinutes = 0;
+      for (final day in _buildSchedule(user, from, days).items) {
+        final away = const {
+          'no_show',
+          'sick_leave',
+          'vacation',
+        }.contains(day.absenceReason);
+        // What a missed day would have held is not worked out here: the
+        // demo counts the shifts that are on the schedule as it stands.
+        final shifts = [
+          if (day.baseShift case final shift?)
+            (
+              id: shift.id,
+              name: shift.name,
+              start: shift.startTime,
+              minutes: shift.durationMinutes,
+              paid: shift.paidDurationMinutes,
+            ),
+          for (final extra in day.approvedExtras)
+            if (extra.startTime != null && extra.durationMinutes != null)
+              (
+                id: 'extra:${extra.shiftTypeName}',
+                name: extra.shiftTypeName,
+                start: extra.startTime!,
+                minutes: extra.durationMinutes!,
+                paid: extra.paidDurationMinutes,
+              ),
+        ];
+        var planned = 0, worked = 0;
+        for (final shift in shifts) {
+          planned += shift.paid;
+          if (!away && over(day.date, shift.start, shift.minutes)) {
+            worked += shift.paid;
+          }
+        }
+        final extra = away ? 0 : day.overtimeMinutes;
+        final total = daily[day.date];
+        if (total != null) {
+          daily[day.date] = (
+            planned: total.planned + planned,
+            worked: total.worked + worked,
+            overtime: total.overtime + extra,
+          );
+        }
+        extraMinutes += extra;
+        if (planned > 0) {
+          final key = user.workplaceId ?? '';
+          final place =
+              places[key] ??
+              (
+                id: user.workplaceId,
+                name: day.workplaceName ?? user.workplaceName,
+                people: <String>{},
+                planned: 0,
+                worked: 0,
+              );
+          place.people.add(user.id);
+          places[key] = (
+            id: place.id,
+            name: place.name,
+            people: place.people,
+            planned: place.planned + planned,
+            worked: place.worked + worked,
+          );
+        }
+        if (day.date != dateOnly(today)) continue;
+        final atWork = !away && shifts.isNotEmpty;
+        switch (day.absenceReason) {
+          case 'sick_leave':
+            sick += 1;
+          case 'vacation':
+            vacation += 1;
+          case 'no_show':
+            missed += 1;
+          default:
+            atWork ? working += 1 : off += 1;
+        }
+        if (shifts.isNotEmpty) scheduled += 1;
+        for (final shift in shifts) {
+          final key = '${shift.id}@${shift.start}+${shift.minutes}';
+          final line = lines[key];
+          final end =
+              ((parseClockMinutes(shift.start) ?? 0) + shift.minutes) % 1440;
+          lines[key] = OverviewShiftLine(
+            shiftTypeId: shift.id,
+            name: shift.name,
+            startTime: shift.start,
+            endTime:
+                '${(end ~/ 60).toString().padLeft(2, '0')}:${(end % 60).toString().padLeft(2, '0')}',
+            scheduled: (line?.scheduled ?? 0) + 1,
+            working: (line?.working ?? 0) + (atWork ? 1 : 0),
+          );
+        }
+      }
+      if (extraMinutes > 0) {
+        overtime.add(
+          OverviewOvertime(
+            userId: user.id,
+            fullName: user.displayName,
+            minutes: extraMinutes,
+          ),
+        );
+      }
+    }
+
+    final month = DateTime(today.year, today.month);
+    final payroll = _buildPayrollReport(
+      from: month,
+      to: DateTime(today.year, today.month + 1, 0),
+      includeAgency: true,
+    );
+    var payable = 0, advances = 0, housing = 0;
+    for (final row in payroll.items.where(
+      (row) => _users.any(
+        (user) => user.id == row.userId && _visibleDemoAccount(user),
+      ),
+    )) {
+      payable += row.workerTotalIncomeMinor;
+      advances += row.advanceDeductionMinor;
+      housing += row.housingDeductionMinor;
+    }
+
+    final requests = await _visibleRequests(token);
+    final monday = DateTime(
+      today.year,
+      today.month,
+      today.day - (today.weekday - 1),
+    );
+    final firstWeek = DateTime(monday.year, monday.month, monday.day - 49);
+    final asked = [
+      for (final request in requests)
+        if (DateTime.tryParse(request.askedAt ?? '')?.toLocal() case final at?)
+          (request: request, at: at),
+    ];
+    final recent = asked.where((entry) => !entry.at.isBefore(firstWeek));
+    final waiting = requests.where((request) => request.status == 'pending');
+    final counts = RequestCounts.of(requests);
+    final all = daily.values;
+    return AdminOverview(
+      date: dateOnly(today),
+      days: days,
+      from: dateOnly(from),
+      to: dateOnly(today),
+      today: OverviewToday(
+        scheduled: scheduled,
+        working: working,
+        sickLeave: sick,
+        vacation: vacation,
+        noShow: missed,
+        off: off,
+        shifts: lines.values.toList()
+          ..sort((a, b) => a.startTime.compareTo(b.startTime)),
+      ),
+      hours: OverviewHours(
+        plannedMinutes: all.fold(0, (sum, day) => sum + day.planned),
+        workedMinutes: all.fold(0, (sum, day) => sum + day.worked),
+        overtimeMinutes: all.fold(0, (sum, day) => sum + day.overtime),
+        daily: [
+          for (final entry in daily.entries)
+            OverviewDay(
+              date: entry.key,
+              plannedMinutes: entry.value.planned,
+              workedMinutes: entry.value.worked,
+              overtimeMinutes: entry.value.overtime,
+            ),
+        ],
+      ),
+      workplaces: [
+        for (final place in places.values)
+          OverviewWorkplace(
+            workplaceId: place.id,
+            name: place.name,
+            people: place.people.length,
+            plannedMinutes: place.planned,
+            workedMinutes: place.worked,
+          ),
+      ]..sort((a, b) => b.plannedMinutes.compareTo(a.plannedMinutes)),
+      overtimeTop: (overtime..sort((a, b) => b.minutes.compareTo(a.minutes)))
+          .take(5)
+          .toList(),
+      payroll: OverviewPayroll(
+        month: dateOnly(month).substring(0, 7),
+        currency: payroll.currency,
+        accruedMinor: payable + advances + housing,
+        payableMinor: payable,
+        advanceMinor: advances,
+        housingMinor: housing,
+      ),
+      requests: OverviewRequests(
+        pending: counts.pending,
+        pendingAdvance: counts.advance,
+        pendingShift: counts.shift,
+        pendingOvertime: counts.overtime,
+        pendingSickLeave: counts.sickLeave,
+        olderThanTwoDays: waiting
+            .where(
+              (request) =>
+                  DateTime.tryParse(
+                    request.askedAt ?? '',
+                  )?.isBefore(now.subtract(const Duration(days: 2))) ??
+                  false,
+            )
+            .length,
+        weekly: [
+          for (var week = 0; week < 8; week++)
+            () {
+              final start = DateTime(
+                firstWeek.year,
+                firstWeek.month,
+                firstWeek.day + 7 * week,
+              );
+              final end = DateTime(start.year, start.month, start.day + 7);
+              int of(RequestKind kind) => recent
+                  .where(
+                    (entry) =>
+                        entry.request.kind == kind &&
+                        !entry.at.isBefore(start) &&
+                        entry.at.isBefore(end),
+                  )
+                  .length;
+              return OverviewWeek(
+                weekStart: dateOnly(start),
+                advance: of(RequestKind.advance),
+                shift: of(RequestKind.shift),
+                overtime: of(RequestKind.overtime),
+                sickLeave: of(RequestKind.sickLeave),
+              );
+            }(),
+        ],
+        reviewed: recent
+            .where((entry) => entry.request.status != 'pending')
+            .length,
+        approved: recent
+            .where((entry) => entry.request.status == 'approved')
+            .length,
+      ),
+    );
+  }
+
+  @override
   Future<DriverAssignment> createDriverAssignment(
     String token,
     DriverAssignmentInput input,
@@ -7334,8 +7652,16 @@ class DemoRepository implements BcRepository {
             startParts[0] * 60 + startParts[1] + shift.durationMinutes + after,
       ),
     );
-    if (extra < 1 || extra > 720 || actualEnd.isAfter(DateTime.now())) {
+    if (extra < 1 || extra > 720) {
       throw RepositoryException(S.current.overtimeInvalidTime);
+    }
+    // The same rule as the server: not before the shift is over.
+    if (actualEnd.isAfter(DateTime.now())) {
+      throw RepositoryException(
+        S.current.overtimeShiftNotOver,
+        statusCode: 400,
+        code: 'overtime_shift_not_over',
+      );
     }
     final request = OvertimeRequest(
       id: 'demo-overtime-request-${_overtimeRequests.length + 1}',

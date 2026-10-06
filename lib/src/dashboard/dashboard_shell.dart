@@ -6,6 +6,7 @@ import '../models/models.dart';
 import '../models/transport_models.dart';
 import '../notifications/notifications_page.dart';
 import '../pages/admin/admin_announcements_page.dart';
+import '../pages/admin/admin_overview_page.dart';
 import '../pages/admin/admin_pages.dart';
 import '../pages/admin/admin_shift_pages.dart';
 import '../pages/admin/admin_tracking_page.dart';
@@ -251,7 +252,7 @@ class _DashboardShellState extends State<DashboardShell> {
           mainAxisSize: MainAxisSize.min,
           children: [_announcementsButton, _mobileNotifications],
         ),
-        onRequests: () => _selectAdminDestination(6),
+        onNavigate: _selectAdminDestination,
       ),
       AdminUsersPage(controller: widget.controller),
       AdminDirectoriesPage(controller: widget.controller),
@@ -904,7 +905,11 @@ class _DashboardSidebar extends StatelessWidget {
                         destination: destinations[i],
                         selected: selectedIndex == i,
                         extended: extended,
-                        badgeCount: i == 7 ? pendingRequestCount : 0,
+                        // The count of waiting requests stands by the
+                        // page of requests, wherever it is in the list.
+                        badgeCount: destinations[i].icon == Icons.inbox_outlined
+                            ? pendingRequestCount
+                            : 0,
                         onTap: () => onSelected(i),
                       ),
                   ],

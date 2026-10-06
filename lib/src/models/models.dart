@@ -674,10 +674,35 @@ class ShiftScheduleDay {
 
   /// Part of overtimeMinutes worked before the planned start.
   final int overtimeBeforeMinutes;
+
+  /// The first approved extra shift of the day as a shift with its own
+  /// times; nothing when the day has none or its times are not known.
+  ShiftType? get extraShift {
+    for (final extra in approvedExtras) {
+      final start = extra.startTime, duration = extra.durationMinutes;
+      if (start == null || duration == null) continue;
+      return ShiftType(
+        id: extra.id,
+        code: '',
+        name: extra.shiftTypeName,
+        startTime: start,
+        durationMinutes: duration,
+        breakMinutes: extra.breakMinutes,
+        workplaceName: extra.workplaceName,
+        isExtra: true,
+      );
+    }
+    return null;
+  }
+
+  /// The shift worked on the day: the regular one or, on a day off, the
+  /// extra shift - a shift like any other, however it came about.
+  ShiftType? get workedShift => baseShift ?? extraShift;
+
   int get displayedDurationMinutes =>
-      (baseShift?.durationMinutes ?? 0) + overtimeMinutes;
+      (workedShift?.durationMinutes ?? 0) + overtimeMinutes;
   String? get displayedStartClock {
-    final shift = baseShift;
+    final shift = workedShift;
     if (shift == null) return null;
     final start =
         ((parseClockMinutes(shift.startTime) ?? 0) -
@@ -688,7 +713,7 @@ class ShiftScheduleDay {
   }
 
   String? get displayedEndClock {
-    final shift = baseShift;
+    final shift = workedShift;
     if (shift == null) return null;
     final end =
         ((parseClockMinutes(shift.startTime) ?? 0) +
@@ -699,7 +724,7 @@ class ShiftScheduleDay {
   }
 
   String? get scheduleLabel =>
-      baseShift == null ? null : '$displayedStartClock — $displayedEndClock';
+      workedShift == null ? null : '$displayedStartClock — $displayedEndClock';
   bool get isNoShow => absenceReason == 'no_show';
 
   factory ShiftScheduleDay.fromJson(Map<String, dynamic> json) {

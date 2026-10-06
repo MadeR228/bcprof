@@ -5,6 +5,7 @@ import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../app_dialog.dart';
+import '../app_date_picker.dart';
 
 class ScheduleExportButton extends StatelessWidget {
   const ScheduleExportButton({
@@ -104,7 +105,7 @@ class _ExportDialogState extends State<_ExportDialog> {
             onPressed: _busy
                 ? null
                 : () async {
-                    final date = await showDatePicker(
+                    final date = await showAppDatePicker(
                       context: context,
                       initialDate: _month,
                       firstDate: DateTime(2000),

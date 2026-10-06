@@ -395,7 +395,7 @@ class _TripCalendarDialogState extends State<_TripCalendarDialog> {
       children: [
         Row(
           children: [
-            IconButton.outlined(
+            IconButton(
               key: const ValueKey('trip-calendar-prev'),
               tooltip: localizations.previousMonthTooltip,
               onPressed: _month.isAfter(first) && !_saving
@@ -411,7 +411,7 @@ class _TripCalendarDialogState extends State<_TripCalendarDialog> {
                 style: theme.textTheme.titleMedium,
               ),
             ),
-            IconButton.outlined(
+            IconButton(
               key: const ValueKey('trip-calendar-next'),
               tooltip: localizations.nextMonthTooltip,
               onPressed: _month.isBefore(_lastMonth) && !_saving

@@ -7,6 +7,7 @@ import '../../models/models.dart' show dateOnly;
 import '../../models/transport_models.dart';
 import 'admin_components.dart';
 import 'stop_widgets.dart';
+import '../app_date_picker.dart';
 
 /// Gives a worker a stop of the shared list from a date on, and shows the
 /// stops the worker has had. The stop depends on no route and on no
@@ -106,7 +107,7 @@ class _BoardingStopDialogState extends State<_BoardingStopDialog> {
   }
 
   Future<void> _pickFrom() async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: _from,
       firstDate: DateTime(2000),

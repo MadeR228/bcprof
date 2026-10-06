@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'api/api_repository.dart';
 import 'api/session_store.dart';
 import 'localization/app_localizations.dart';
+import 'models/admin_overview.dart';
 import 'models/advance_rules.dart';
 import 'models/directory_models.dart';
 import 'models/extra_shift.dart';
@@ -104,6 +105,22 @@ class AppController extends ChangeNotifier {
 
   /// The figures of the transport page, counted by the server.
   TransportSummary transportSummary = const TransportSummary();
+
+  /// What an administrator looks at first, counted by the server for the
+  /// last [overviewDays] days; null until it has been read, and from a
+  /// server that does not count it ([overviewUnavailable]).
+  AdminOverview? adminOverview;
+  int overviewDays = overviewDefaultDays;
+  bool overviewLoading = false;
+  bool overviewUnavailable = false;
+  String? overviewError;
+
+  /// What is kept of the overview has to be read again before it is shown.
+  bool overviewStale = true;
+  int _overviewGeneration = 0;
+
+  /// The trips that leave today, as the overview shows them.
+  List<DriverAssignment> todayTrips = const [];
 
   /// The date whose trips an administrator looks at, and the trips that
   /// leave on it. Another date is read when it is opened and kept: coming
@@ -904,6 +921,15 @@ class AppController extends ChangeNotifier {
     final trips = await _readTripDay(
       _dayKey(date, scope: scope, driverUserId: driverUserId),
     );
+    // The whole of the day on screen was read: it is what the list of the
+    // day shows from now on, without being asked for again.
+    if (scope == null &&
+        driverUserId == null &&
+        whole == _dayKey(tripsDate) &&
+        !dayTripsLoading) {
+      dayTrips = trips;
+      dayTripsError = null;
+    }
     // Making a far day may have found its crew taken: that is an issue now.
     if (!ready) unawaited(refreshTransportFigures());
     return trips;
@@ -957,6 +983,52 @@ class AppController extends ChangeNotifier {
     }
   }
 
+  /// Reads the overview of an administrator for the last [days] days - the
+  /// period chosen before when omitted - and the trips of today with it. An
+  /// answer for a period that is no longer asked for is dropped.
+  Future<void> loadAdminOverview({int? days}) async {
+    final authToken = token;
+    if (authToken == null || activeExperienceKind != AccountKind.admin) return;
+    final generation = ++_overviewGeneration;
+    overviewDays = days ?? overviewDays;
+    overviewLoading = true;
+    overviewError = null;
+    notifyListeners();
+    try {
+      final overview = await repository.getAdminOverview(
+        authToken,
+        days: overviewDays,
+      );
+      if (generation != _overviewGeneration || token != authToken) return;
+      adminOverview = overview;
+      overviewUnavailable = overview == null;
+      overviewStale = false;
+      // The trips of today come from what the transport page keeps of them;
+      // without them the rest of the overview still stands.
+      try {
+        final trips = await tripsOn(_dateOf(DateTime.now()));
+        if (generation != _overviewGeneration || token != authToken) return;
+        todayTrips = trips;
+      } catch (_) {
+        // What was read before stays on screen.
+      }
+    } on RepositoryException catch (exception) {
+      if (generation != _overviewGeneration) return;
+      overviewError = exception.message;
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+      }
+    } catch (_) {
+      if (generation != _overviewGeneration) return;
+      overviewError = S.current.overviewLoadFailed;
+    } finally {
+      if (generation == _overviewGeneration && !_disposed) {
+        overviewLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
   /// Trips may have changed: what is kept of them is read again when it is
   /// next shown. [dates] narrows this to the trips leaving on these days;
   /// without it every kept day and calendar is stale.
@@ -971,6 +1043,8 @@ class AppController extends ChangeNotifier {
                   date.compareTo(key.from) >= 0 && date.compareTo(key.to) <= 0,
             ),
     );
+    // Schedules, requests and trips are what the overview counts.
+    overviewStale = true;
     tripsRevision += 1;
   }
 
@@ -1151,6 +1225,14 @@ class AppController extends ChangeNotifier {
     dayTrips = const [];
     dayTripsLoading = false;
     dayTripsError = null;
+    _overviewGeneration += 1;
+    adminOverview = null;
+    overviewDays = overviewDefaultDays;
+    overviewLoading = false;
+    overviewUnavailable = false;
+    overviewError = null;
+    overviewStale = true;
+    todayTrips = const [];
     tripsRevision += 1;
   }
 

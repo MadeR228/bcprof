@@ -5,6 +5,7 @@ import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../app_dialog.dart';
+import '../app_date_picker.dart';
 
 Future<void> showSickLeaveDialog(
   BuildContext context,
@@ -127,7 +128,7 @@ class _SickLeaveDialogState extends State<_SickLeaveDialog> {
                   onPressed: _busy
                       ? null
                       : () async {
-                          final range = await showDateRangePicker(
+                          final range = await showAppDateRangePicker(
                             context: context,
                             firstDate: DateTime(2000),
                             lastDate: DateTime(2200),

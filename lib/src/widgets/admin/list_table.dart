@@ -1,7 +1,17 @@
 import 'package:flutter/material.dart';
 
+import '../../models/transport_models.dart';
+
 /// The warm amber of what was changed by hand or still waits for something.
 const handChangedColor = Color(0xFFB45309);
+
+/// The colour that stands for where a trip is.
+Color tripStatusColor(DriverAssignmentStatus status) => switch (status) {
+  DriverAssignmentStatus.scheduled => const Color(0xFF2563EB),
+  DriverAssignmentStatus.inProgress => const Color(0xFF0F766E),
+  DriverAssignmentStatus.completed => const Color(0xFF64748B),
+  DriverAssignmentStatus.cancelled => const Color(0xFFB91C1C),
+};
 
 /// [color] as text and marks carry it: lighter on a dark screen.
 Color statusTone(BuildContext context, Color color) =>

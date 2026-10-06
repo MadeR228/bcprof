@@ -20,6 +20,7 @@ import '../../widgets/debounce.dart';
 import '../../widgets/filters_dialog.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/pager.dart';
+import '../../widgets/app_date_picker.dart';
 
 class AdminTransportPage extends StatefulWidget {
   const AdminTransportPage({super.key, required this.controller});
@@ -94,7 +95,7 @@ class _AdminTransportPageState extends State<AdminTransportPage> {
 
   Future<void> _pickDay() async {
     final controller = widget.controller;
-    final picked = await showDatePicker(
+    final picked = await showAppDatePicker(
       context: context,
       initialDate: controller.tripsDate,
       firstDate: DateTime(2000),
@@ -3478,7 +3479,7 @@ class _DriverAssignmentEditorDialogState
   }
 
   Future<void> _pickDate() async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: _date,
       firstDate: DateTime(2000),
@@ -3547,7 +3548,7 @@ class _DriverAssignmentEditorDialogState
   }
 
   Future<void> _pickShiftDate() async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: _shiftDate,
       firstDate: DateTime(2000),
@@ -4218,7 +4219,7 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
   }
 
   Future<void> _pickValidFrom() async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: _validFrom,
       firstDate: DateTime(2000),
@@ -4234,7 +4235,7 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
 
   Future<void> _pickValidUntil() async {
     final today = _today;
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate:
           _validUntil ?? (today.isAfter(_validFrom) ? today : _validFrom),
@@ -4842,7 +4843,7 @@ class _SpecialDayDialogState extends State<_SpecialDayDialog> {
   late bool _noTrip = widget.noTrip;
 
   Future<void> _pickDay() async {
-    final value = await showDatePicker(
+    final value = await showAppDatePicker(
       context: context,
       initialDate: _day,
       firstDate: widget.first,
@@ -4955,12 +4956,7 @@ class _TransportDateField extends StatelessWidget {
   );
 }
 
-Color _colorForStatus(DriverAssignmentStatus status) => switch (status) {
-  DriverAssignmentStatus.scheduled => const Color(0xFF2563EB),
-  DriverAssignmentStatus.inProgress => const Color(0xFF0F766E),
-  DriverAssignmentStatus.completed => const Color(0xFF64748B),
-  DriverAssignmentStatus.cancelled => const Color(0xFFB91C1C),
-};
+Color _colorForStatus(DriverAssignmentStatus status) => tripStatusColor(status);
 
 IconData _iconForStatus(DriverAssignmentStatus status) => switch (status) {
   DriverAssignmentStatus.scheduled => Icons.event_available_outlined,

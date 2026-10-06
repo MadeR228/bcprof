@@ -7,6 +7,7 @@ import '../../models/models.dart';
 import '../../notifications/announcement_request_id.dart';
 import '../../widgets/debounce.dart';
 import '../../widgets/theme/surface_theme.dart';
+import '../../widgets/app_date_picker.dart';
 
 class AdminAnnouncementsPage extends StatefulWidget {
   const AdminAnnouncementsPage({super.key, required this.controller});
@@ -364,7 +365,7 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
                               onPressed: _busy
                                   ? null
                                   : () async {
-                                      final date = await showDatePicker(
+                                      final date = await showAppDatePicker(
                                         context: context,
                                         initialDate: _date,
                                         firstDate: DateTime(1900),

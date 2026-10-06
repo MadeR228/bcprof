@@ -6,10 +6,13 @@ import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../../models/transport_models.dart';
+import '../admin/list_table.dart';
 import 'driver_route_actions.dart';
+import '../app_date_picker.dart';
 
-enum _TripAction { delay, handover }
-
+/// The driver's day: the trips of a date as a list, and the one chosen among
+/// them in full - where it stands, when it leaves, who rides, its stops and
+/// what can be done with it.
 class DriverShiftTrips extends StatefulWidget {
   const DriverShiftTrips({
     super.key,
@@ -36,6 +39,10 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
   String? _decidingRequest;
   int _activeTripIndex = 0;
   double _swipeDistance = 0;
+
+  // The card of the chosen trip: a trip picked from the list under it is
+  // scrolled into view.
+  final _cardKey = GlobalKey();
 
   void _onControllerUpdate() {
     if (identical(_observedAssignments, widget.controller.driverAssignments)) {
@@ -186,9 +193,37 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
     await load();
   }
 
-  void _selectTrip(int index) {
-    if (index < 0 || index >= trips.length || index == _activeTripIndex) return;
-    setState(() => _activeTripIndex = index);
+  /// Shows another trip of the day in full. [reveal] brings its card into
+  /// view, for a trip picked from the list under the card.
+  void _selectTrip(int index, {bool reveal = false}) {
+    if (index < 0 || index >= trips.length) return;
+    if (index != _activeTripIndex) setState(() => _activeTripIndex = index);
+    if (!reveal) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final card = _cardKey.currentContext;
+      if (card == null || !card.mounted) return;
+      unawaited(
+        Scrollable.ensureVisible(
+          card,
+          duration: const Duration(milliseconds: 250),
+          curve: Curves.easeOutCubic,
+          alignment: .04,
+        ),
+      );
+    });
+  }
+
+  Future<void> _routeAction(
+    DriverAssignment trip, {
+    required bool handover,
+  }) async {
+    await showDriverRouteAction(
+      context,
+      widget.controller,
+      trip,
+      handover: handover,
+    );
+    if (mounted) await load();
   }
 
   bool get _isToday => dateOnly(date) == dateOnly(DateTime.now());
@@ -216,7 +251,7 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
       _setDate(DateTime(date.year, date.month, date.day + days));
 
   Future<void> _pickDate() async {
-    final next = await showDatePicker(
+    final next = await showAppDatePicker(
       context: context,
       initialDate: date,
       firstDate: DateTime(2000),
@@ -227,164 +262,357 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
   }
 
   @override
-  Widget build(BuildContext context) => Card(
-    clipBehavior: Clip.antiAlias,
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        _header(context),
-        if (trips.isNotEmpty) _progressSummary(context),
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      final s = S.of(context);
+      final theme = Theme.of(context);
+      final scale = MediaQuery.textScalerOf(context).scale(1);
+      // What the letters leave of the width, in the size they were drawn for.
+      final room = constraints.maxWidth / scale;
+      // The chosen trip and the trips of the day stand side by side where
+      // both keep a readable width.
+      final wide = room >= 860;
+      final banners = [
         for (final request in handoverRequests)
           _handoverBanner(context, request),
-        if (error != null)
-          _errorState(context)
-        else if (loading && trips.isEmpty)
-          const _TripsSkeleton()
-        else if (trips.isEmpty)
-          _emptyState(context)
-        else
-          _tripSlider(context),
-      ],
-    ),
-  );
-
-  // ── Header ────────────────────────────────────────────────────────────────
-
-  Widget _header(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
-    child: LayoutBuilder(
-      builder: (context, constraints) {
-        final title = Text(
-          S.of(context).mobileTrips,
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: Theme.of(
-            context,
-          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+      ];
+      final Widget trip;
+      if (error != null) {
+        trip = Card(child: _errorState(context));
+      } else if (loading && trips.isEmpty) {
+        trip = const Card(child: _TripsSkeleton());
+      } else if (trips.isEmpty) {
+        trip = Card(child: _emptyState(context));
+      } else {
+        trip = _tripCard(
+          context,
+          wide: wide,
+          // Large letters: the hour stands over the name of the trip.
+          stacked: !wide && scale > 1.3,
+          // The card is three fifths of the width: where that is enough,
+          // who rides stands beside the name and all that can be done is
+          // one line.
+          roomy: wide && (room - 16) * .6 >= 648,
         );
-        final refresh = IconButton(
-          tooltip: S.of(context).m464,
-          onPressed: loading ? null : load,
-          visualDensity: VisualDensity.compact,
-          icon: loading
-              ? const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Icon(Icons.refresh_rounded, size: 22),
-        );
-        // Room left for the title beside the date switcher and the button.
-        double titleRoom(bool compact) =>
-            constraints.maxWidth -
-            TripDateSwitcher.widthFor(context, date, compact: compact) -
-            50;
-        final compact = titleRoom(false) < 72;
-        TripDateSwitcher switcher({required bool compact}) => TripDateSwitcher(
-          date: date,
-          // On narrow screens the calendar icon is dropped so the title fits.
-          showIcon: constraints.maxWidth >= 420,
-          compact: compact,
-          onPrevious: () => _moveDate(-1),
-          onNext: () => _moveDate(1),
-          onPick: _pickDate,
-        );
-        // With a large font on a narrow phone even the short date leaves no
-        // room: the switcher then takes its own line under the title.
-        if (compact && titleRoom(true) < 72) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+      }
+      if (wide) {
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ...banners,
+            // Both cards are as tall as the taller of them.
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Expanded(child: title),
-                  refresh,
+                  Expanded(flex: 3, child: trip),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    flex: 2,
+                    child: Card(
+                      key: const ValueKey('driver-day-card'),
+                      clipBehavior: Clip.antiAlias,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(8, 10, 8, 8),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Padding(
+                              padding: const EdgeInsets.only(left: 2),
+                              child: _dayHeader(context, centered: false),
+                            ),
+                            if (trips.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                child: _segments(context),
+                              ),
+                              const SizedBox(height: 10),
+                              _tripList(
+                                context,
+                                chevron: false,
+                                pillBeside: true,
+                                rounded: true,
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: switcher(compact: false),
-              ),
-            ],
-          );
-        }
-        return Row(
-          children: [
-            Expanded(child: title),
-            switcher(compact: compact),
-            const SizedBox(width: 2),
-            refresh,
+            ),
           ],
         );
-      },
-    ),
+      }
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _dayHeader(context, centered: true),
+          if (trips.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            _segments(context),
+          ],
+          const SizedBox(height: 14),
+          ...banners,
+          trip,
+          if (trips.isNotEmpty) ...[
+            const SizedBox(height: 18),
+            Text(
+              s.driverDayTrips,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Card(
+              key: const ValueKey('driver-day-card'),
+              clipBehavior: Clip.antiAlias,
+              child: _tripList(
+                context,
+                chevron: true,
+                // The state stands beside the name where the line holds it.
+                pillBeside: room >= 340,
+                rounded: false,
+              ),
+            ),
+          ],
+        ],
+      );
+    },
   );
 
-  Widget _progressSummary(BuildContext context) {
+  // ── The day ───────────────────────────────────────────────────────────────
+
+  /// The day on screen between the steps to its neighbours; pressing it
+  /// opens a calendar. [centered] puts it in the middle of the line, as on a
+  /// phone; otherwise it starts the line and the steps end it.
+  Widget _dayHeader(BuildContext context, {required bool centered}) {
     final s = S.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final completed = trips
         .where((trip) => trip.status == DriverAssignmentStatus.completed)
         .length;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 8, 8),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  s.driverTripsProgress(completed, trips.length),
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (trips.length > 1) ...[
-                IconButton(
-                  tooltip: s.driverPreviousTripSlide,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _activeTripIndex == 0
-                      ? null
-                      : () => _selectTrip(_activeTripIndex - 1),
-                  icon: const Icon(Icons.chevron_left_rounded),
-                ),
-                Semantics(
-                  label: s.driverTripSlidePosition(
-                    _activeTripIndex + 1,
-                    trips.length,
-                  ),
-                  excludeSemantics: true,
-                  child: Text(
-                    '${_activeTripIndex + 1} / ${trips.length}',
-                    style: Theme.of(context).textTheme.labelMedium,
-                  ),
-                ),
-                IconButton(
-                  tooltip: s.driverNextTripSlide,
-                  visualDensity: VisualDensity.compact,
-                  onPressed: _activeTripIndex == trips.length - 1
-                      ? null
-                      : () => _selectTrip(_activeTripIndex + 1),
-                  icon: const Icon(Icons.chevron_right_rounded),
-                ),
-              ],
-            ],
-          ),
-          Padding(
-            padding: const EdgeInsets.only(right: 12),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: completed / trips.length,
-                minHeight: 6,
-                backgroundColor: scheme.surfaceContainerHighest,
+    final day = InkWell(
+      key: const ValueKey('driver-day-pick'),
+      onTap: _pickDate,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: centered
+              ? CrossAxisAlignment.center
+              : CrossAxisAlignment.start,
+          children: [
+            Text(
+              _isToday
+                  ? s.m497
+                  : MaterialLocalizations.of(context).formatMediumDate(date),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
               ),
             ),
-          ),
+            Text(
+              // Nothing is said of a day that is still being read.
+              loading && trips.isEmpty
+                  ? ' '
+                  : s.driverDaySummary(trips.length, completed),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: centered ? TextAlign.center : TextAlign.start,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    Widget step(String tooltip, IconData icon, int days) => IconButton(
+      tooltip: tooltip,
+      constraints: const BoxConstraints(minWidth: 44, minHeight: 44),
+      onPressed: () => _moveDate(days),
+      icon: Icon(icon, size: 22),
+    );
+    final previous = step(s.mobilePreviousDay, Icons.chevron_left_rounded, -1);
+    final next = step(s.mobileNextDay, Icons.chevron_right_rounded, 1);
+    return Row(
+      children: centered
+          ? [previous, Expanded(child: Center(child: day)), next]
+          : [
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: day,
+                ),
+              ),
+              previous,
+              next,
+            ],
+    );
+  }
+
+  /// A mark a trip, in the order they leave: done, on the road, still ahead.
+  Widget _segments(BuildContext context) {
+    final track = Theme.of(context).colorScheme.surfaceContainerHighest;
+    return ExcludeSemantics(
+      child: Row(
+        children: [
+          for (final (index, trip) in trips.indexed) ...[
+            if (index > 0) const SizedBox(width: 4),
+            Expanded(
+              child: Container(
+                height: 5,
+                decoration: BoxDecoration(
+                  color: switch (trip.status) {
+                    DriverAssignmentStatus.completed ||
+                    DriverAssignmentStatus.inProgress => statusTone(
+                      context,
+                      tripStatusColor(trip.status),
+                    ),
+                    _ => track,
+                  },
+                  borderRadius: BorderRadius.circular(5),
+                ),
+              ),
+            ),
+          ],
         ],
       ),
+    );
+  }
+
+  /// The trips of the day, a line each; pressing one shows it in full.
+  Widget _tripList(
+    BuildContext context, {
+    required bool chevron,
+    required bool pillBeside,
+    required bool rounded,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final scaler = MediaQuery.textScalerOf(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (index, trip) in trips.indexed) ...[
+          if (index > 0 && !rounded)
+            Divider(
+              height: 1,
+              indent: 14,
+              color: colors.outlineVariant.withValues(alpha: .6),
+            ),
+          () {
+            final selected = index == _activeTripIndex;
+            final done = trip.status == DriverAssignmentStatus.completed;
+            final ink = done ? colors.onSurfaceVariant : colors.onSurface;
+            final people = passengers[trip.id]?.length ?? trip.passengerCount;
+            final pill = StatePill(
+              label: trip.status.label,
+              color: tripStatusColor(trip.status),
+              dot: false,
+            );
+            return Material(
+              color: selected
+                  ? colors.primary.withValues(alpha: .09)
+                  : Colors.transparent,
+              borderRadius: rounded ? BorderRadius.circular(12) : null,
+              clipBehavior: rounded ? Clip.antiAlias : Clip.none,
+              child: InkWell(
+                key: ValueKey('driver-day-trip-${trip.id}'),
+                onTap: () => _selectTrip(index, reveal: chevron),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 56),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(
+                      rounded ? 12 : 14,
+                      8,
+                      chevron ? 6 : 10,
+                      8,
+                    ),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: scaler.scale(46),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            alignment: AlignmentDirectional.centerStart,
+                            child: Text(
+                              trip.clockLabel(trip.departureDateTime),
+                              maxLines: 1,
+                              softWrap: false,
+                              style: theme.textTheme.titleSmall?.copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                                color: ink,
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                trip.routeLabel,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontWeight: FontWeight.w600,
+                                  color: ink,
+                                ),
+                              ),
+                              Text(
+                                [
+                                  ?trip.shiftTypeName,
+                                  trip.vehicleCapacity > 0
+                                      ? '$people / ${trip.vehicleCapacity}'
+                                      : '$people',
+                                ].join(' · '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                              if (!pillBeside) ...[
+                                const SizedBox(height: 4),
+                                pill,
+                              ],
+                            ],
+                          ),
+                        ),
+                        if (pillBeside) ...[const SizedBox(width: 8), pill],
+                        if (chevron)
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: colors.onSurfaceVariant,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          }(),
+        ],
+      ],
     );
   }
 
@@ -395,6 +623,7 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 28, 20, 32),
       child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Icon(
             Icons.directions_bus_outlined,
@@ -456,7 +685,7 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
         : ' · ${MaterialLocalizations.of(context).formatMediumDate(day)}';
     final onColor = scheme.onTertiaryContainer;
     return Container(
-      margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer.withValues(alpha: 0.6),
@@ -518,175 +747,86 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
     );
   }
 
-  // ── Trip slider (one trip at a time, swipe or arrows) ─────────────────────
+  // ── The chosen trip ───────────────────────────────────────────────────────
 
-  Widget _tripSlider(BuildContext context) => GestureDetector(
-    key: const ValueKey('driver-trip-slider'),
-    behavior: HitTestBehavior.opaque,
-    onHorizontalDragStart: (_) => _swipeDistance = 0,
-    onHorizontalDragUpdate: (details) =>
-        _swipeDistance += details.primaryDelta ?? 0,
-    onHorizontalDragEnd: (_) {
-      if (_swipeDistance.abs() >= 48) {
-        _selectTrip(_activeTripIndex + (_swipeDistance < 0 ? 1 : -1));
-      }
-      _swipeDistance = 0;
-    },
-    child: AnimatedSwitcher(
-      duration: const Duration(milliseconds: 220),
-      switchInCurve: Curves.easeOutCubic,
-      switchOutCurve: Curves.easeInCubic,
-      transitionBuilder: (child, animation) => FadeTransition(
-        opacity: animation,
-        child: SlideTransition(
-          position: Tween<Offset>(
-            begin: const Offset(0.06, 0),
-            end: Offset.zero,
-          ).animate(animation),
-          child: child,
-        ),
-      ),
-      child: Padding(
-        key: ValueKey('driver-trip-${trips[_activeTripIndex].id}'),
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 12),
-        child: _tripCard(context, trips[_activeTripIndex], _activeTripIndex),
-      ),
-    ),
-  );
-
-  Widget _tripCard(BuildContext context, DriverAssignment trip, int index) {
-    final s = S.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final inProgress = trip.status == DriverAssignmentStatus.inProgress;
-    final outbound = trip.transportDirection == 'outbound';
-    final roster = passengers[trip.id] ?? const <TransportPassenger>[];
-    final time = trip.departureDateTime == null
-        ? '—'
-        : TimeOfDay.fromDateTime(trip.departureDateTime!).format(context);
-    final onTime = inProgress ? scheme.onPrimary : scheme.onPrimaryContainer;
-    return Material(
-      color: inProgress
-          ? scheme.primaryContainer.withValues(alpha: 0.35)
-          : scheme.surfaceContainerLow,
-      clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: inProgress ? scheme.primary : scheme.outlineVariant,
-          width: inProgress ? 1.5 : 1,
-        ),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Container(
-                  width: 64,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    color: inProgress
-                        ? scheme.primary
-                        : scheme.primaryContainer,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        '${index + 1}'.padLeft(2, '0'),
-                        style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                          color: onTime.withValues(alpha: 0.8),
-                        ),
-                      ),
-                      FittedBox(
-                        fit: BoxFit.scaleDown,
-                        child: Text(
-                          time,
-                          style: Theme.of(context).textTheme.titleMedium
-                              ?.copyWith(
-                                color: onTime,
-                                fontWeight: FontWeight.w700,
-                              ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${outbound ? s.m466 : s.m467} · ${trip.workplaceName}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 6),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 4,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _statusPill(context, trip),
-                          if (trip.shiftTypeName != null)
-                            Text(
-                              trip.shiftTypeName!,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(color: scheme.onSurfaceVariant),
-                            ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+  /// The chosen trip in full. A swipe to a side shows its neighbour.
+  Widget _tripCard(
+    BuildContext context, {
+    required bool wide,
+    required bool stacked,
+    required bool roomy,
+  }) {
+    final trip = trips[_activeTripIndex];
+    return KeyedSubtree(
+      key: _cardKey,
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: GestureDetector(
+          key: const ValueKey('driver-trip-slider'),
+          behavior: HitTestBehavior.opaque,
+          onHorizontalDragStart: (_) => _swipeDistance = 0,
+          onHorizontalDragUpdate: (details) =>
+              _swipeDistance += details.primaryDelta ?? 0,
+          onHorizontalDragEnd: (_) {
+            if (_swipeDistance.abs() >= 48) {
+              _selectTrip(_activeTripIndex + (_swipeDistance < 0 ? 1 : -1));
+            }
+            _swipeDistance = 0;
+          },
+          child: AnimatedSwitcher(
+            duration: const Duration(milliseconds: 220),
+            switchInCurve: Curves.easeOutCubic,
+            switchOutCurve: Curves.easeInCubic,
+            // The trip starts at the top of a card made taller than it.
+            layoutBuilder: (current, previous) => Stack(
+              alignment: Alignment.topCenter,
+              children: [...previous, ?current],
+            ),
+            transitionBuilder: (child, animation) => FadeTransition(
+              opacity: animation,
+              child: SlideTransition(
+                position: Tween<Offset>(
+                  begin: const Offset(0.06, 0),
+                  end: Offset.zero,
+                ).animate(animation),
+                child: child,
+              ),
+            ),
+            child: Padding(
+              key: ValueKey('driver-trip-${trip.id}'),
+              padding: wide
+                  ? const EdgeInsets.fromLTRB(24, 20, 24, 22)
+                  : const EdgeInsets.all(16),
+              child: _tripContent(
+                context,
+                trip,
+                _activeTripIndex,
+                wide: wide,
+                stacked: stacked,
+                roomy: roomy,
+              ),
             ),
           ),
-          _tripDetails(context, trip, index, roster),
-        ],
-      ),
-    );
-  }
-
-  Widget _statusPill(BuildContext context, DriverAssignment trip) {
-    final scheme = Theme.of(context).colorScheme;
-    final inProgress = trip.status == DriverAssignmentStatus.inProgress;
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: inProgress
-            ? scheme.primaryContainer
-            : scheme.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-        child: Text(
-          trip.status.label,
-          style: Theme.of(context).textTheme.labelSmall?.copyWith(
-            color: inProgress
-                ? scheme.onPrimaryContainer
-                : scheme.onSurfaceVariant,
-          ),
         ),
       ),
     );
   }
 
-  Widget _tripDetails(
+  Widget _tripContent(
     BuildContext context,
     DriverAssignment trip,
-    int index,
-    List<TransportPassenger> roster,
-  ) {
+    int index, {
+    required bool wide,
+    required bool stacked,
+    required bool roomy,
+  }) {
     final s = S.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+    );
+    final roster = passengers[trip.id] ?? const <TransportPassenger>[];
     final today = trip.serviceDate == dateOnly(DateTime.now());
     final previousUnfinished = trips
         .take(index)
@@ -704,257 +844,382 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
         (trip.status == DriverAssignmentStatus.scheduled || inProgress);
     final canHandover =
         today && trip.status == DriverAssignmentStatus.scheduled;
-    // A trip carries its own stops, in the order they are driven.
-    final stops = trip.stops;
 
-    // Passengers are the most frequent secondary action, so they get a
-    // full-width, thumb-sized tile right under the trip header. The primary
-    // action and the "more" menu (delay / handover) share one row below it.
-    final passengersTile = _PassengersTile(
-      label: s.driverShowPassengers(roster.length),
-      onTap: widget.onShowPassengers == null
-          ? null
-          : () => widget.onShowPassengers!(trip, roster),
+    final head = Row(
+      children: [
+        StatePill(
+          label: trip.status.label,
+          color: tripStatusColor(trip.status),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            s.driverTripSlidePosition(index + 1, trips.length),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.end,
+            style: muted,
+          ),
+        ),
+      ],
     );
-    final moreMenu = DecoratedBox(
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(12),
+
+    final hour = Text(
+      trip.clockLabel(trip.departureDateTime),
+      maxLines: 1,
+      softWrap: false,
+      style: theme.textTheme.headlineMedium?.copyWith(
+        fontSize: wide ? 44 : 34,
+        height: 1.05,
+        fontWeight: FontWeight.w700,
+        letterSpacing: -.5,
+        fontFeatures: const [FontFeature.tabularFigures()],
       ),
-      child: SizedBox.square(
-        dimension: 48,
-        child: PopupMenuButton<_TripAction>(
-          icon: const Icon(Icons.more_horiz_rounded),
-          onSelected: (action) async {
-            await showDriverRouteAction(
-              context,
-              widget.controller,
-              trip,
-              handover: action == _TripAction.handover,
-            );
-            if (mounted) {
-              await load();
-            }
-          },
-          itemBuilder: (context) => [
-            PopupMenuItem(
-              value: _TripAction.delay,
-              child: Row(
-                children: [
-                  const Icon(Icons.more_time_rounded, size: 20),
-                  const SizedBox(width: 12),
-                  Flexible(child: Text(s.driverDelayAction)),
-                ],
-              ),
-            ),
-            if (canHandover)
-              PopupMenuItem(
-                value: _TripAction.handover,
-                child: Row(
-                  children: [
-                    const Icon(Icons.swap_horiz_rounded, size: 20),
-                    const SizedBox(width: 12),
-                    Flexible(child: Text(s.driverHandoverAction)),
-                  ],
+    );
+    final name = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          trip.routeLabel,
+          maxLines: 2,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleMedium?.copyWith(
+            fontSize: wide ? 20 : 17,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 2),
+        Text(
+          [
+            trip.inbound ? s.transportInbound : s.transportOutbound,
+            ?trip.shiftTypeName,
+            if (trip.vehicleLabel.isNotEmpty) trip.vehicleLabel,
+          ].join(' · '),
+          style: muted,
+        ),
+      ],
+    );
+
+    // Who rides: the list opens from here.
+    Widget riders({required bool fill}) => Material(
+      color: theme.scaffoldBackgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('driver-trip-passengers-${trip.id}'),
+        onTap: widget.onShowPassengers == null
+            ? null
+            : () => widget.onShowPassengers!(trip, roster),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: EdgeInsets.fromLTRB(12, 6, fill ? 8 : 14, 6),
+            child: Row(
+              mainAxisSize: fill ? MainAxisSize.max : MainAxisSize.min,
+              children: [
+                const Icon(Icons.people_outline_rounded, size: 20),
+                const SizedBox(width: 10),
+                if (fill)
+                  Expanded(
+                    child: Text(
+                      s.m598,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  )
+                else
+                  Text(
+                    s.m598,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                const SizedBox(width: 10),
+                Text(
+                  trip.vehicleCapacity > 0
+                      ? '${roster.length} / ${trip.vehicleCapacity}'
+                      : '${roster.length}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                    color:
+                        trip.vehicleCapacity > 0 &&
+                            roster.length > trip.vehicleCapacity
+                        ? colors.error
+                        : null,
+                  ),
                 ),
-              ),
-          ],
+                if (fill)
+                  Icon(
+                    Icons.chevron_right_rounded,
+                    size: 20,
+                    color: colors.onSurfaceVariant,
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
-    final actions = Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        passengersTile,
-        if (canProgress) ...[
-          const SizedBox(height: 10),
+
+    final Widget title;
+    if (roomy) {
+      title = Row(
+        children: [
+          hour,
+          const SizedBox(width: 20),
+          Expanded(child: name),
+          const SizedBox(width: 12),
+          riders(fill: false),
+        ],
+      );
+    } else if (stacked) {
+      title = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: hour,
+          ),
+          const SizedBox(height: 4),
+          name,
+        ],
+      );
+    } else {
+      title = Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          hour,
+          SizedBox(width: wide ? 20 : 12),
+          Expanded(child: name),
+        ],
+      );
+    }
+
+    // What can be done with the trip: the next step of it, and beside or
+    // under that a delay to report and, before it starts, a driver to pass
+    // it to.
+    Widget lesser(
+      String label, {
+      required bool handover,
+      required double height,
+    }) => SizedBox(
+      height: height,
+      child: OutlinedButton(
+        key: ValueKey(
+          'driver-trip-${handover ? 'handover' : 'delay'}-${trip.id}',
+        ),
+        onPressed: () => _routeAction(trip, handover: handover),
+        style: OutlinedButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(height > 48 ? 14 : 12),
+          ),
+        ),
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(label, maxLines: 1, softWrap: false),
+        ),
+      ),
+    );
+    final next = SizedBox(
+      height: 52,
+      child: FilledButton.icon(
+        key: ValueKey('driver-trip-progress-${trip.id}'),
+        onPressed:
+            widget.controller.actionLoading ||
+                (!inProgress && !workdayOpen) ||
+                (!inProgress && (previousUnfinished || !departureReached))
+            ? null
+            : () => _progress(trip, complete: inProgress),
+        style: FilledButton.styleFrom(
+          padding: const EdgeInsets.symmetric(horizontal: 14),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          textStyle: theme.textTheme.titleSmall?.copyWith(
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        icon: Icon(
+          inProgress ? Icons.check_rounded : Icons.play_arrow_rounded,
+          size: 20,
+        ),
+        label: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            inProgress ? s.driverCompleteTrip : s.driverStartTrip,
+            maxLines: 1,
+            softWrap: false,
+          ),
+        ),
+      ),
+    );
+    final Widget actions;
+    if (roomy) {
+      // Shares of the line, so the last of them ends where the card does.
+      actions = Row(
+        children: [
+          Expanded(flex: 5, child: next),
+          const SizedBox(width: 10),
+          Expanded(
+            flex: 4,
+            child: lesser(s.driverDelayAction, handover: false, height: 52),
+          ),
+          if (canHandover) ...[
+            const SizedBox(width: 10),
+            Expanded(
+              flex: 3,
+              child: lesser(s.driverHandoverAction, handover: true, height: 52),
+            ),
+          ],
+        ],
+      );
+    } else {
+      actions = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          next,
+          const SizedBox(height: 8),
           Row(
             children: [
               Expanded(
-                child: SizedBox(
-                  height: 48,
-                  child: FilledButton.icon(
-                    onPressed:
-                        widget.controller.actionLoading ||
-                            (!inProgress && !workdayOpen) ||
-                            (!inProgress &&
-                                (previousUnfinished || !departureReached))
-                        ? null
-                        : () => _progress(trip, complete: inProgress),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: inProgress ? scheme.tertiary : null,
-                      foregroundColor: inProgress ? scheme.onTertiary : null,
-                    ),
-                    icon: Icon(
-                      inProgress
-                          ? Icons.check_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                    label: Text(
-                      inProgress ? s.driverCompleteTrip : s.driverStartTrip,
-                    ),
+                child: lesser(s.driverDelayAction, handover: false, height: 44),
+              ),
+              if (canHandover) ...[
+                const SizedBox(width: 8),
+                Expanded(
+                  child: lesser(
+                    s.driverHandoverAction,
+                    handover: true,
+                    height: 44,
                   ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              moreMenu,
+              ],
             ],
           ),
+        ],
+      );
+    }
+
+    final gap = SizedBox(height: wide ? 18 : 14);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        head,
+        gap,
+        title,
+        if (!roomy) ...[gap, riders(fill: true)],
+        gap,
+        _stops(context, trip, roster, wide: wide),
+        if (canProgress) ...[
+          gap,
+          actions,
           if (trip.status == DriverAssignmentStatus.scheduled &&
               previousUnfinished)
             Padding(
               padding: const EdgeInsets.only(top: 6),
-              child: Text(
-                s.driverPreviousTrip,
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
-              ),
+              child: Text(s.driverPreviousTrip, style: muted),
             ),
         ],
       ],
     );
-
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Divider(height: 1, color: scheme.outlineVariant),
-        Padding(
-          padding: const EdgeInsets.all(12),
-          child: LayoutBuilder(
-            builder: (context, constraints) {
-              final wide = constraints.maxWidth >= 640;
-              final stopsBlock = _stopsBlock(
-                context,
-                trip,
-                stops,
-                roster,
-                wide: wide,
-                initiallyExpanded: inProgress,
-              );
-              if (wide) {
-                return Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    SizedBox(width: 260, child: actions),
-                    const SizedBox(width: 24),
-                    Expanded(child: stopsBlock),
-                  ],
-                );
-              }
-              return Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [actions, const SizedBox(height: 8), stopsBlock],
-              );
-            },
-          ),
-        ),
-      ],
-    );
   }
 
-  /// Wide layout: always visible next to the actions.
-  /// Narrow layout: collapsible, open by default only for the active trip.
-  Widget _stopsBlock(
+  /// The stops of a trip in the order they are driven, the workplace among
+  /// them: when the bus is there and how many board or get off.
+  Widget _stops(
     BuildContext context,
     DriverAssignment trip,
-    List<TripStop> stops,
     List<TransportPassenger> roster, {
     required bool wide,
-    required bool initiallyExpanded,
   }) {
     final s = S.of(context);
-    final scheme = Theme.of(context).colorScheme;
-    final titleRow = Row(
-      children: [
-        Icon(Icons.alt_route_rounded, size: 20, color: scheme.primary),
-        const SizedBox(width: 8),
-        Flexible(
-          child: Text(
-            s.tripStopTimes,
-            style: Theme.of(context).textTheme.labelLarge,
-          ),
-        ),
-      ],
-    );
+    final colors = Theme.of(context).colorScheme;
     // Everybody gets off at the workplace on the way there and boards at
     // it on the way back; at a stop it is the other way round.
     String count(int people, {required bool atWorkplace}) =>
         trip.inbound == atWorkplace
         ? s.driverStopAlighting(people)
         : s.driverStopBoarding(people);
-    String names(Iterable<TransportPassenger> people) =>
-        people.map((person) => person.fullName).join(', ');
-    final workplace = _StopRow(
+    final workplace = (
       key: ValueKey('driver-trip-workplace-${trip.id}'),
-      time: trip.clockLabel(trip.workplaceTime),
+      at: trip.workplaceTime,
       name: trip.workplaceName,
-      place: trip.workplaceAddressLabel,
-      countLabel: count(roster.length, atWorkplace: true),
-      people: '',
-      delayMinutes: trip.delayMinutes,
-      first: !trip.inbound,
-      last: trip.inbound,
-      workplace: true,
+      note: count(roster.length, atWorkplace: true),
     );
-    final unplaced = roster.where((person) => person.stopId == null);
-    final list = Column(
-      children: [
-        if (!trip.inbound) workplace,
-        for (final (i, stop) in stops.indexed)
-          _StopRow(
-            key: ValueKey('driver-trip-stop-${trip.id}-${stop.stopId}'),
-            time: trip.arrivalLabelAtStop(stop.stopId),
-            name: stop.name,
-            place: stop.addressLabel,
-            countLabel: count(
-              roster.where((person) => person.stopId == stop.stopId).length,
-              atWorkplace: false,
-            ),
-            people: names(
-              roster.where((person) => person.stopId == stop.stopId),
-            ),
-            delayMinutes: trip.delayMinutes,
-            first: trip.inbound && i == 0,
-            last: !trip.inbound && i == stops.length - 1,
+    final points = [
+      if (!trip.inbound) workplace,
+      for (final stop in trip.stops)
+        (
+          key: ValueKey('driver-trip-stop-${trip.id}-${stop.stopId}'),
+          at: trip.arrivalAtStop(stop.stopId),
+          name: stop.name,
+          note: count(
+            roster.where((person) => person.stopId == stop.stopId).length,
+            atWorkplace: false,
           ),
-        if (trip.inbound) workplace,
+        ),
+      if (trip.inbound) workplace,
+    ];
+    // How far the bus should be by the clock, a reported delay counted in:
+    // the app is not told when a stop is really passed.
+    final now = DateTime.now();
+    final late = Duration(minutes: trip.delayMinutes);
+    final reached = switch (trip.status) {
+      DriverAssignmentStatus.completed => points.length,
+      DriverAssignmentStatus.inProgress =>
+        points
+            .where((point) => point.at?.add(late).isAfter(now) == false)
+            .length,
+      _ => 0,
+    };
+    final unplaced = roster.where((person) => person.stopId == null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (final (index, point) in points.indexed)
+          _StopRow(
+            key: point.key,
+            time: trip.clockLabel(point.at),
+            name: point.name,
+            note: point.note,
+            delayMinutes: trip.delayMinutes,
+            state: index < reached
+                ? _StopState.passed
+                : trip.status == DriverAssignmentStatus.inProgress &&
+                      index == reached
+                ? _StopState.next
+                : _StopState.ahead,
+            last: index == points.length - 1,
+            wide: wide,
+          ),
         // Passengers who have no stop on this trip.
         if (unplaced.isNotEmpty)
           Padding(
             padding: const EdgeInsets.only(top: 4),
-            child: Align(
-              alignment: Alignment.centerLeft,
-              child: Text(
-                '${s.m493}: ${names(unplaced)}',
-                key: ValueKey('driver-trip-unplaced-${trip.id}'),
-                style: Theme.of(
-                  context,
-                ).textTheme.bodySmall?.copyWith(color: scheme.error),
-              ),
+            child: Text(
+              '${s.m493}: ${unplaced.map((person) => person.fullName).join(', ')}',
+              key: ValueKey('driver-trip-unplaced-${trip.id}'),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: colors.error),
             ),
           ),
       ],
-    );
-    if (wide) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [titleRow, const SizedBox(height: 8), list],
-      );
-    }
-    return Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        key: ValueKey('driver-trip-stops-${trip.id}'),
-        dense: true,
-        initiallyExpanded: initiallyExpanded,
-        tilePadding: EdgeInsets.zero,
-        childrenPadding: const EdgeInsets.only(bottom: 4),
-        shape: const Border(),
-        collapsedShape: const Border(),
-        title: titleRow,
-        children: [list],
-      ),
     );
   }
 }
@@ -1077,188 +1342,148 @@ class TripDateSwitcher extends StatelessWidget {
   }
 }
 
-/// Full-width tappable row that opens the passenger list of a trip.
-class _PassengersTile extends StatelessWidget {
-  const _PassengersTile({required this.label, required this.onTap});
+/// Where the bus stands to a stop of its trip.
+enum _StopState { passed, next, ahead }
 
-  final String label;
-  final VoidCallback? onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = onTap == null
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
-        : scheme.onSecondaryContainer;
-    return Material(
-      color: scheme.secondaryContainer.withValues(alpha: 0.55),
-      borderRadius: BorderRadius.circular(12),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 52),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            child: Row(
-              children: [
-                Icon(Icons.people_outline_rounded, size: 22, color: color),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(
-                    label,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: color,
-                    ),
-                  ),
-                ),
-                Icon(Icons.chevron_right_rounded, color: color),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
+/// A stop of a trip: when the bus is there, its mark on the line of the
+/// trip, its name and how many board or get off.
 class _StopRow extends StatelessWidget {
   const _StopRow({
     super.key,
     required this.time,
     required this.name,
-    required this.place,
-    required this.countLabel,
-    required this.people,
+    required this.note,
     required this.delayMinutes,
-    required this.first,
+    required this.state,
     required this.last,
-    this.workplace = false,
+    required this.wide,
   });
 
   final String time;
   final String name;
-  final String place;
 
   /// How many passengers board or get off here.
-  final String countLabel;
-
-  /// Their names.
-  final String people;
+  final String note;
   final int delayMinutes;
-  final bool first;
+  final _StopState state;
+
+  /// Nothing follows it: the line of the trip ends here.
   final bool last;
 
-  /// The workplace: the last point to work, the first on the way back.
-  final bool workplace;
+  /// The count stands at the end of the line of the name, not under it.
+  final bool wide;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final text = Theme.of(context).textTheme;
-    final lineColor = scheme.outlineVariant;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final passed = state == _StopState.passed;
+    final ink = passed ? colors.onSurfaceVariant : colors.onSurface;
+    final mark = switch (state) {
+      _StopState.passed => statusTone(
+        context,
+        tripStatusColor(DriverAssignmentStatus.completed),
+      ),
+      _StopState.next => statusTone(
+        context,
+        tripStatusColor(DriverAssignmentStatus.inProgress),
+      ),
+      _StopState.ahead => colors.outline,
+    };
+    final nameText = Text(
+      name,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontSize: wide ? 15 : 14,
+        fontWeight: FontWeight.w600,
+        color: ink,
+      ),
+    );
+    final noteText = Text(
+      note,
+      style: theme.textTheme.bodySmall?.copyWith(
+        color: colors.onSurfaceVariant,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
     return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            width: 54,
-            child: Padding(
-              padding: const EdgeInsets.only(top: 2),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 46),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SizedBox(
+              width: MediaQuery.textScalerOf(context).scale(wide ? 48 : 44),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.end,
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     time,
-                    textAlign: TextAlign.right,
-                    style: text.labelLarge?.copyWith(
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontSize: wide ? 15 : 14,
                       fontWeight: FontWeight.w700,
+                      color: ink,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
                   if (delayMinutes > 0)
                     Text(
                       '+$delayMinutes ${S.of(context).m330}',
-                      style: text.labelSmall?.copyWith(color: scheme.error),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.error,
+                      ),
                     ),
                 ],
               ),
             ),
-          ),
-          SizedBox(
-            width: 28,
-            child: Column(
-              children: [
-                Container(
-                  width: 2,
-                  height: 6,
-                  color: first ? Colors.transparent : lineColor,
-                ),
-                Container(
-                  width: 10,
-                  height: 10,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: first || last || workplace
-                        ? scheme.primary
-                        : scheme.surface,
-                    border: Border.all(color: scheme.primary, width: 2),
-                  ),
-                ),
-                Expanded(
-                  child: Container(
-                    width: 2,
-                    color: last ? Colors.transparent : lineColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
-          Expanded(
-            child: Padding(
-              padding: const EdgeInsets.only(bottom: 10),
+            const SizedBox(width: 12),
+            SizedBox(
+              width: 12,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    style: text.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
+                  const SizedBox(height: 4),
+                  Container(
+                    width: 12,
+                    height: 12,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: state == _StopState.ahead
+                          ? Colors.transparent
+                          : mark,
+                      border: Border.all(color: mark, width: 2),
                     ),
                   ),
-                  Row(
-                    children: [
-                      Icon(
-                        Icons.people_outline_rounded,
-                        size: 14,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Flexible(
-                        child: Text(
-                          countLabel,
-                          style: text.labelSmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                  if (place.isNotEmpty)
-                    Text(
-                      place,
-                      style: text.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
+                  Expanded(
+                    child: Container(
+                      width: 2,
+                      color: last
+                          ? Colors.transparent
+                          : passed
+                          ? mark
+                          : colors.outlineVariant,
                     ),
-                  if (people.isNotEmpty) Text(people, style: text.bodySmall),
+                  ),
                 ],
               ),
             ),
-          ),
-        ],
+            const SizedBox(width: 12),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: wide
+                    ? Wrap(
+                        alignment: WrapAlignment.spaceBetween,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 12,
+                        children: [nameText, noteText],
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [nameText, noteText],
+                      ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1274,7 +1499,7 @@ class _TripsSkeleton extends StatelessWidget {
       context,
     ).colorScheme.surfaceContainerHighest.withValues(alpha: 0.5);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 8, 12, 16),
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 6),
       child: Column(
         children: [
           for (var i = 0; i < 2; i++)

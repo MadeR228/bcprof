@@ -22,6 +22,7 @@ String localizedApiError(String? code, int status) {
     'request_already_reviewed': s.sickLeaveReviewed,
     'overtime_no_shift': s.overtimeNoShift,
     'invalid_overtime_time': s.overtimeInvalidTime,
+    'overtime_shift_not_over': s.overtimeShiftNotOver,
     'overtime_request_exists': s.overtimeRequestExists,
     'overtime_request_reviewed': s.overtimeRequestReviewed,
     'overtime_already_assigned': s.overtimeAlreadyAssigned,
