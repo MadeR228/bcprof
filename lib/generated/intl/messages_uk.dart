@@ -20,237 +20,371 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'uk';
 
-  static String m0(p0) => "Оплачується: ${p0}";
+  static String m0(p0) => "Як зміна ${p0}";
 
-  static String m1(p0) => "Заявок на розгляді: ${p0}";
+  static String m1(p0) => "Оплачується: ${p0}";
 
-  static String m2(p0) => "Знайдено: ${p0}";
+  static String m2(p0) => "Заявок на розгляді: ${p0}";
 
-  static String m3(p0) =>
+  static String m3(p0) => "Знайдено: ${p0}";
+
+  static String m4(p0) =>
       "Прибрати маршрут «${p0}» з активних списків? Історія рейсів та зупинок збережеться.";
 
-  static String m4(p0) => "Активних маршрутів: ${p0}";
+  static String m5(p0) => "Активних маршрутів: ${p0}";
 
-  static String m5(p0) => "Зупинки · ${p0}";
+  static String m6(p0) => "зазвичай ${p0}";
 
-  static String m6(p0) => "Одержувачі: ${p0}";
+  static String m7(p0) => "Зупинки · ${p0}";
 
-  static String m7(p0) => "Вибрано: ${p0}";
+  static String m8(p0, p1) => "До виплати за ${p0}: ${p1} Kč";
 
-  static String m8(p0) => "Надіслати (${p0})";
+  static String m9(p0, p1) =>
+      "Зарплату за ${p0} виплачують ${p1}. До цього дня аванс береться з неї.";
 
-  static String m9(p0) => "Оголошення надіслано. Одержувачів: ${p0}";
+  static String m10(p0, p1) => "Від ${p0} до ${p1} Kč";
 
-  static String m10(p0) => "Не вдалося виконати запит (${p0}).";
+  static String m11(p0) => "Із зарплати за ${p0}";
 
-  static String m11(p0) => "Пріоритет ${p0}";
+  static String m12(p0) => "Одержувачі: ${p0}";
 
-  static String m12(p0) => "Затримка ${p0} хв";
+  static String m13(p0) => "Вибрано: ${p0}";
 
-  static String m13(p0) => "Показати пасажирів · ${p0}";
+  static String m14(p0) => "Надіслати (${p0})";
 
-  static String m14(p0, p1) => "${p0} · пасажирів: ${p1}";
+  static String m15(p0) => "Оголошення надіслано. Одержувачів: ${p0}";
 
-  static String m15(p0, p1) => "Рейс ${p0} із ${p1}";
+  static String m16(p0) => "Не вдалося виконати запит (${p0}).";
 
-  static String m16(p0, p1) => "Виконано рейсів: ${p0} із ${p1}";
+  static String m17(p0) => "Пріоритет ${p0}";
 
-  static String m17(p0) => "Добрий день, ${p0}";
+  static String m18(p0) => "Затримка ${p0} хв";
 
-  static String m18(p0) => "Перший вихід на роботу: ${p0}";
+  static String m19(p0) => "Показати пасажирів · ${p0}";
 
-  static String m19(p0) =>
+  static String m20(p0) => "Висадка: ${p0}";
+
+  static String m21(p0) => "Посадка: ${p0}";
+
+  static String m22(p0, p1) => "${p0} · пасажирів: ${p1}";
+
+  static String m23(p0, p1) => "Рейс ${p0} із ${p1}";
+
+  static String m24(p0, p1) => "Виконано рейсів: ${p0} із ${p1}";
+
+  static String m25(p0) => "Як ваша зміна ${p0}";
+
+  static String m26(p0) => "Відповідь: ${p0}";
+
+  static String m27(p0) => "Від: ${p0}";
+
+  static String m28(p0) => "Кому: ${p0}";
+
+  static String m29(p0) => "Автобус о ${p0}";
+
+  static String m30(p0) => "через ${p0} год";
+
+  static String m31(p0) => "через ${p0} хв";
+
+  static String m32(p0) => "До виплати за ${p0}";
+
+  static String m33(p0, p1) => "Змін: ${p0} · ${p1}";
+
+  static String m34(p0) => "Водій зайнятий в іншому рейсі: ${p0}";
+
+  static String m35(p0) => "Автобус зайнятий в іншому рейсі: ${p0}";
+
+  static String m36(p0) => "Дати: ${p0}";
+
+  static String m37(p0, p1, p2, p3) =>
+      "${p0}: потрібен інший довіз ${p1} на ${p2} (${p3})";
+
+  static String m38(p0) => "${p0}: не призначено зупинку";
+
+  static String m39(p0, p1) => "Пасажирів ${p0}, місць ${p1}";
+
+  static String m40(p0) => "Посадити на рейс ${p0}";
+
+  static String m41(p0, p1) => "${p0}: зупинка «${p1}» не входить до рейсу";
+
+  static String m42(p0, p1) =>
+      "Не підходить до зміни: прибуття на роботу ${p0}, зміна з ${p1}";
+
+  static String m43(p0, p1) =>
+      "Не підходить до зміни: виїзд з роботи ${p0}, зміна до ${p1}";
+
+  static String m44(p0) => "У місця роботи «${p0}» не заповнено адресу";
+
+  static String m45(p0) => "Добрий день, ${p0}";
+
+  static String m46(p0) => "Перший вихід на роботу: ${p0}";
+
+  static String m47(p0) =>
       "Роль «${p0}» буде повністю видалена. Спочатку зніміть її з призначених облікових записів.";
 
-  static String m20(p0) =>
-      "«${p0}» буде повністю видалено. Видалення доступне, лише якщо з ним не пов’язані облікові записи, маршрути, зміни та робочі дні.";
+  static String m48(p0) =>
+      "«${p0}» буде повністю видалено. Видалення доступне, лише якщо з ним не пов’язані облікові записи, зміни та робочі дні.";
 
-  static String m21(p0) => "${p0} зупинок";
+  static String m49(p0) => "${p0} зупинок";
 
-  static String m22(p0) => "Звіт ${p0} збережено";
+  static String m50(p0) => "Звіт ${p0} збережено";
 
-  static String m23(p0) =>
+  static String m51(p0) =>
       "«${p0}» буде видалена з циклів і точкових призначень. Цю дію неможливо скасувати.";
 
-  static String m24(p0) => "Виїзд ${p0}";
+  static String m52(p0) => "Виїзд ${p0}";
 
-  static String m25(p0) => "${p0} для тижневих циклів";
+  static String m53(p0) => "${p0} для тижневих циклів";
 
-  static String m26(p0) => "${p0} Kč житло";
+  static String m54(p0) => "${p0} Kč житло";
 
-  static String m27(p0) => "До виплати: ${p0} Kč";
+  static String m55(p0) => "До виплати: ${p0} Kč";
 
-  static String m28(p0, p1) => "${p0} записів · ${p1}";
+  static String m56(p0, p1) => "${p0} записів · ${p1}";
 
-  static String m29(p0) => "Перший вихід: ${p0}";
+  static String m57(p0) => "Перший вихід: ${p0}";
 
-  static String m30(p0) => "Точкова зміна · ${p0}";
+  static String m58(p0) => "Точкова зміна · ${p0}";
 
-  static String m31(p0) => "Дата: ${p0}";
+  static String m59(p0) => "Дата: ${p0}";
 
-  static String m32(p0, p1) =>
+  static String m60(p0, p1) =>
       "${p0} буде вихідним для ${p1}. Тижневий цикл для інших дат не зміниться.";
 
-  static String m33(p0) => "Зміну повністю прибрано з графіка на ${p0}";
+  static String m61(p0) => "Зміну повністю прибрано з графіка на ${p0}";
 
-  static String m34(p0, p1, p2) =>
+  static String m62(p0, p1, p2) =>
       "${p0} на ${p1} буде повністю видалена з графіка ${p2} та з PDF.";
 
-  static String m35(p0) => "Цикл змін · ${p0}";
+  static String m63(p0) => "Цикл змін · ${p0}";
 
-  static String m36(p0) => "Дата початку циклу: ${p0}";
+  static String m64(p0) => "Дата початку циклу: ${p0}";
 
-  static String m37(p0) => "Тиждень ${p0}";
+  static String m65(p0) => "Тиждень ${p0}";
 
-  static String m38(p0, p1, p2, p3, p4) =>
+  static String m66(p0, p1, p2, p3, p4) =>
       "${p0} · перерва ${p1} хв · оплачується ${p2} · ${p3} · ${p4}";
 
-  static String m39(p0, p1) =>
+  static String m67(p0, p1) =>
       "Діє з ${p0} · робочі дні: ${p1} · повторюється по колу";
 
-  static String m40(p0, p1) =>
+  static String m68(p0, p1) =>
       "${p0} змін · ${p1} вихідних · натисніть, щоб розгорнути";
 
-  static String m41(p0) => "Дод.: ${p0}";
+  static String m69(p0) => "Дод.: ${p0}";
 
-  static String m42(p0) => "Видалити: ${p0}";
+  static String m70(p0) => "Видалити: ${p0}";
 
-  static String m43(p0) => "Водій · фіксована зарплата ${p0} Kč/міс.";
+  static String m71(p0) => "Водій · фіксована зарплата ${p0} Kč/міс.";
 
-  static String m44(p0) => "Робоча ставка · ${p0} Kč/год";
+  static String m72(p0) => "Робоча ставка · ${p0} Kč/год";
 
-  static String m45(p0, p1) =>
+  static String m73(p0, p1) =>
       "Робоча · ${p0} Kč/год  •  Агенційна · ${p1} Kč/год";
 
-  static String m46(p0) => "${p0} Kč працівнику";
+  static String m74(p0) => "${p0} Kč працівнику";
 
-  static String m47(p0, p1) => "${p0} змін · ${p1}";
+  static String m75(p0, p1) => "${p0} змін · ${p1}";
 
-  static String m48(p0, p1) => "${p0} завершених змін · ${p1}";
+  static String m76(p0, p1) => "${p0} завершених змін · ${p1}";
 
-  static String m49(p0, p1) => "Нараховано ${p0} Kč · понаднормові ${p1} Kč";
+  static String m77(p0, p1) => "Нараховано ${p0} Kč · понаднормові ${p1} Kč";
 
-  static String m50(p0, p1) => "${p0} Kč/год · ${p1}";
+  static String m78(p0, p1) => "${p0} Kč/год · ${p1}";
 
-  static String m51(p0) => "${p0} Kč/год · лише для адміністратора";
+  static String m79(p0) => "${p0} Kč/год · лише для адміністратора";
 
-  static String m52(p0, p1) =>
+  static String m80(p0, p1) =>
       "Імпорт завершено: ${p0} створено, ${p1} оновлено";
 
-  static String m53(p0) => "${p0} облікових записів у системі";
-
-  static String m54(p0) =>
-      "${p0} зникне з нових призначень. Історія рейсів збережеться.";
-
-  static String m55(p0, p1) =>
-      "${p0} · ${p1}. Рейс залишиться в історії зі статусом «Скасовано».";
-
-  static String m56(p0, p1, p2) => "${p0} · ${p1} · ${p2} місць";
-
-  static String m57(p0) => "Житло · ${p0} Kč/міс.";
-
-  static String m58(p0) => "Дата початку зміни: ${p0}";
-
-  static String m59(p0) => "З ${p0}";
-
-  static String m60(p0) => "${p0} с тому";
-
-  static String m61(p0) => "${p0} хв тому";
-
-  static String m62(p0, p1, p2) => "${p0} · ${p1} — Пасажирів: ${p2}";
-
-  static String m63(p0) => "Вітаємо, ${p0}";
-
-  static String m64(p0) => "Схвалено: ${p0}";
-
-  static String m65(p0, p1, p2) => "${p0} · ${p1} завершених змін · ${p2}";
-
-  static String m66(p0) => "Заявка очікує рішення: ${p0}";
-
-  static String m67(p0) => "Усього ${p0}";
-
-  static String m68(p0) => "До початку ${p0} год";
-
-  static String m69(p0, p1) => "Наступна: ${p0} · ${p1}";
-
-  static String m70(p0, p1) => "Обід ${p0} хв · оплачується ${p1}";
-
-  static String m71(p0) => "Фікс. ${p0}";
-
-  static String m72(p0, p1) => "${p0} · плановий виїзд ${p1}";
-
-  static String m73(p0) => "Ваша зупинка: ${p0}";
-
-  static String m74(p0) => "${p0} Kč/міс.";
-
-  static String m75(p0) => "Зупинки маршруту ${p0}";
-
-  static String m76(p0) => "Автобус: ${p0}";
-
-  static String m77(p0, p1) => "Водій: ${p0} · виїзд ${p1}";
-
-  static String m78(p0) => "Маршрут ${p0}";
-
-  static String m79(p0) => "Остання зупинка ${p0}";
-
-  static String m80(p0) => "Працівники · ${p0}";
-
-  static String m81(p0) => "${p0} осіб";
+  static String m81(p0) => "${p0} облікових записів у системі";
 
   static String m82(p0) =>
+      "${p0} зникне з нових призначень. Історія рейсів збережеться.";
+
+  static String m83(p0, p1) =>
+      "${p0} · ${p1}. Рейс залишиться в історії зі статусом «Скасовано».";
+
+  static String m84(p0, p1, p2) => "${p0} · ${p1} · ${p2} місць";
+
+  static String m85(p0) => "Житло · ${p0} Kč/міс.";
+
+  static String m86(p0) => "Дата початку зміни: ${p0}";
+
+  static String m87(p0) => "З ${p0}";
+
+  static String m88(p0) => "${p0} с тому";
+
+  static String m89(p0) => "${p0} хв тому";
+
+  static String m90(p0, p1, p2) => "${p0} · ${p1} — Пасажирів: ${p2}";
+
+  static String m91(p0) => "Вітаємо, ${p0}";
+
+  static String m92(p0) => "Схвалено: ${p0}";
+
+  static String m93(p0, p1, p2) => "${p0} · ${p1} завершених змін · ${p2}";
+
+  static String m94(p0) => "Заявка очікує рішення: ${p0}";
+
+  static String m95(p0) => "Усього ${p0}";
+
+  static String m96(p0) => "До початку ${p0} год";
+
+  static String m97(p0, p1) => "Наступна: ${p0} · ${p1}";
+
+  static String m98(p0, p1) => "Обід ${p0} хв · оплачується ${p1}";
+
+  static String m99(p0) => "Фікс. ${p0}";
+
+  static String m100(p0, p1) => "${p0} · плановий виїзд ${p1}";
+
+  static String m101(p0) => "Ваша зупинка: ${p0}";
+
+  static String m102(p0) => "${p0} Kč/міс.";
+
+  static String m103(p0) => "Зупинки маршруту ${p0}";
+
+  static String m104(p0) => "Автобус: ${p0}";
+
+  static String m105(p0, p1) => "Водій: ${p0} · виїзд ${p1}";
+
+  static String m106(p0) => "Маршрут ${p0}";
+
+  static String m107(p0) => "Остання зупинка ${p0}";
+
+  static String m108(p0) => "Працівники · ${p0}";
+
+  static String m109(p0) => "${p0} осіб";
+
+  static String m110(p0) =>
       "${p0}: профіль, фото, сесії, зміни, понаднормові години, геопозиції та дані зарплати буде видалено без можливості відновлення. Дані інших працівників залишаться без посилання на цей обліковий запис.";
 
-  static String m83(p0) => "${p0} Kč/год";
+  static String m111(p0) => "${p0} Kč/год";
 
-  static String m84(p0, p1) => "${p0} год ${p1} хв";
+  static String m112(p0, p1) => "${p0} год ${p1} хв";
 
-  static String m85(p0, p1) => "${p0} · виїзд ${p1}";
+  static String m113(p0, p1) => "${p0} · виїзд ${p1}";
 
-  static String m86(p0) => "Вітаємо, ${p0}";
+  static String m114(p0) => "Вітаємо, ${p0}";
 
-  static String m87(p0) => "Виплата: ${p0}";
+  static String m115(p0, p1) => "${p0} — зміна — ${p1}";
 
-  static String m88(p0) => "+${p0} год";
+  static String m116(p0) => "${p0} після";
 
-  static String m89(p0) => "На розгляд: ${p0}";
+  static String m117(p0) => "${p0} до зміни";
 
-  static String m90(p0, p1) => "${p0} змін · ${p1}";
+  static String m118(p0) => "Виплата: ${p0}";
 
-  static String m91(p0) => "День ${p0}";
+  static String m119(p0) => "+${p0} год";
 
-  static String m92(p0) => "Надіслано: ${p0}";
+  static String m120(p0) => "На розгляд: ${p0}";
 
-  static String m93(p0) => "Розглянуто: ${p0}";
+  static String m121(p0, p1) => "Сторінка ${p0} з ${p1}";
 
-  static String m94(p0) => "Дата зміни: ${p0}";
+  static String m122(p0) => "Усього: ${p0}";
 
-  static String m95(p0) => "Не працює з: ${p0}";
+  static String m123(p0, p1) => "${p0} змін · ${p1}";
 
-  static String m96(p0) => "Діє з ${p0}";
+  static String m124(p0) => "День ${p0}";
 
-  static String m97(p0, p1) => "З ${p0} до ${p1} (не включно)";
+  static String m125(p0) => "Надіслано: ${p0}";
 
-  static String m98(p0) => "Відновлення: ${p0}";
+  static String m126(p0) => "Розглянуто: ${p0}";
 
-  static String m99(p0) => "Останній день відпустки: ${p0}";
+  static String m127(p0) => "Дата зміни: ${p0}";
 
-  static String m100(p0) => "Зарплата за ${p0}";
+  static String m128(p0) => "Не працює з: ${p0}";
 
-  static String m101(p0) => "Діє спільна дата: ${p0}";
+  static String m129(p0) => "Діє з ${p0}";
 
-  static String m102(p0) => "Додаткова зміна · ${p0}";
+  static String m130(p0, p1) => "З ${p0} до ${p1} (не включно)";
 
-  static String m103(p0) => "+${p0} надурочно · оплачується окремо";
+  static String m131(p0) => "Відновлення: ${p0}";
 
-  static String m104(p0, p1) =>
+  static String m132(p0) => "Останній день відпустки: ${p0}";
+
+  static String m133(p0) => "Зупинка ${p0}";
+
+  static String m134(p0) => "зупинок: ${p0}";
+
+  static String m135(p0, p1) => "${p0} · зупинок: ${p1}";
+
+  static String m136(p0) => "Зарплата за ${p0}";
+
+  static String m137(p0) => "Діє спільна дата: ${p0}";
+
+  static String m138(p0) => "лікарняний до ${p0}";
+
+  static String m139(p0) => "відпустка до ${p0}";
+
+  static String m140(p0) => "Додаткова зміна · ${p0}";
+
+  static String m141(p0) => "+${p0} надурочно · оплачується окремо";
+
+  static String m142(p0) => "Оплачується ${p0} — перерва не оплачується";
+
+  static String m143(p0) => "«${p0}» буде видалено з довідника.";
+
+  static String m144(p0, p1) =>
+      "Усі працівники та рейси зупинки «${p0}» перейдуть на «${p1}», а першу буде видалено. Скасувати це неможливо.";
+
+  static String m145(p0, p1) => "Працівників: ${p0} · постійних рейсів: ${p1}";
+
+  static String m146(p0, p1) =>
       "Пасажирів: ${p0}, місць в автобусі: ${p1}. Перевірте місткість.";
 
-  static String m105(p0) => "Пасажири · ${p0}";
+  static String m147(p0) => "Потребує уваги: ${p0}";
 
-  static String m106(p0) =>
+  static String m148(p0) => "Пасажири · ${p0}";
+
+  static String m149(p0) => "Рейсів: ${p0}";
+
+  static String m150(p0) => "Час зупинок на ${p0} збережено";
+
+  static String m151(p0) => "зупинка «${p0}» не входить до рейсу";
+
+  static String m152(p0, p1) => "Прибуття на роботу ${p0} · зміна з ${p1}";
+
+  static String m153(p0) =>
+      "«${p0}»: майбутні рейси буде видалено, уже виконані залишаться.";
+
+  static String m154(p0) => "${p0} ос.";
+
+  static String m155(p0) => "зараз: ${p0}";
+
+  static String m156(p0, p1) => "Виїзд з роботи ${p0} · зміна до ${p1}";
+
+  static String m157(p0) => "Уже в іншому довозі для тієї самої зміни: ${p0}";
+
+  static String m158(p0) => "працівників: ${p0}";
+
+  static String m159(p0) => "Зупинки працівників не входять до рейсу: ${p0}";
+
+  static String m160(p0) => "вибрано: ${p0}";
+
+  static String m161(p0) => "Без зупинки: ${p0}. Призначте зупинку:";
+
+  static String m162(p0) => "Скасовано днів: ${p0}";
+
+  static String m163(p0) => "Змінено вручну днів: ${p0}";
+
+  static String m164(p0) =>
+      "Рейси «${p0}» на майбутні дні буде прибрано. Розпочаті й минулі залишаться.";
+
+  static String m165(p0) => "з ${p0}";
+
+  static String m166(p0) => "до ${p0}";
+
+  static String m167(p0) =>
+      "Дні постійних рейсів після ${p0} створюються, коли їх відкривають у календарі постійного рейсу. Тут показано рейси, які вже створено.";
+
+  static String m168(p0) => "Зараз ${p0}";
+
+  static String m169(p0) =>
       "${p0} зникне зі списку транспорту. Якщо за ним є рейси в історії, автобус залишиться в архіві та видалиться разом із ними.";
 
-  static String m107(p0, p1) => "${p0} · ${p1} місць";
+  static String m170(p0, p1) => "${p0} · ${p1} місць";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -267,8 +401,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "adminClearSearch": MessageLookupByLibrary.simpleMessage("Очистити пошук"),
     "adminCycle": MessageLookupByLibrary.simpleMessage("Цикл"),
     "adminDay": MessageLookupByLibrary.simpleMessage("День"),
+    "adminDayOffHint": MessageLookupByLibrary.simpleMessage(
+      "Без зміни цього дня",
+    ),
     "adminDirectorySearch": MessageLookupByLibrary.simpleMessage(
       "Пошук ролі або місця роботи",
+    ),
+    "adminExtraShiftAsRegular": m0,
+    "adminExtraShiftAssigned": MessageLookupByLibrary.simpleMessage(
+      "Додаткову зміну призначено",
+    ),
+    "adminExtraShiftChecking": MessageLookupByLibrary.simpleMessage(
+      "Перевіряємо графік…",
+    ),
+    "adminExtraShiftExists": MessageLookupByLibrary.simpleMessage(
+      "Додаткова зміна на цю дату вже є або очікує рішення",
+    ),
+    "adminExtraShiftNoSchedule": MessageLookupByLibrary.simpleMessage(
+      "У працівника немає звичайної зміни, яку можна повторити",
+    ),
+    "adminExtraShiftNote": MessageLookupByLibrary.simpleMessage(
+      "Коментар для працівника (необов’язково)",
+    ),
+    "adminExtraShiftOnWorkday": MessageLookupByLibrary.simpleMessage(
+      "Цього дня у працівника вже є зміна",
+    ),
+    "adminExtraShiftUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Працівник відсутній цього дня",
     ),
     "adminFiles": MessageLookupByLibrary.simpleMessage("Імпорт та експорт"),
     "adminImportForbidden": MessageLookupByLibrary.simpleMessage(
@@ -281,47 +440,85 @@ class MessageLookup extends MessageLookupByLibrary {
     "adminManagementForbidden": MessageLookupByLibrary.simpleMessage(
       "Лише головний адміністратор може керувати обліковими записами адміністраторів.",
     ),
+    "adminMoreDirectoriesHint": MessageLookupByLibrary.simpleMessage(
+      "Ролі та підприємства",
+    ),
+    "adminMoreMapHint": MessageLookupByLibrary.simpleMessage(
+      "Водії в реальному часі",
+    ),
+    "adminMoreRequestsNone": MessageLookupByLibrary.simpleMessage(
+      "Нових заявок немає",
+    ),
+    "adminMoreRequestsPending": MessageLookupByLibrary.simpleMessage(
+      "Очікують рішення",
+    ),
+    "adminMoreRoutesHint": MessageLookupByLibrary.simpleMessage(
+      "Зупинки та час прибуття",
+    ),
+    "adminMoreSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "Тема, мова та акаунт",
+    ),
+    "adminMoreTransportHint": MessageLookupByLibrary.simpleMessage(
+      "Рейси та автобуси",
+    ),
     "adminOvertime": MessageLookupByLibrary.simpleMessage("Понаднормові"),
-    "adminPaidTime": m0,
+    "adminPaidTime": m1,
     "adminPayrollSummary": MessageLookupByLibrary.simpleMessage(
       "Підсумки за місяць",
     ),
-    "adminPendingCount": m1,
+    "adminPendingCount": m2,
     "adminQuickActions": MessageLookupByLibrary.simpleMessage("Швидкі дії"),
     "adminReports": MessageLookupByLibrary.simpleMessage("Звіти"),
     "adminRequests": MessageLookupByLibrary.simpleMessage("Заявки"),
-    "adminResultsCount": m2,
+    "adminResultsCount": m3,
     "adminRouteDelete": MessageLookupByLibrary.simpleMessage(
       "Видалити маршрут",
     ),
     "adminRouteDeleteBlocked": MessageLookupByLibrary.simpleMessage(
       "Спочатку скасуйте заплановані або активні рейси цього маршруту",
     ),
-    "adminRouteDeleteConfirm": m3,
+    "adminRouteDeleteConfirm": m4,
     "adminRouteDeleted": MessageLookupByLibrary.simpleMessage(
       "Маршрут прибрано з активних списків",
     ),
     "adminRouteSearch": MessageLookupByLibrary.simpleMessage(
       "Маршрут, підприємство або зупинка",
     ),
-    "adminRoutesCount": m4,
+    "adminRoutesCount": m5,
     "adminSchedule": MessageLookupByLibrary.simpleMessage("Графік"),
+    "adminShiftGlobal": MessageLookupByLibrary.simpleMessage("Спільна"),
     "adminShiftSearch": MessageLookupByLibrary.simpleMessage(
       "Знайти тип зміни або місце роботи",
     ),
     "adminShiftTypes": MessageLookupByLibrary.simpleMessage("Типи змін"),
-    "adminStopsCount": m5,
+    "adminShiftUsually": m6,
+    "adminStopsCount": m7,
     "adminTransportSearch": MessageLookupByLibrary.simpleMessage(
-      "Маршрут, водій, автобус або дата",
+      "Рейс, водій, автобус або дата",
     ),
     "adminTrips": MessageLookupByLibrary.simpleMessage("Рейси"),
+    "adminWorkerSearchPrompt": MessageLookupByLibrary.simpleMessage(
+      "Почніть вводити ім’я, логін або підприємство",
+    ),
     "administrator": MessageLookupByLibrary.simpleMessage("Адміністратор"),
     "advance": MessageLookupByLibrary.simpleMessage("Аванс"),
+    "advanceAboveMaximum": MessageLookupByLibrary.simpleMessage(
+      "Аванс не може бути більшим за 10 000 Kč на місяць.",
+    ),
+    "advanceAll": MessageLookupByLibrary.simpleMessage("Усе"),
     "advanceAmount": MessageLookupByLibrary.simpleMessage("Сума авансу, Kč"),
     "advanceAmountInvalid": MessageLookupByLibrary.simpleMessage(
       "Введіть суму від 0,01 до 1 000 000 Kč.",
     ),
+    "advanceAmountLabel": MessageLookupByLibrary.simpleMessage("Сума авансу"),
     "advanceApproved": MessageLookupByLibrary.simpleMessage("Схвалено"),
+    "advanceAvailableHint": m8,
+    "advanceAvailableLabel": MessageLookupByLibrary.simpleMessage(
+      "Доступно для авансу",
+    ),
+    "advanceBelowMinimum": MessageLookupByLibrary.simpleMessage(
+      "Аванс можна запросити від 2 000 Kč.",
+    ),
     "advanceDecisionSaved": MessageLookupByLibrary.simpleMessage(
       "Рішення щодо авансу збережено",
     ),
@@ -331,11 +528,28 @@ class MessageLookup extends MessageLookupByLibrary {
     "advanceEmpty": MessageLookupByLibrary.simpleMessage(
       "Заявок на аванс немає",
     ),
+    "advanceExceedsEarned": MessageLookupByLibrary.simpleMessage(
+      "Аванс не може бути більшим за доступну суму.",
+    ),
+    "advanceLimitReached": MessageLookupByLibrary.simpleMessage(
+      "Ліміт авансів на цей місяць — 10 000 Kč — уже використано.",
+    ),
+    "advanceNotEarned": MessageLookupByLibrary.simpleMessage(
+      "Аванс доступний, коли за цей місяць зароблено від 2 000 Kč.",
+    ),
+    "advanceNotRound": MessageLookupByLibrary.simpleMessage(
+      "Сума авансу має бути кратною 1 000 Kč.",
+    ),
     "advanceNote": MessageLookupByLibrary.simpleMessage(
       "Коментар (необов\'язково)",
     ),
+    "advancePaidOnHint": m9,
     "advancePending": MessageLookupByLibrary.simpleMessage("На розгляді"),
+    "advanceRange": m10,
     "advanceRejected": MessageLookupByLibrary.simpleMessage("Відхилено"),
+    "advanceRemaining": MessageLookupByLibrary.simpleMessage(
+      "Залишиться до виплати",
+    ),
     "advanceRequestHint": MessageLookupByLibrary.simpleMessage(
       "Адміністратор розгляне заявку. Схвалений аванс буде враховано у звіті про зарплату та вирахувано із суми до виплати.",
     ),
@@ -343,7 +557,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Заявку на аванс надіслано",
     ),
     "advanceRequests": MessageLookupByLibrary.simpleMessage("Заявки на аванс"),
+    "advanceSalaryMonth": m11,
     "advanceTaken": MessageLookupByLibrary.simpleMessage("Аванси за період"),
+    "advanceUnavailableBody": MessageLookupByLibrary.simpleMessage(
+      "Запросити можна від 2 000 Kč.",
+    ),
+    "advanceUnavailableTitle": MessageLookupByLibrary.simpleMessage(
+      "Аванс поки недоступний",
+    ),
     "announcementAll": MessageLookupByLibrary.simpleMessage(
       "Усім користувачам",
     ),
@@ -392,7 +613,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementPreview": MessageLookupByLibrary.simpleMessage(
       "Перевірити одержувачів",
     ),
-    "announcementRecipients": m6,
+    "announcementRecipients": m12,
     "announcementRecipientsChanged": MessageLookupByLibrary.simpleMessage(
       "Список одержувачів змінився. Перевірте його знову перед надсиланням.",
     ),
@@ -405,9 +626,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementSearch": MessageLookupByLibrary.simpleMessage(
       "Ім’я, логін або місце роботи",
     ),
-    "announcementSelected": m7,
-    "announcementSend": m8,
-    "announcementSent": m9,
+    "announcementSelected": m13,
+    "announcementSend": m14,
+    "announcementSent": m15,
     "announcementShift": MessageLookupByLibrary.simpleMessage("Тип зміни"),
     "announcementTitle": MessageLookupByLibrary.simpleMessage("Оголошення"),
     "announcementUsers": MessageLookupByLibrary.simpleMessage(
@@ -416,12 +637,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementWorkplace": MessageLookupByLibrary.simpleMessage(
       "Місце роботи",
     ),
-    "apiRequestFailed": m10,
+    "apiRequestFailed": m16,
     "appTheme": MessageLookupByLibrary.simpleMessage("Тема застосунку"),
     "approve": MessageLookupByLibrary.simpleMessage("Схвалити"),
+    "avatarDelete": MessageLookupByLibrary.simpleMessage("Видалити фото"),
+    "avatarUploadNew": MessageLookupByLibrary.simpleMessage(
+      "Завантажити нове фото",
+    ),
     "boardingStop": MessageLookupByLibrary.simpleMessage("Зупинка довозу"),
     "boardingStopHint": MessageLookupByLibrary.simpleMessage(
-      "Виберіть, де працівникові чекати на автобус. Призначення діє від сьогодні.",
+      "Виберіть зупинку зі спільного довідника. Призначення діє з вибраної дати.",
     ),
     "boardingStopNoRoutes": MessageLookupByLibrary.simpleMessage(
       "Спочатку призначте працівникові місце роботи та створіть для нього маршрут із зупинками.",
@@ -445,12 +670,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "collapseSidebar": MessageLookupByLibrary.simpleMessage("Згорнути меню"),
     "commute": MessageLookupByLibrary.simpleMessage("Довезення"),
+    "commuteNoStopOnTrip": MessageLookupByLibrary.simpleMessage(
+      "Ваша зупинка не входить до цього рейсу — уточніть в адміністратора",
+    ),
     "contactInformation": MessageLookupByLibrary.simpleMessage(
       "Контактна інформація",
     ),
     "czech": MessageLookupByLibrary.simpleMessage("Čeština"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Темна"),
-    "dayPriority": m11,
+    "dayPriority": m17,
     "directories": MessageLookupByLibrary.simpleMessage("Довідники"),
     "driver": MessageLookupByLibrary.simpleMessage("Водій"),
     "driverAllPeople": MessageLookupByLibrary.simpleMessage("Усі люди"),
@@ -461,7 +689,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverDelayMessage": MessageLookupByLibrary.simpleMessage(
       "Повідомлення пасажирам",
     ),
-    "driverDelayMinutes": m12,
+    "driverDelayMinutes": m18,
     "driverDelayNotification": MessageLookupByLibrary.simpleMessage(
       "Затримка довозу",
     ),
@@ -510,8 +738,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Попередній рейс",
     ),
     "driverReplacement": MessageLookupByLibrary.simpleMessage("Інший водій"),
-    "driverShowPassengers": m13,
+    "driverShowPassengers": m19,
     "driverStartTrip": MessageLookupByLibrary.simpleMessage("Розпочати рейс"),
+    "driverStopAlighting": m20,
+    "driverStopBoarding": m21,
     "driverTodayOnly": MessageLookupByLibrary.simpleMessage(
       "Дія доступна лише для ваших незавершених рейсів сьогодні",
     ),
@@ -521,15 +751,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverTripNotStarted": MessageLookupByLibrary.simpleMessage(
       "Спочатку розпочніть рейс",
     ),
-    "driverTripPassengerSubtitle": m14,
+    "driverTripPassengerSubtitle": m22,
     "driverTripPassengers": MessageLookupByLibrary.simpleMessage(
       "Пасажири рейсу",
     ),
-    "driverTripSlidePosition": m15,
+    "driverTripSlidePosition": m23,
     "driverTripTooEarly": MessageLookupByLibrary.simpleMessage(
       "Час відправлення рейсу ще не настав",
     ),
-    "driverTripsProgress": m16,
+    "driverTripsProgress": m24,
     "driverTripsSequentialHint": MessageLookupByLibrary.simpleMessage(
       "Новий рейс має починатися після останньої зупинки попереднього.",
     ),
@@ -557,7 +787,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Спочатку зніміть цю роль з усіх облікових записів",
     ),
     "e16": MessageLookupByLibrary.simpleMessage(
-      "Спочатку видаліть усі пов’язані облікові записи, маршрути та зміни",
+      "Спочатку видаліть усі пов’язані облікові записи та зміни",
     ),
     "e17": MessageLookupByLibrary.simpleMessage("Місце роботи не знайдено"),
     "e18": MessageLookupByLibrary.simpleMessage(
@@ -739,7 +969,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Вкажіть час зупинок цього маршруту: від 0 до 2879 хвилин після відправлення.",
     ),
     "errorTripInProgressLocked": MessageLookupByLibrary.simpleMessage(
-      "У рейсу в дорозі не можна змінювати маршрут, водія, транспорт і час відправлення.",
+      "У рейсу в дорозі не можна змінювати водія, транспорт і час відправлення.",
     ),
     "errorTripStatusTransition": MessageLookupByLibrary.simpleMessage(
       "Така зміна статусу рейсу недоступна.",
@@ -763,10 +993,101 @@ class MessageLookup extends MessageLookupByLibrary {
       "Формула не має збереженого результату. Перерахуйте та збережіть файл в Excel перед імпортом.",
     ),
     "expandSidebar": MessageLookupByLibrary.simpleMessage("Розгорнути меню"),
+    "extraShiftAsRegular": m25,
+    "extraShiftExists": MessageLookupByLibrary.simpleMessage(
+      "Додаткова зміна на цю дату вже є або очікує рішення.",
+    ),
+    "extraShiftHint": MessageLookupByLibrary.simpleMessage(
+      "Виберіть вихідний день. Додаткова зміна пройде як ваша звичайна зміна — окремо вибирати її не потрібно.",
+    ),
+    "extraShiftNoSchedule": MessageLookupByLibrary.simpleMessage(
+      "У вас поки немає звичайної зміни, яку можна повторити.",
+    ),
+    "extraShiftOnWorkday": MessageLookupByLibrary.simpleMessage(
+      "Цього дня у вас уже є зміна. Виберіть вихідний.",
+    ),
+    "extraShiftScheduleFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося завантажити графік. Спробуйте ще раз.",
+    ),
+    "extraShiftUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Цього дня ви відсутні — додаткову зміну взяти не можна.",
+    ),
     "filtersApply": MessageLookupByLibrary.simpleMessage("Застосувати"),
     "filtersLabel": MessageLookupByLibrary.simpleMessage("Фільтри"),
     "filtersReset": MessageLookupByLibrary.simpleMessage("Скинути"),
+    "handoverAlreadyAsked": MessageLookupByLibrary.simpleMessage(
+      "Запит уже надіслано",
+    ),
+    "handoverAnsweredOn": m26,
+    "handoverFrom": m27,
+    "handoverNoTrips": MessageLookupByLibrary.simpleMessage(
+      "У вас немає запланованих рейсів на найближчі тижні",
+    ),
+    "handoverReceived": MessageLookupByLibrary.simpleMessage("Отримані"),
+    "handoverSearch": MessageLookupByLibrary.simpleMessage("Рейс або водій"),
+    "handoverSent": MessageLookupByLibrary.simpleMessage("Надіслані"),
+    "handoverStatusAccepted": MessageLookupByLibrary.simpleMessage("Прийнято"),
+    "handoverStatusExpired": MessageLookupByLibrary.simpleMessage(
+      "Термін минув",
+    ),
+    "handoverStatusPending": MessageLookupByLibrary.simpleMessage(
+      "Очікує відповіді",
+    ),
+    "handoverStatusRejected": MessageLookupByLibrary.simpleMessage("Відхилено"),
+    "handoverTo": m28,
+    "handoverTrip": MessageLookupByLibrary.simpleMessage("Рейс"),
+    "handoverTripSearch": MessageLookupByLibrary.simpleMessage(
+      "Дата або назва рейсу",
+    ),
+    "handoverTripsNotFound": MessageLookupByLibrary.simpleMessage(
+      "Рейси не знайдено",
+    ),
     "home": MessageLookupByLibrary.simpleMessage("Головна"),
+    "homeBusAt": m29,
+    "homeBusNotAssigned": MessageLookupByLibrary.simpleMessage(
+      "Час довозу ще не призначено",
+    ),
+    "homeInHours": m30,
+    "homeInMinutes": m31,
+    "homeNextShift": MessageLookupByLibrary.simpleMessage("Наступна зміна"),
+    "homeNotAssigned": MessageLookupByLibrary.simpleMessage("Не призначена"),
+    "homePayableFor": m32,
+    "homeShiftToday": MessageLookupByLibrary.simpleMessage("Зміна сьогодні"),
+    "homeShiftsHours": m33,
+    "homeTomorrow": MessageLookupByLibrary.simpleMessage("Завтра"),
+    "issueAssignStop": MessageLookupByLibrary.simpleMessage(
+      "Призначити зупинку",
+    ),
+    "issueCreateTrip": MessageLookupByLibrary.simpleMessage("Створити рейс"),
+    "issueCrewConflictDriver": m34,
+    "issueCrewConflictVehicle": m35,
+    "issueDates": m36,
+    "issueNeedsCommute": m37,
+    "issueNoStop": m38,
+    "issueOverCapacity": m39,
+    "issuePassengerAdded": MessageLookupByLibrary.simpleMessage(
+      "Пасажира додано до рейсу",
+    ),
+    "issueReasonIndividual": MessageLookupByLibrary.simpleMessage(
+      "свій час зміни",
+    ),
+    "issueReasonOvertimeAfter": MessageLookupByLibrary.simpleMessage(
+      "надгодини після зміни",
+    ),
+    "issueReasonOvertimeBefore": MessageLookupByLibrary.simpleMessage(
+      "надгодини до зміни",
+    ),
+    "issueSeatOnTrip": m40,
+    "issueStopNotInTrip": m41,
+    "issueTemplateNotRunning": MessageLookupByLibrary.simpleMessage(
+      "Рейси не створюються: водій, автобус або місце роботи недоступні",
+    ),
+    "issueTimeMismatchIn": m42,
+    "issueTimeMismatchOut": m43,
+    "issueTripNotCreated": MessageLookupByLibrary.simpleMessage(
+      "Рейс не створено: водій або автобус виїжджає в цей самий час",
+    ),
+    "issueWorkplaceAddress": m44,
     "language": MessageLookupByLibrary.simpleMessage("Мова"),
     "lastChiefAdministrator": MessageLookupByLibrary.simpleMessage(
       "Не можна видалити, вимкнути або понизити останнього активного головного адміністратора.",
@@ -778,7 +1099,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Вийти з облікового запису",
     ),
     "m0": MessageLookupByLibrary.simpleMessage("Водія не призначено"),
-    "m1": m17,
+    "m1": m45,
     "m10": MessageLookupByLibrary.simpleMessage("Очікують рішення"),
     "m100": MessageLookupByLibrary.simpleMessage("З роботи"),
     "m101": MessageLookupByLibrary.simpleMessage("Маршрут активний"),
@@ -885,23 +1206,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "m155": MessageLookupByLibrary.simpleMessage(
       "Перший вихід на роботу: не вказано",
     ),
-    "m156": m18,
+    "m156": m46,
     "m157": MessageLookupByLibrary.simpleMessage("Очистити дату"),
     "m158": MessageLookupByLibrary.simpleMessage("Телефон"),
     "m159": MessageLookupByLibrary.simpleMessage("Адреса"),
     "m16": MessageLookupByLibrary.simpleMessage("Немає активних маршрутів"),
     "m160": MessageLookupByLibrary.simpleMessage("Обліковий запис активний"),
     "m161": MessageLookupByLibrary.simpleMessage("Видалити роль?"),
-    "m162": m19,
+    "m162": m47,
     "m163": MessageLookupByLibrary.simpleMessage("Роль видалено"),
     "m164": MessageLookupByLibrary.simpleMessage("Не вдалося видалити роль"),
     "m165": MessageLookupByLibrary.simpleMessage("Видалити місце роботи?"),
-    "m166": m20,
+    "m166": m48,
     "m167": MessageLookupByLibrary.simpleMessage("Місце роботи видалено"),
     "m168": MessageLookupByLibrary.simpleMessage(
       "Не вдалося видалити місце роботи",
     ),
-    "m169": MessageLookupByLibrary.simpleMessage("Назва ролі"),
     "m17": MessageLookupByLibrary.simpleMessage(
       "Створіть маршрут у розділі «Маршрути».",
     ),
@@ -917,9 +1237,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "m179": MessageLookupByLibrary.simpleMessage(
       "Не вдалося підготувати файл зарплати",
     ),
-    "m18": m21,
+    "m18": m49,
     "m180": MessageLookupByLibrary.simpleMessage("Зберегти звіт із зарплати"),
-    "m181": m22,
+    "m181": m50,
     "m182": MessageLookupByLibrary.simpleMessage(
       "Не вдалося підготувати особистий звіт",
     ),
@@ -936,9 +1256,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Чеський графік змін PDF збережено",
     ),
     "m187": MessageLookupByLibrary.simpleMessage("Видалити тип зміни?"),
-    "m188": m23,
+    "m188": m51,
     "m189": MessageLookupByLibrary.simpleMessage("Тип зміни видалено"),
-    "m19": m24,
+    "m19": m52,
     "m190": MessageLookupByLibrary.simpleMessage(
       "Не вдалося видалити тип зміни",
     ),
@@ -950,7 +1270,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m194": MessageLookupByLibrary.simpleMessage("Зарплата PDF"),
     "m195": MessageLookupByLibrary.simpleMessage("Новий тип зміни"),
     "m196": MessageLookupByLibrary.simpleMessage("Активні типи змін"),
-    "m197": m25,
+    "m197": m53,
     "m198": MessageLookupByLibrary.simpleMessage("Працівники для розподілу"),
     "m199": MessageLookupByLibrary.simpleMessage("Робочі дні налаштовуються"),
     "m2": MessageLookupByLibrary.simpleMessage(
@@ -958,13 +1278,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m20": MessageLookupByLibrary.simpleMessage("Зміну схвалено"),
     "m200": MessageLookupByLibrary.simpleMessage("Плановий дохід працівників"),
-    "m201": m26,
-    "m202": m27,
+    "m201": m54,
+    "m202": m55,
     "m203": MessageLookupByLibrary.simpleMessage(
       "Нарахування та понаднормові за вирахуванням житла",
     ),
     "m204": MessageLookupByLibrary.simpleMessage("Призначено понаднормових"),
-    "m205": m28,
+    "m205": m56,
     "m206": MessageLookupByLibrary.simpleMessage("Типи змін"),
     "m207": MessageLookupByLibrary.simpleMessage(
       "Адміністратор задає початок, кінець та призначення зміни",
@@ -987,7 +1307,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m216": MessageLookupByLibrary.simpleMessage(
       "Перший вихід не вказано — базові зміни поки не розраховуються.",
     ),
-    "m217": m29,
+    "m217": m57,
     "m218": MessageLookupByLibrary.simpleMessage("Понаднормові години"),
     "m219": MessageLookupByLibrary.simpleMessage(
       "Окремі призначення з фіксованою робочою та агенційною ставкою на дату призначення",
@@ -1009,7 +1329,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m228": MessageLookupByLibrary.simpleMessage("Знайти працівника у звіті"),
     "m229": MessageLookupByLibrary.simpleMessage(
-      "Ім’я, логін, робота, маршрут, місто або телефон",
+      "Ім’я, логін, робота, місто або телефон",
     ),
     "m23": MessageLookupByLibrary.simpleMessage("Відхилити"),
     "m230": MessageLookupByLibrary.simpleMessage("Очистити пошук"),
@@ -1022,8 +1342,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "m233": MessageLookupByLibrary.simpleMessage(
       "Змініть запит або очистіть пошук",
     ),
-    "m234": m30,
-    "m235": m31,
+    "m234": m58,
+    "m235": m59,
     "m236": MessageLookupByLibrary.simpleMessage("Що призначити на цей день"),
     "m237": MessageLookupByLibrary.simpleMessage("Вихідний — прибрати зміну"),
     "m238": MessageLookupByLibrary.simpleMessage("Початок для працівника"),
@@ -1043,33 +1363,33 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m244": MessageLookupByLibrary.simpleMessage("Не вдалося повернути цикл"),
     "m245": MessageLookupByLibrary.simpleMessage("Видалити зміну з графіка?"),
-    "m246": m32,
+    "m246": m60,
     "m247": MessageLookupByLibrary.simpleMessage("Видалити зміну"),
-    "m248": m33,
+    "m248": m61,
     "m249": MessageLookupByLibrary.simpleMessage("Не вдалося видалити зміну"),
     "m25": MessageLookupByLibrary.simpleMessage("Не вдалося експортувати XLSX"),
     "m250": MessageLookupByLibrary.simpleMessage("Видалити додаткову зміну?"),
-    "m251": m34,
+    "m251": m62,
     "m252": MessageLookupByLibrary.simpleMessage(
       "Додаткову зміну видалено з графіка та PDF",
     ),
     "m253": MessageLookupByLibrary.simpleMessage(
       "Не вдалося видалити додаткову зміну",
     ),
-    "m254": m35,
-    "m255": m36,
+    "m254": m63,
+    "m255": m64,
     "m256": MessageLookupByLibrary.simpleMessage("З дати першого виходу"),
     "m257": MessageLookupByLibrary.simpleMessage("Робочі дні тижня"),
     "m258": MessageLookupByLibrary.simpleMessage(
       "У невибрані дні працівник автоматично має вихідний.",
     ),
-    "m259": m37,
+    "m259": m65,
     "m26": MessageLookupByLibrary.simpleMessage("Зберегти список працівників"),
     "m260": MessageLookupByLibrary.simpleMessage("Видалити тиждень"),
     "m261": MessageLookupByLibrary.simpleMessage("Додати тиждень"),
     "m262": MessageLookupByLibrary.simpleMessage("Зберегти цикл"),
     "m263": MessageLookupByLibrary.simpleMessage("Тижневий цикл збережено"),
-    "m264": m38,
+    "m264": m66,
     "m265": MessageLookupByLibrary.simpleMessage("Додаткова"),
     "m266": MessageLookupByLibrary.simpleMessage("Активна"),
     "m267": MessageLookupByLibrary.simpleMessage("Вимкнена"),
@@ -1077,10 +1397,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "m269": MessageLookupByLibrary.simpleMessage("Видалити тип зміни"),
     "m27": MessageLookupByLibrary.simpleMessage("Список працівників збережено"),
     "m270": MessageLookupByLibrary.simpleMessage("Цикл ще не призначено"),
-    "m271": m39,
+    "m271": m67,
     "m272": MessageLookupByLibrary.simpleMessage("Попередній перегляд графіка"),
     "m273": MessageLookupByLibrary.simpleMessage("Графік поки не завантажено"),
-    "m274": m40,
+    "m274": m68,
     "m275": MessageLookupByLibrary.simpleMessage(
       "За вибраний місяць змін немає.",
     ),
@@ -1091,30 +1411,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "m278": MessageLookupByLibrary.simpleMessage(
       "Точково призначена адміністратором",
     ),
-    "m279": m41,
+    "m279": m69,
     "m28": MessageLookupByLibrary.simpleMessage("Виберіть один файл XLSX"),
     "m280": MessageLookupByLibrary.simpleMessage("Видалити додаткову зміну"),
-    "m281": m42,
+    "m281": m70,
     "m282": MessageLookupByLibrary.simpleMessage("Призначити зміну"),
     "m283": MessageLookupByLibrary.simpleMessage("Змінити або прибрати зміну"),
     "m284": MessageLookupByLibrary.simpleMessage(
       "Повністю прибрати зміну з графіка",
     ),
     "m285": MessageLookupByLibrary.simpleMessage("Повернути тижневий цикл"),
-    "m286": m43,
-    "m287": m44,
-    "m288": m45,
-    "m289": m46,
+    "m286": m71,
+    "m287": m72,
+    "m288": m73,
+    "m289": m74,
     "m29": MessageLookupByLibrary.simpleMessage("Виберіть файл XLSX"),
     "m290": MessageLookupByLibrary.simpleMessage("Плановий дохід"),
-    "m291": m47,
+    "m291": m75,
     "m292": MessageLookupByLibrary.simpleMessage(
       "Фіксована сума за вибраний період",
     ),
-    "m293": m48,
+    "m293": m76,
     "m294": MessageLookupByLibrary.simpleMessage("Понаднормові працівнику"),
     "m295": MessageLookupByLibrary.simpleMessage("Агенційний дохід"),
-    "m296": m49,
+    "m296": m77,
     "m297": MessageLookupByLibrary.simpleMessage("Звіт зарплати PDF"),
     "m298": MessageLookupByLibrary.simpleMessage("Графік змін PDF"),
     "m299": MessageLookupByLibrary.simpleMessage("Без коментаря"),
@@ -1130,8 +1450,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "m303": MessageLookupByLibrary.simpleMessage("Назад"),
     "m304": MessageLookupByLibrary.simpleMessage("Скасувати"),
     "m305": MessageLookupByLibrary.simpleMessage("Працівнику за понаднормові"),
-    "m306": m50,
-    "m307": m51,
+    "m306": m78,
+    "m307": m79,
     "m308": MessageLookupByLibrary.simpleMessage(
       "Спочатку створіть активного працівника",
     ),
@@ -1151,7 +1471,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m317": MessageLookupByLibrary.simpleMessage("Введіть назву"),
     "m318": MessageLookupByLibrary.simpleMessage("Код (латиницею)"),
     "m319": MessageLookupByLibrary.simpleMessage("Наприклад: morning_a"),
-    "m32": m52,
+    "m32": m80,
     "m320": MessageLookupByLibrary.simpleMessage("Початок ГГ:ХХ"),
     "m321": MessageLookupByLibrary.simpleMessage("Неправильний час"),
     "m322": MessageLookupByLibrary.simpleMessage("Кінець ГГ:ХХ"),
@@ -1189,7 +1509,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m338": MessageLookupByLibrary.simpleMessage("Тип активний"),
     "m339": MessageLookupByLibrary.simpleMessage("січень"),
-    "m34": m53,
+    "m34": m81,
     "m340": MessageLookupByLibrary.simpleMessage("лютий"),
     "m341": MessageLookupByLibrary.simpleMessage("березень"),
     "m342": MessageLookupByLibrary.simpleMessage("квітень"),
@@ -1217,7 +1537,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m360": MessageLookupByLibrary.simpleMessage("Автобус додано"),
     "m361": MessageLookupByLibrary.simpleMessage("Автобус оновлено"),
     "m362": MessageLookupByLibrary.simpleMessage("Деактивувати автобус?"),
-    "m363": m54,
+    "m363": m82,
     "m364": MessageLookupByLibrary.simpleMessage("Деактивувати"),
     "m365": MessageLookupByLibrary.simpleMessage("Автобус деактивовано"),
     "m366": MessageLookupByLibrary.simpleMessage(
@@ -1227,7 +1547,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m368": MessageLookupByLibrary.simpleMessage("Рейс оновлено"),
     "m369": MessageLookupByLibrary.simpleMessage("Скасувати рейс?"),
     "m37": MessageLookupByLibrary.simpleMessage("Створити"),
-    "m370": m55,
+    "m370": m83,
     "m371": MessageLookupByLibrary.simpleMessage("Скасувати рейс"),
     "m372": MessageLookupByLibrary.simpleMessage("Рейс скасовано"),
     "m373": MessageLookupByLibrary.simpleMessage("Не вдалося скасувати рейс"),
@@ -1236,7 +1556,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Автобуси, водії та заплановані виїзди",
     ),
     "m376": MessageLookupByLibrary.simpleMessage("Оновити транспорт"),
-    "m377": MessageLookupByLibrary.simpleMessage("Активні автобуси"),
+    "m377": MessageLookupByLibrary.simpleMessage("Автобуси"),
     "m378": MessageLookupByLibrary.simpleMessage("Рейси"),
     "m379": MessageLookupByLibrary.simpleMessage("Автобуси"),
     "m38": MessageLookupByLibrary.simpleMessage(
@@ -1259,9 +1579,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Рейсів на найближчий період немає",
     ),
     "m388": MessageLookupByLibrary.simpleMessage(
-      "Виберіть маршрут, водія та автобус для створення рейсу.",
+      "Виберіть водія та автобус для створення рейсу.",
     ),
-    "m389": m56,
+    "m389": m84,
     "m39": MessageLookupByLibrary.simpleMessage("Працівників не знайдено"),
     "m390": MessageLookupByLibrary.simpleMessage("Неактивний"),
     "m391": MessageLookupByLibrary.simpleMessage("Змінити автобус"),
@@ -1286,21 +1606,19 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m405": MessageLookupByLibrary.simpleMessage("Не вдалося зберегти рейс"),
     "m406": MessageLookupByLibrary.simpleMessage("Виберіть маршрут"),
-    "m407": MessageLookupByLibrary.simpleMessage(
-      "Для вибраного маршруту немає водія",
-    ),
+    "m407": MessageLookupByLibrary.simpleMessage("Виберіть водія"),
     "m408": MessageLookupByLibrary.simpleMessage(
-      "Спочатку призначте цьому маршруту активний обліковий запис із роллю «Водій».",
+      "Спочатку додайте активний акаунт із роллю «Водій»",
     ),
     "m409": MessageLookupByLibrary.simpleMessage("Автобус"),
-    "m41": m57,
+    "m41": m85,
     "m410": MessageLookupByLibrary.simpleMessage("Виберіть автобус"),
     "m411": MessageLookupByLibrary.simpleMessage("Зміна пасажирів"),
     "m412": MessageLookupByLibrary.simpleMessage("Без прив’язки до зміни"),
     "m413": MessageLookupByLibrary.simpleMessage("Завдання водієві"),
     "m414": MessageLookupByLibrary.simpleMessage("Привезти до початку зміни"),
     "m415": MessageLookupByLibrary.simpleMessage("Забрати після зміни"),
-    "m416": m58,
+    "m416": m86,
     "m417": MessageLookupByLibrary.simpleMessage(
       "Пасажири визначаються за графіками працівників. Нижче можна уточнити дату та час виїзду.",
     ),
@@ -1325,7 +1643,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не вдалося видалити фотографію",
     ),
     "m429": MessageLookupByLibrary.simpleMessage("Фотографію профілю видалено"),
-    "m43": m59,
+    "m43": m87,
     "m430": MessageLookupByLibrary.simpleMessage(
       "JPEG, PNG або WebP · до 5 МБ",
     ),
@@ -1347,8 +1665,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m442": MessageLookupByLibrary.simpleMessage("час невідомий"),
     "m443": MessageLookupByLibrary.simpleMessage("зараз"),
-    "m444": m60,
-    "m445": m61,
+    "m444": m88,
+    "m445": m89,
     "m446": MessageLookupByLibrary.simpleMessage(
       "BC Profession — геолокацію ввімкнено",
     ),
@@ -1401,7 +1719,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m466": MessageLookupByLibrary.simpleMessage("Забрати"),
     "m467": MessageLookupByLibrary.simpleMessage("Привезти"),
-    "m468": m62,
+    "m468": m90,
     "m469": MessageLookupByLibrary.simpleMessage(
       "Немає працівників із цією зміною на вибрану дату",
     ),
@@ -1428,12 +1746,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "m479": MessageLookupByLibrary.simpleMessage("Світла тема"),
     "m48": MessageLookupByLibrary.simpleMessage("Агенційна ставка"),
     "m480": MessageLookupByLibrary.simpleMessage("Темна тема"),
-    "m481": m63,
+    "m481": m91,
     "m482": MessageLookupByLibrary.simpleMessage(
       "Адміністратор має призначити місце роботи перед заявкою на зміну",
     ),
     "m483": MessageLookupByLibrary.simpleMessage("Додаткова зміна"),
-    "m484": m64,
+    "m484": m92,
     "m485": MessageLookupByLibrary.simpleMessage("Схвалено"),
     "m486": MessageLookupByLibrary.simpleMessage(
       "Нараховано за завершені зміни",
@@ -1441,7 +1759,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m487": MessageLookupByLibrary.simpleMessage(
       "Адміністратор не вказав перший вихід на роботу",
     ),
-    "m488": m65,
+    "m488": m93,
     "m489": MessageLookupByLibrary.simpleMessage("Понаднормові за місяць"),
     "m49": MessageLookupByLibrary.simpleMessage("Житло"),
     "m490": MessageLookupByLibrary.simpleMessage("Житло за місяць"),
@@ -1456,28 +1774,27 @@ class MessageLookup extends MessageLookupByLibrary {
       "Контакти колег доступні в розділі «Команда»",
     ),
     "m497": MessageLookupByLibrary.simpleMessage("Сьогодні"),
-    "m498": m66,
+    "m498": m94,
     "m499": MessageLookupByLibrary.simpleMessage("На розгляді"),
-    "m5": m67,
+    "m5": m95,
     "m50": MessageLookupByLibrary.simpleMessage("Перший вихід"),
     "m500": MessageLookupByLibrary.simpleMessage("Сьогодні вихідний"),
     "m501": MessageLookupByLibrary.simpleMessage("Зміну завершено"),
     "m502": MessageLookupByLibrary.simpleMessage("Зміна триває"),
-    "m503": m68,
+    "m503": m96,
     "m504": MessageLookupByLibrary.simpleMessage(
       "Наступну зміну поки не призначено",
     ),
-    "m505": m69,
+    "m505": m97,
     "m506": MessageLookupByLibrary.simpleMessage("Зміну не призначено"),
     "m507": MessageLookupByLibrary.simpleMessage("Місце роботи не призначено"),
-    "m508": m70,
+    "m508": m98,
     "m509": MessageLookupByLibrary.simpleMessage("Ваш довіз"),
     "m51": MessageLookupByLibrary.simpleMessage("Статус"),
     "m510": MessageLookupByLibrary.simpleMessage("За графіком"),
     "m511": MessageLookupByLibrary.simpleMessage("Не призначено"),
     "m512": MessageLookupByLibrary.simpleMessage("Ваша зупинка"),
     "m513": MessageLookupByLibrary.simpleMessage("Ще не призначена"),
-    "m514": MessageLookupByLibrary.simpleMessage("Автобус сьогодні"),
     "m515": MessageLookupByLibrary.simpleMessage(
       "Адміністратор ще не призначив",
     ),
@@ -1487,11 +1804,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m518": MessageLookupByLibrary.simpleMessage("Довезення та водії"),
     "m519": MessageLookupByLibrary.simpleMessage("Рейс ще не призначено"),
-    "m52": m71,
+    "m52": m99,
     "m520": MessageLookupByLibrary.simpleMessage(
       "Призначена зупинка поки недоступна в опублікованих маршрутах",
     ),
-    "m521": m72,
+    "m521": m100,
     "m522": MessageLookupByLibrary.simpleMessage("Немає розкладу"),
     "m523": MessageLookupByLibrary.simpleMessage("Розклад довезення"),
     "m524": MessageLookupByLibrary.simpleMessage(
@@ -1505,12 +1822,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m527": MessageLookupByLibrary.simpleMessage("Плановий виїзд"),
     "m528": MessageLookupByLibrary.simpleMessage("Не призначено"),
-    "m529": m73,
-    "m53": m74,
-    "m530": m75,
+    "m529": m101,
+    "m53": m102,
+    "m530": m103,
     "m531": MessageLookupByLibrary.simpleMessage("Зупинки ще не додані"),
-    "m532": m76,
-    "m533": m77,
+    "m532": m104,
+    "m533": m105,
     "m534": MessageLookupByLibrary.simpleMessage("Ваша"),
     "m535": MessageLookupByLibrary.simpleMessage(
       "Не вдалося оновити сесію геолокації",
@@ -1520,7 +1837,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Можна ввімкнути передачу геолокації",
     ),
     "m538": MessageLookupByLibrary.simpleMessage("Маршрут не призначено"),
-    "m539": m78,
+    "m539": m106,
     "m54": MessageLookupByLibrary.simpleMessage("Не надається"),
     "m541": MessageLookupByLibrary.simpleMessage("місце роботи не вказано"),
     "m542": MessageLookupByLibrary.simpleMessage("Геолокація доступна"),
@@ -1531,7 +1848,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "На Android та iOS передача продовжиться у фоні та при заблокованому екрані. Примусове закриття застосунку зупинить її; завершення робочого дня вимикає її автоматично.",
     ),
     "m547": MessageLookupByLibrary.simpleMessage("Зупинок"),
-    "m548": m79,
+    "m548": m107,
     "m549": MessageLookupByLibrary.simpleMessage(
       "Адміністратор ще не призначив рейс",
     ),
@@ -1583,18 +1900,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "m581": MessageLookupByLibrary.simpleMessage("грудня"),
     "m582": MessageLookupByLibrary.simpleMessage("Люди на моїй зміні"),
     "m583": MessageLookupByLibrary.simpleMessage("Колеги за місцем роботи"),
-    "m584": MessageLookupByLibrary.simpleMessage("Пасажири на моєму маршруті"),
+    "m584": MessageLookupByLibrary.simpleMessage("Пасажири на моєму рейсе"),
     "m585": MessageLookupByLibrary.simpleMessage("Водії"),
     "m586": MessageLookupByLibrary.simpleMessage("Працівники"),
-    "m587": m80,
+    "m587": m108,
     "m588": MessageLookupByLibrary.simpleMessage("Адміністратори"),
     "m589": MessageLookupByLibrary.simpleMessage("Інші ролі"),
     "m59": MessageLookupByLibrary.simpleMessage("Видалити"),
     "m590": MessageLookupByLibrary.simpleMessage(
-      "Пасажири маршруту та контакти працівників",
+      "Пасажири рейсів і контакти працівників",
     ),
     "m591": MessageLookupByLibrary.simpleMessage(
-      "Контакти колег за зміною та місцем роботи",
+      "Контакти колег: пошук і фільтр за зміною, місцем роботи та роллю",
     ),
     "m592": MessageLookupByLibrary.simpleMessage("Пасажири та контакти"),
     "m593": MessageLookupByLibrary.simpleMessage("Команда"),
@@ -1604,7 +1921,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m596": MessageLookupByLibrary.simpleMessage("Знайти в команді"),
     "m597": MessageLookupByLibrary.simpleMessage(
-      "Ім’я, робота, маршрут, роль, телефон або e-mail",
+      "Ім’я, робота, роль, телефон або e-mail",
     ),
     "m598": MessageLookupByLibrary.simpleMessage("Пасажири"),
     "m599": MessageLookupByLibrary.simpleMessage("Усі"),
@@ -1616,7 +1933,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m603": MessageLookupByLibrary.simpleMessage(
       "Змініть пошук або вибрану категорію.",
     ),
-    "m604": m81,
+    "m604": m109,
     "m605": MessageLookupByLibrary.simpleMessage("Довідник поки недоступний"),
     "m606": MessageLookupByLibrary.simpleMessage("Повторити"),
     "m607": MessageLookupByLibrary.simpleMessage(
@@ -1624,10 +1941,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m608": MessageLookupByLibrary.simpleMessage("Зателефонувати"),
     "m609": MessageLookupByLibrary.simpleMessage("Написати e-mail"),
-    "m61": m82,
-    "m610": m83,
-    "m611": MessageLookupByLibrary.simpleMessage("Маршрут не вказано"),
-    "m612": m84,
+    "m61": m110,
+    "m610": m111,
+    "m611": MessageLookupByLibrary.simpleMessage("Рейс не вказано"),
+    "m612": m112,
     "m613": MessageLookupByLibrary.simpleMessage("Заплановано"),
     "m614": MessageLookupByLibrary.simpleMessage("У рейсі"),
     "m615": MessageLookupByLibrary.simpleMessage("Завершено"),
@@ -1672,7 +1989,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ролі та місця роботи, доступні в системі",
     ),
     "m67": MessageLookupByLibrary.simpleMessage("Ролі"),
-    "m68": MessageLookupByLibrary.simpleMessage("Нова роль"),
     "m69": MessageLookupByLibrary.simpleMessage(
       "Системну роль не можна видалити",
     ),
@@ -1692,7 +2008,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Створіть маршрут, щоб призначити його водієві.",
     ),
     "m8": MessageLookupByLibrary.simpleMessage("Заявки на зміни"),
-    "m80": m85,
+    "m80": m113,
     "m81": MessageLookupByLibrary.simpleMessage("Змінити маршрут"),
     "m82": MessageLookupByLibrary.simpleMessage("Зупинки не додані"),
     "m83": MessageLookupByLibrary.simpleMessage("Планове прибуття"),
@@ -1721,7 +2037,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobileDriverHint": MessageLookupByLibrary.simpleMessage(
       "Почніть день і ввімкніть геолокацію, щоб пасажири бачили ваш автобус на карті.",
     ),
-    "mobileGreeting": m86,
+    "mobileGreeting": m114,
     "mobileIncome": MessageLookupByLibrary.simpleMessage("Дохід за місяць"),
     "mobileIncomeDetails": MessageLookupByLibrary.simpleMessage(
       "Деталі нарахувань",
@@ -1733,9 +2049,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobileRouteDetails": MessageLookupByLibrary.simpleMessage(
       "Зупинки маршруту",
     ),
-    "mobileScheduledArrival": MessageLookupByLibrary.simpleMessage(
-      "За розкладом маршруту",
-    ),
     "mobileTrips": MessageLookupByLibrary.simpleMessage("Мої рейси"),
     "myRequests": MessageLookupByLibrary.simpleMessage("Мої заявки"),
     "myRequestsHint": MessageLookupByLibrary.simpleMessage(
@@ -1745,14 +2058,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Вкажіть суму й надішліть на погодження",
     ),
     "newOvertimeHint": MessageLookupByLibrary.simpleMessage(
-      "Повідомте, о котрій закінчили роботу",
+      "Повідомте, коли почали раніше або закінчили пізніше",
     ),
     "newRequest": MessageLookupByLibrary.simpleMessage("Нова заявка"),
     "newShiftHint": MessageLookupByLibrary.simpleMessage(
-      "Виберіть дату й додаткову зміну",
+      "Вийти у вихідний на свою звичайну зміну",
     ),
     "newShiftUnavailable": MessageLookupByLibrary.simpleMessage(
-      "Немає доступних додаткових змін для вашого місця роботи",
+      "Доступно після призначення місця роботи",
     ),
     "noPhone": MessageLookupByLibrary.simpleMessage(
       "Номер телефону не вказано",
@@ -1896,9 +2209,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeActualEnd": MessageLookupByLibrary.simpleMessage(
       "Фактичне закінчення",
     ),
+    "overtimeActualStart": MessageLookupByLibrary.simpleMessage(
+      "Фактичний початок",
+    ),
+    "overtimeAfter": MessageLookupByLibrary.simpleMessage("Після зміни"),
     "overtimeAlreadyAssigned": MessageLookupByLibrary.simpleMessage(
       "На цей день уже нараховано понаднормові. Перевірте нарахування, щоб не подвоїти оплату.",
     ),
+    "overtimeBarShift": m115,
+    "overtimeBefore": MessageLookupByLibrary.simpleMessage("До зміни"),
+    "overtimeBreakdownAfter": m116,
+    "overtimeBreakdownBefore": m117,
     "overtimeDecisionSaved": MessageLookupByLibrary.simpleMessage(
       "Рішення щодо надурочних збережено",
     ),
@@ -1908,25 +2229,31 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeDeferredTitle": MessageLookupByLibrary.simpleMessage(
       "Понаднормові до майбутньої виплати",
     ),
+    "overtimeEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Вкажіть, скільки відпрацювали до початку або після закінчення зміни",
+    ),
+    "overtimeHoursUnit": MessageLookupByLibrary.simpleMessage("год"),
     "overtimeInvalidTime": MessageLookupByLibrary.simpleMessage(
-      "Укажіть уже відпрацьований час: від 1 хвилини до 12 годин після закінчення зміни.",
+      "Укажіть уже відпрацьовані понаднормові: від 1 хвилини до 12 годин до початку або після закінчення зміни.",
     ),
     "overtimeNoShift": MessageLookupByLibrary.simpleMessage(
       "На цю дату немає робочої зміни. Виберіть день початку зміни.",
     ),
+    "overtimeNone": MessageLookupByLibrary.simpleMessage("Ні"),
     "overtimePaymentHint": MessageLookupByLibrary.simpleMessage(
       "Понаднормові залишаться в графіку дня роботи. До зарплати вони увійдуть лише у вибраному місяці.",
     ),
-    "overtimePaymentLabel": m87,
+    "overtimePaymentLabel": m118,
     "overtimePaymentMonth": MessageLookupByLibrary.simpleMessage(
       "Місяць виплати надурочних",
     ),
-    "overtimePlusHours": m88,
+    "overtimePickTime": MessageLookupByLibrary.simpleMessage("Вказати час"),
+    "overtimePlusHours": m119,
     "overtimeRequestExists": MessageLookupByLibrary.simpleMessage(
       "На цю зміну вже надіслано або схвалено заявку на понаднормові.",
     ),
     "overtimeRequestHint": MessageLookupByLibrary.simpleMessage(
-      "Виберіть дату початку зміни та вкажіть, до котрої працювали. Оплата — після схвалення адміністратором.",
+      "Виберіть дату зміни та вкажіть фактичний початок і/або закінчення. Оплата — після схвалення адміністратором.",
     ),
     "overtimeRequestReviewed": MessageLookupByLibrary.simpleMessage(
       "Цю заявку вже розглянуто. Оновіть список.",
@@ -1934,7 +2261,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeRequestSent": MessageLookupByLibrary.simpleMessage(
       "Заявку на понаднормові надіслано",
     ),
-    "overtimeRequestedMinutes": m89,
+    "overtimeRequestedMinutes": m120,
     "overtimeRequests": MessageLookupByLibrary.simpleMessage("Понаднормові"),
     "overtimeScheduleFailed": MessageLookupByLibrary.simpleMessage(
       "Не вдалося завантажити зміну. Виберіть дату ще раз.",
@@ -1942,10 +2269,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeSelectWorker": MessageLookupByLibrary.simpleMessage(
       "Виберіть працівника з результатів пошуку",
     ),
+    "overtimeShiftDate": MessageLookupByLibrary.simpleMessage("Дата зміни"),
+    "overtimeTotalLabel": MessageLookupByLibrary.simpleMessage("На розгляд"),
     "overtimeWorkerOnly": MessageLookupByLibrary.simpleMessage(
       "Заявки на понаднормові доступні працівникам.",
     ),
     "overview": MessageLookupByLibrary.simpleMessage("Огляд"),
+    "pagerFirst": MessageLookupByLibrary.simpleMessage("Перша сторінка"),
+    "pagerLast": MessageLookupByLibrary.simpleMessage("Остання сторінка"),
+    "pagerNext": MessageLookupByLibrary.simpleMessage("Наступна сторінка"),
+    "pagerPage": m121,
+    "pagerPrevious": MessageLookupByLibrary.simpleMessage("Попередня сторінка"),
+    "pagerTotal": m122,
     "password": MessageLookupByLibrary.simpleMessage("Пароль"),
     "payrollHistory": MessageLookupByLibrary.simpleMessage("Історія зарплати"),
     "payrollHistoryHint": MessageLookupByLibrary.simpleMessage(
@@ -1954,20 +2289,27 @@ class MessageLookup extends MessageLookupByLibrary {
     "payrollHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Не вдалося завантажити звіт. Спробуйте ще раз.",
     ),
-    "payrollHistoryShifts": m90,
+    "payrollHistoryShifts": m123,
     "payrollReportMonth": MessageLookupByLibrary.simpleMessage("Місяць звіту"),
     "payrollShiftEarnings": MessageLookupByLibrary.simpleMessage(
       "Нараховано за зміни",
     ),
     "people": MessageLookupByLibrary.simpleMessage("Люди"),
-    "priorityCalendarDay": m91,
+    "pickerSearchEmpty": MessageLookupByLibrary.simpleMessage(
+      "Нічого не знайдено",
+    ),
+    "pickerSearchHint": MessageLookupByLibrary.simpleMessage("Пошук"),
+    "priorityCalendarDay": m124,
     "profile": MessageLookupByLibrary.simpleMessage("Профіль"),
     "profileTransport": MessageLookupByLibrary.simpleMessage("Довіз та адреса"),
     "refresh": MessageLookupByLibrary.simpleMessage("Оновити"),
     "reject": MessageLookupByLibrary.simpleMessage("Відхилити"),
+    "relativeArrival": MessageLookupByLibrary.simpleMessage(
+      "Час прибуття є приблизним, приходьте на зупинки заздалегідь.",
+    ),
     "reports": MessageLookupByLibrary.simpleMessage("Звіти"),
     "requestAdvance": MessageLookupByLibrary.simpleMessage("Запитати аванс"),
-    "requestCreatedOn": m92,
+    "requestCreatedOn": m125,
     "requestDecisionChanged": MessageLookupByLibrary.simpleMessage(
       "Рішення вже змінилося. Оновіть заявки та спробуйте ще раз.",
     ),
@@ -2004,12 +2346,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "requestReviewFailed": MessageLookupByLibrary.simpleMessage(
       "Не вдалося зберегти рішення. Спробуйте ще раз.",
     ),
-    "requestReviewedOn": m93,
+    "requestReviewedOn": m126,
     "requestSearch": MessageLookupByLibrary.simpleMessage(
       "Ім’я, заявка або коментар",
     ),
     "requestSend": MessageLookupByLibrary.simpleMessage("Надіслати"),
-    "requestShiftDate": m94,
+    "requestShiftDate": m127,
     "requestStatusApproved": MessageLookupByLibrary.simpleMessage("Схвалено"),
     "requestStatusFilter": MessageLookupByLibrary.simpleMessage("Статус"),
     "requestStatusPending": MessageLookupByLibrary.simpleMessage("На розгляді"),
@@ -2022,10 +2364,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не вдалося оновити заявки. Спробуйте ще раз.",
     ),
     "requestsNav": MessageLookupByLibrary.simpleMessage("Заявки"),
+    "requestsNone": MessageLookupByLibrary.simpleMessage("Заявок поки немає"),
     "requestsRefresh": MessageLookupByLibrary.simpleMessage("Оновити заявки"),
     "requestsReviewed": MessageLookupByLibrary.simpleMessage(
       "Розглянуті заявки",
     ),
+    "requestsTabReviewed": MessageLookupByLibrary.simpleMessage("Розглянуті"),
+    "requestsTabWaiting": MessageLookupByLibrary.simpleMessage("Очікують"),
+    "retryAction": MessageLookupByLibrary.simpleMessage("Повторити"),
     "rotationAlreadyStopped": MessageLookupByLibrary.simpleMessage(
       "Цикл уже зупинено. Призначте новий цикл, щоб відновити роботу.",
     ),
@@ -2066,38 +2412,60 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotationNotFound": MessageLookupByLibrary.simpleMessage(
       "Спочатку призначте працівнику цикл змін.",
     ),
-    "rotationNotWorkingFrom": m95,
-    "rotationOpenFrom": m96,
+    "rotationNotWorkingFrom": m128,
+    "rotationOpenFrom": m129,
     "rotationPauseInvalid": MessageLookupByLibrary.simpleMessage(
       "Перевірте дати: перерва не може початися до циклу, а кінець відпустки — раніше початку.",
     ),
-    "rotationPeriod": m97,
+    "rotationPeriod": m130,
     "rotationReplaceHint": MessageLookupByLibrary.simpleMessage(
       "Новий цикл замінить графік з вибраної дати. Попередні дні та місця роботи збережуться в історії.",
     ),
-    "rotationResumes": m98,
+    "rotationResumes": m131,
     "rotationVacation": MessageLookupByLibrary.simpleMessage("Відпустка"),
     "rotationVacationHint": MessageLookupByLibrary.simpleMessage(
       "Увесь період — без змін. Після останнього дня відпустки почнеться наступна зміна за циклом, а не попередня.",
     ),
-    "rotationVacationThrough": m99,
+    "rotationVacationThrough": m132,
     "route": MessageLookupByLibrary.simpleMessage("Маршрут"),
+    "routeActiveHelp": MessageLookupByLibrary.simpleMessage(
+      "Його можна призначати на рейси та працівникам",
+    ),
+    "routeAddStop": MessageLookupByLibrary.simpleMessage("Додати зупинку"),
     "routeAllShifts": MessageLookupByLibrary.simpleMessage(
       "Усі зміни (необов’язково)",
     ),
+    "routeDirectionOff": MessageLookupByLibrary.simpleMessage(
+      "не використовується",
+    ),
+    "routeDirectionUsed": MessageLookupByLibrary.simpleMessage(
+      "Напрямок використовується",
+    ),
+    "routeDirections": MessageLookupByLibrary.simpleMessage("Напрямки"),
+    "routeStopCollapse": MessageLookupByLibrary.simpleMessage("Згорнути"),
+    "routeStopNotInbound": MessageLookupByLibrary.simpleMessage(
+      "Зупинку працівника можна вибрати лише в напрямку «На роботу»",
+    ),
+    "routeStopNumber": m133,
+    "routeStopUnnamed": MessageLookupByLibrary.simpleMessage("Без назви"),
+    "routeStopsTotal": m134,
+    "routeTabSummary": m135,
     "routes": MessageLookupByLibrary.simpleMessage("Маршрути"),
     "russian": MessageLookupByLibrary.simpleMessage("Русский"),
     "salaryPaymentClear": MessageLookupByLibrary.simpleMessage(
       "Прибрати дату виплати",
     ),
-    "salaryPaymentFor": m100,
+    "salaryPaymentFor": m136,
     "salaryPaymentGlobal": MessageLookupByLibrary.simpleMessage(
       "Спільна дата — усі місця роботи",
+    ),
+    "salaryPaymentGlobalHint": MessageLookupByLibrary.simpleMessage(
+      "Діє там, де немає окремої дати",
     ),
     "salaryPaymentHint": MessageLookupByLibrary.simpleMessage(
       "Дата місця роботи має пріоритет над спільною. Видалення окремої дати повертає спільну. Це план виплати, а не підтвердження видачі грошей.",
     ),
-    "salaryPaymentInherited": m101,
+    "salaryPaymentInherited": m137,
     "salaryPaymentScope": MessageLookupByLibrary.simpleMessage(
       "Для кого призначити дату",
     ),
@@ -2113,6 +2481,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleBeforeEmployment": MessageLookupByLibrary.simpleMessage(
       "До початку роботи",
     ),
+    "scheduleExceptionAway": MessageLookupByLibrary.simpleMessage("не працює"),
+    "scheduleExceptionDayChanged": MessageLookupByLibrary.simpleMessage(
+      "день змінено",
+    ),
+    "scheduleExceptionDismissal": MessageLookupByLibrary.simpleMessage(
+      "звільнений",
+    ),
+    "scheduleExceptionExtra": MessageLookupByLibrary.simpleMessage(
+      "дод. зміна",
+    ),
+    "scheduleExceptionNoShow": MessageLookupByLibrary.simpleMessage("неявка"),
+    "scheduleExceptionOvertime": MessageLookupByLibrary.simpleMessage(
+      "надгодини",
+    ),
+    "scheduleExceptionSick": m138,
+    "scheduleExceptionVacation": m139,
     "scheduleExport": MessageLookupByLibrary.simpleMessage(
       "Завантажити графік PDF",
     ),
@@ -2120,7 +2504,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryEmpty": MessageLookupByLibrary.simpleMessage(
       "На цей місяць зміни не призначені.",
     ),
-    "scheduleHistoryExtra": m102,
+    "scheduleHistoryExtra": m140,
     "scheduleHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Не вдалося завантажити графік. Спробуйте ще раз.",
     ),
@@ -2133,14 +2517,57 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryPlanned": MessageLookupByLibrary.simpleMessage(
       "Плановий графік",
     ),
-    "scheduleOvertime": m103,
+    "scheduleOvertime": m141,
     "serviceUnavailable": MessageLookupByLibrary.simpleMessage(
       "Сервіс тимчасово недоступний",
     ),
     "settings": MessageLookupByLibrary.simpleMessage("Налаштування"),
+    "settingsAccount": MessageLookupByLibrary.simpleMessage("Акаунт"),
+    "settingsAppearance": MessageLookupByLibrary.simpleMessage("Оформлення"),
+    "settingsDeviceNotifications": MessageLookupByLibrary.simpleMessage(
+      "Сповіщення на телефон",
+    ),
+    "settingsNotificationsHint": MessageLookupByLibrary.simpleMessage(
+      "Зміни, заявки та автобус",
+    ),
+    "settingsNotificationsOff": MessageLookupByLibrary.simpleMessage(
+      "Вимкнено",
+    ),
     "settingsSubtitle": MessageLookupByLibrary.simpleMessage(
       "Персоналізація застосунку та дані облікового запису",
     ),
+    "shiftTypeActiveHelp": MessageLookupByLibrary.simpleMessage(
+      "Його можна призначати працівникам",
+    ),
+    "shiftTypeAdminOnly": MessageLookupByLibrary.simpleMessage(
+      "Бачить лише адміністратор",
+    ),
+    "shiftTypeAgencyBonus": MessageLookupByLibrary.simpleMessage("Доплата"),
+    "shiftTypeAgencyRate": MessageLookupByLibrary.simpleMessage(
+      "Агентурна ставка",
+    ),
+    "shiftTypeAgencyRateHint": MessageLookupByLibrary.simpleMessage(
+      "Ставка працівника",
+    ),
+    "shiftTypeAllWorkplacesHint": MessageLookupByLibrary.simpleMessage(
+      "Спільна зміна для кожного підприємства",
+    ),
+    "shiftTypeBreak": MessageLookupByLibrary.simpleMessage("Перерва, хв"),
+    "shiftTypeEnd": MessageLookupByLibrary.simpleMessage("Кінець"),
+    "shiftTypePaidSummary": m142,
+    "shiftTypePayHelp": MessageLookupByLibrary.simpleMessage(
+      "Порожня ставка — береться ставка працівника. Доплата додається за кожну оплачувану годину.",
+    ),
+    "shiftTypePriorityOff": MessageLookupByLibrary.simpleMessage(
+      "Задати порядок днів у циклі",
+    ),
+    "shiftTypePriorityOn": MessageLookupByLibrary.simpleMessage(
+      "Натискайте дні по порядку: 1 — перший день цього типу в циклі",
+    ),
+    "shiftTypeSectionPay": MessageLookupByLibrary.simpleMessage("Оплата"),
+    "shiftTypeSectionTime": MessageLookupByLibrary.simpleMessage("Час"),
+    "shiftTypeSectionWhere": MessageLookupByLibrary.simpleMessage("Де діє"),
+    "shiftTypeStart": MessageLookupByLibrary.simpleMessage("Початок"),
     "shifts": MessageLookupByLibrary.simpleMessage("Зміни"),
     "sickLeave": MessageLookupByLibrary.simpleMessage("Лікарняний"),
     "sickLeaveAttach": MessageLookupByLibrary.simpleMessage(
@@ -2181,14 +2608,80 @@ class MessageLookup extends MessageLookupByLibrary {
       "Заявку вже розглянуто. Оновіть список.",
     ),
     "signIn": MessageLookupByLibrary.simpleMessage("Увійти"),
+    "stopAdd": MessageLookupByLibrary.simpleMessage("Нова зупинка"),
+    "stopAddress": MessageLookupByLibrary.simpleMessage("Адреса"),
+    "stopAlreadyOnTrip": MessageLookupByLibrary.simpleMessage("вже в рейсі"),
+    "stopCity": MessageLookupByLibrary.simpleMessage("Місто"),
+    "stopColumnUsage": MessageLookupByLibrary.simpleMessage(
+      "Де використовується",
+    ),
+    "stopDeleteConfirm": m143,
+    "stopDeleteFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося видалити зупинку",
+    ),
+    "stopDeleteTitle": MessageLookupByLibrary.simpleMessage(
+      "Видалити зупинку?",
+    ),
+    "stopDeleted": MessageLookupByLibrary.simpleMessage("Зупинку видалено"),
+    "stopEdit": MessageLookupByLibrary.simpleMessage("Зупинка"),
+    "stopFieldsRequired": MessageLookupByLibrary.simpleMessage(
+      "Вкажіть назву, адресу та місто (від 2 символів)",
+    ),
+    "stopInUse": MessageLookupByLibrary.simpleMessage(
+      "Зупинку призначено працівникам або вона входить до рейсів. Вимкніть її замість видалення.",
+    ),
+    "stopInUseSwitch": MessageLookupByLibrary.simpleMessage("Використовується"),
+    "stopInUseSwitchHint": MessageLookupByLibrary.simpleMessage(
+      "Вимкнену зупинку не можна вибрати для нових рейсів і працівників",
+    ),
+    "stopMerge": MessageLookupByLibrary.simpleMessage("Об\'єднати з іншою"),
+    "stopMergeConfirm": m144,
+    "stopMergeConflict": MessageLookupByLibrary.simpleMessage(
+      "Обидві зупинки входять до одного рейсу. Спочатку приберіть одну з них із цього рейсу.",
+    ),
+    "stopMergeTitle": MessageLookupByLibrary.simpleMessage(
+      "Об\'єднати зупинки?",
+    ),
+    "stopMerged": MessageLookupByLibrary.simpleMessage("Зупинки об\'єднано"),
+    "stopName": MessageLookupByLibrary.simpleMessage("Назва"),
+    "stopOutOfUse": MessageLookupByLibrary.simpleMessage("не використовується"),
+    "stopPickerTitle": MessageLookupByLibrary.simpleMessage("Виберіть зупинку"),
+    "stopSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося зберегти зупинку",
+    ),
+    "stopSaved": MessageLookupByLibrary.simpleMessage("Зупинку збережено"),
+    "stopSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Назва, адреса або місто",
+    ),
+    "stopUnavailable": MessageLookupByLibrary.simpleMessage(
+      "Зупинку не знайдено або вона не використовується",
+    ),
+    "stopUsage": m145,
+    "stopWorkerOnly": MessageLookupByLibrary.simpleMessage(
+      "Зупинку можна призначити лише працівнику",
+    ),
+    "stopsEmpty": MessageLookupByLibrary.simpleMessage(
+      "Зупинок поки немає. Додайте першу.",
+    ),
+    "stopsHint": MessageLookupByLibrary.simpleMessage(
+      "Спільний довідник: одна зупинка може входити до будь-якої кількості рейсів. Час прибуття задається в рейсі.",
+    ),
+    "stopsLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося завантажити зупинки",
+    ),
+    "stopsNothingFound": MessageLookupByLibrary.simpleMessage(
+      "Зупинок не знайдено",
+    ),
+    "stopsTab": MessageLookupByLibrary.simpleMessage("Зупинки"),
     "systemTheme": MessageLookupByLibrary.simpleMessage("Системна"),
     "team": MessageLookupByLibrary.simpleMessage("Команда"),
     "transport": MessageLookupByLibrary.simpleMessage("Транспорт"),
+    "transportAllIssues": MessageLookupByLibrary.simpleMessage("Усі проблеми"),
     "transportAllTrips": MessageLookupByLibrary.simpleMessage("Усі рейси"),
     "transportAnyWorkplace": MessageLookupByLibrary.simpleMessage(
       "Усі місця роботи",
     ),
-    "transportCapacityWarning": m104,
+    "transportCapacityWarning": m146,
     "transportCar": MessageLookupByLibrary.simpleMessage("Автомобіль"),
     "transportCrew": MessageLookupByLibrary.simpleMessage("Водій і автобус"),
     "transportCustomType": MessageLookupByLibrary.simpleMessage("Інший"),
@@ -2202,30 +2695,36 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ім’я, логін або телефон водія",
     ),
     "transportDriversHint": MessageLookupByLibrary.simpleMessage(
-      "Показано активних водіїв вибраного маршруту.",
+      "Показано активних водіїв.",
     ),
     "transportInbound": MessageLookupByLibrary.simpleMessage("На роботу"),
-    "transportItinerary": MessageLookupByLibrary.simpleMessage(
-      "Маршрут і зміна",
+    "transportIssuesCount": m147,
+    "transportIssuesEmpty": MessageLookupByLibrary.simpleMessage(
+      "Проблем немає",
     ),
+    "transportIssuesTitle": MessageLookupByLibrary.simpleMessage(
+      "Потребує уваги",
+    ),
+    "transportItinerary": MessageLookupByLibrary.simpleMessage("Рейс і зміна"),
     "transportMinibus": MessageLookupByLibrary.simpleMessage("Мікроавтобус"),
+    "transportMoreActions": MessageLookupByLibrary.simpleMessage("Інші дії"),
     "transportNextTrip": MessageLookupByLibrary.simpleMessage("Наступний рейс"),
     "transportNoPassengers": MessageLookupByLibrary.simpleMessage(
       "На вибрану дату й зміну пасажирів немає.",
     ),
     "transportNoStops": MessageLookupByLibrary.simpleMessage(
-      "Маршрут поки не має зупинок.",
+      "У рейсу поки немає зупинок.",
     ),
     "transportOutbound": MessageLookupByLibrary.simpleMessage("З роботи"),
     "transportPassengerSearch": MessageLookupByLibrary.simpleMessage(
       "Ім’я, логін, телефон або адреса",
     ),
-    "transportPassengersCount": m105,
+    "transportPassengersCount": m148,
     "transportPassengersError": MessageLookupByLibrary.simpleMessage(
       "Не вдалося завантажити пасажирів. Спробуйте ще раз.",
     ),
     "transportPassengersHint": MessageLookupByLibrary.simpleMessage(
-      "За графіком на вибрану дату. Список оновиться після зміни маршруту або зміни.",
+      "За графіком на вибрану дату.",
     ),
     "transportPreviousTrip": MessageLookupByLibrary.simpleMessage(
       "Попередній рейс",
@@ -2241,7 +2740,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Дата початку зміни",
     ),
     "transportTripHint": MessageLookupByLibrary.simpleMessage(
-      "Маршрут, зміна й довіз в одному місці",
+      "Місце роботи, зміна, зупинки та довіз в одному місці",
     ),
     "transportVehicleAvailability": MessageLookupByLibrary.simpleMessage(
       "Вимкніть, щоб приховати автобус у нових призначеннях.",
@@ -2258,12 +2757,268 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripArchived": MessageLookupByLibrary.simpleMessage(
       "Рейс видалено. Через 3 дні його буде видалено з архіву.",
     ),
+    "tripCalendarAction": MessageLookupByLibrary.simpleMessage(
+      "Календар рейсів",
+    ),
+    "tripCalendarCancelled": MessageLookupByLibrary.simpleMessage("скасовано"),
+    "tripCalendarChanged": MessageLookupByLibrary.simpleMessage(
+      "змінено вручну",
+    ),
+    "tripCalendarNoDays": MessageLookupByLibrary.simpleMessage(
+      "У цьому місяці немає днів, які можна змінити",
+    ),
+    "tripCalendarNoTrip": MessageLookupByLibrary.simpleMessage("рейсу немає"),
+    "tripCalendarTrips": m149,
+    "tripChangedBadge": MessageLookupByLibrary.simpleMessage("Змінено вручну"),
+    "tripColumnDays": MessageLookupByLibrary.simpleMessage("Дні й час виїзду"),
+    "tripColumnDeparture": MessageLookupByLibrary.simpleMessage("Виїзд"),
+    "tripColumnPlace": MessageLookupByLibrary.simpleMessage(
+      "Місце роботи і зміна",
+    ),
+    "tripColumnShift": MessageLookupByLibrary.simpleMessage("Зміна"),
+    "tripColumnTrip": MessageLookupByLibrary.simpleMessage("Рейс і зупинки"),
+    "tripDayTimesAction": MessageLookupByLibrary.simpleMessage(
+      "Змінити час зупинок рейсу",
+    ),
+    "tripDayTimesChoose": MessageLookupByLibrary.simpleMessage(
+      "Рейси цього дня",
+    ),
+    "tripDayTimesHint": MessageLookupByLibrary.simpleMessage(
+      "Лише для рейсу цього дня. Після збереження день вважається зміненим вручну: його видно у списку рейсів, і він більше не змінюється разом із постійним рейсом. (+1) — наступна доба.",
+    ),
+    "tripDayTimesNoDays": MessageLookupByLibrary.simpleMessage(
+      "У цього рейсу немає майбутніх днів",
+    ),
+    "tripDayTimesPickDate": MessageLookupByLibrary.simpleMessage(
+      "Виберіть дату рейсу",
+    ),
+    "tripDayTimesSaved": m150,
+    "tripDriverBusy": MessageLookupByLibrary.simpleMessage(
+      "Водій уже зайнятий в іншому рейсі в цей час",
+    ),
+    "tripKindFilter": MessageLookupByLibrary.simpleMessage("Вид рейсу"),
+    "tripModeSchedule": MessageLookupByLibrary.simpleMessage(
+      "За графіком працівників",
+    ),
+    "tripModeWeekdays": MessageLookupByLibrary.simpleMessage("За днями тижня"),
+    "tripName": MessageLookupByLibrary.simpleMessage("Назва рейсу"),
+    "tripNameHint": MessageLookupByLibrary.simpleMessage(
+      "Наприклад: Плзень → Завод",
+    ),
+    "tripNameRequired": MessageLookupByLibrary.simpleMessage("Введіть назву"),
+    "tripPassengerAdd": MessageLookupByLibrary.simpleMessage("Додати пасажира"),
+    "tripPassengerInvalid": MessageLookupByLibrary.simpleMessage(
+      "Пасажиром може бути лише активний працівник",
+    ),
+    "tripPassengerManual": MessageLookupByLibrary.simpleMessage(
+      "додано вручну",
+    ),
+    "tripPassengerNotFound": MessageLookupByLibrary.simpleMessage(
+      "Цієї людини вже немає в рейсі",
+    ),
+    "tripPassengerRemove": MessageLookupByLibrary.simpleMessage(
+      "Прибрати з рейсу",
+    ),
+    "tripPassengerStopElsewhere": m151,
+    "tripPassengersFinal": MessageLookupByLibrary.simpleMessage(
+      "Склад розпочатого або скасованого рейсу змінити не можна.",
+    ),
+    "tripPassengersNone": MessageLookupByLibrary.simpleMessage(
+      "Пасажирів немає",
+    ),
+    "tripPlanAddShift": MessageLookupByLibrary.simpleMessage("Додати зміну"),
+    "tripPlanArrival": m152,
+    "tripPlanChoosePeopleFirst": MessageLookupByLibrary.simpleMessage(
+      "Виберіть працівників — з\'являться зміни їхнього графіка.",
+    ),
+    "tripPlanCopyReversed": MessageLookupByLibrary.simpleMessage(
+      "Взяти зупинки зворотного напрямку",
+    ),
+    "tripPlanDayAfterNext": MessageLookupByLibrary.simpleMessage("через день"),
+    "tripPlanDayBefore": MessageLookupByLibrary.simpleMessage(
+      "напередодні зміни",
+    ),
+    "tripPlanDayNext": MessageLookupByLibrary.simpleMessage("наступного дня"),
+    "tripPlanDaySame": MessageLookupByLibrary.simpleMessage(
+      "у день початку зміни",
+    ),
+    "tripPlanDeleteConfirm": m153,
+    "tripPlanDeleteTitle": MessageLookupByLibrary.simpleMessage(
+      "Видалити довіз?",
+    ),
+    "tripPlanDeleted": MessageLookupByLibrary.simpleMessage("Довіз видалено"),
+    "tripPlanDepartureDay": MessageLookupByLibrary.simpleMessage("День виїзду"),
+    "tripPlanEdit": MessageLookupByLibrary.simpleMessage(
+      "Змінити довіз за графіком",
+    ),
+    "tripPlanGroupCount": m154,
+    "tripPlanGroupStage": m155,
+    "tripPlanGroupsDate": MessageLookupByLibrary.simpleMessage(
+      "Графіки на дату",
+    ),
+    "tripPlanGroupsFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося завантажити графіки",
+    ),
+    "tripPlanHint": MessageLookupByLibrary.simpleMessage(
+      "Рейси створюються на ті дні, коли вибрані працівники працюють зміну.",
+    ),
+    "tripPlanLeaving": m156,
+    "tripPlanLegIncomplete": MessageLookupByLibrary.simpleMessage(
+      "Виберіть водія та автобус для кожної увімкненої поїздки",
+    ),
+    "tripPlanLegsRequired": MessageLookupByLibrary.simpleMessage(
+      "Увімкніть хоча б одну поїздку",
+    ),
+    "tripPlanMemberConflict": m157,
+    "tripPlanMembers": m158,
+    "tripPlanMembersInvalid": MessageLookupByLibrary.simpleMessage(
+      "Довіз призначається лише активним працівникам. Перевірте вибраних.",
+    ),
+    "tripPlanMembersRequired": MessageLookupByLibrary.simpleMessage(
+      "Виберіть хоча б одного працівника",
+    ),
+    "tripPlanMissingStops": m159,
+    "tripPlanNew": MessageLookupByLibrary.simpleMessage("Довіз за графіком"),
+    "tripPlanNoCycle": MessageLookupByLibrary.simpleMessage("Без циклу змін"),
+    "tripPlanNoGroups": MessageLookupByLibrary.simpleMessage(
+      "Працівників не знайдено",
+    ),
+    "tripPlanNoStop": MessageLookupByLibrary.simpleMessage("немає зупинки"),
+    "tripPlanNotFound": MessageLookupByLibrary.simpleMessage(
+      "Довіз уже видалено",
+    ),
+    "tripPlanPeople": MessageLookupByLibrary.simpleMessage("Працівники"),
+    "tripPlanPeopleHint": MessageLookupByLibrary.simpleMessage(
+      "Група — працівники зі спільним графіком. Виберіть групу цілком або позначте окремих людей.",
+    ),
+    "tripPlanSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося зберегти довіз",
+    ),
+    "tripPlanSaved": MessageLookupByLibrary.simpleMessage("Довіз збережено"),
+    "tripPlanSearch": MessageLookupByLibrary.simpleMessage(
+      "Ім\'я, логін або місце роботи",
+    ),
+    "tripPlanSelected": m160,
+    "tripPlanShifts": MessageLookupByLibrary.simpleMessage("Зміни"),
+    "tripPlanShiftsHint": MessageLookupByLibrary.simpleMessage(
+      "Для кожної зміни налаштуйте поїздку на роботу та з роботи.",
+    ),
+    "tripPlanTimeMismatch": MessageLookupByLibrary.simpleMessage(
+      "Довіз не підходить до часу зміни",
+    ),
+    "tripPlanWithoutStop": m161,
     "tripRepeat": MessageLookupByLibrary.simpleMessage("Повторювати рейс"),
     "tripRepeatUntil": MessageLookupByLibrary.simpleMessage("Повторювати до"),
     "tripRepeatWeekdays": MessageLookupByLibrary.simpleMessage("Дні рейсу"),
     "tripSelection": MessageLookupByLibrary.simpleMessage(
       "Рейс · дата та зміна",
     ),
+    "tripSeriesAdd": MessageLookupByLibrary.simpleMessage(
+      "Додати постійний рейс",
+    ),
+    "tripSeriesAddDate": MessageLookupByLibrary.simpleMessage("Додати дату"),
+    "tripSeriesBadge": MessageLookupByLibrary.simpleMessage("Постійний рейс"),
+    "tripSeriesCancelledDays": m162,
+    "tripSeriesChangedDays": m163,
+    "tripSeriesCreated": MessageLookupByLibrary.simpleMessage(
+      "Постійний рейс створено",
+    ),
+    "tripSeriesDayReset": MessageLookupByLibrary.simpleMessage(
+      "Повернути звичайний час",
+    ),
+    "tripSeriesDays": MessageLookupByLibrary.simpleMessage("Дні рейсу"),
+    "tripSeriesDaysHint": MessageLookupByLibrary.simpleMessage(
+      "Типово — робочі дні вибраної зміни.",
+    ),
+    "tripSeriesDaysRequired": MessageLookupByLibrary.simpleMessage(
+      "Виберіть принаймні один день рейсу",
+    ),
+    "tripSeriesDeleteConfirm": m164,
+    "tripSeriesDeleteFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося видалити постійний рейс",
+    ),
+    "tripSeriesDeleteTitle": MessageLookupByLibrary.simpleMessage(
+      "Видалити постійний рейс?",
+    ),
+    "tripSeriesDeleted": MessageLookupByLibrary.simpleMessage(
+      "Постійний рейс видалено",
+    ),
+    "tripSeriesDraft": MessageLookupByLibrary.simpleMessage(
+      "З маршруту: призначте водія та автобус",
+    ),
+    "tripSeriesEdit": MessageLookupByLibrary.simpleMessage(
+      "Змінити постійний рейс",
+    ),
+    "tripSeriesEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Створіть один рейс на всі дні зміни замість окремих рейсів на кожну дату.",
+    ),
+    "tripSeriesEmptyTitle": MessageLookupByLibrary.simpleMessage(
+      "Постійних рейсів немає",
+    ),
+    "tripSeriesExceptions": MessageLookupByLibrary.simpleMessage(
+      "Особливі дати",
+    ),
+    "tripSeriesExceptionsHint": MessageLookupByLibrary.simpleMessage(
+      "Інший час або день без рейсу на конкретну дату.",
+    ),
+    "tripSeriesFrom": m165,
+    "tripSeriesHint": MessageLookupByLibrary.simpleMessage(
+      "Один рейс на всі дні: назва, місце роботи, зупинки та час виїзду.",
+    ),
+    "tripSeriesNew": MessageLookupByLibrary.simpleMessage(
+      "Новий постійний рейс",
+    ),
+    "tripSeriesNextDay": MessageLookupByLibrary.simpleMessage(
+      "Зміна закінчується після опівночі: рейс вирушає наступного дня.",
+    ),
+    "tripSeriesNoEnd": MessageLookupByLibrary.simpleMessage("Безстроково"),
+    "tripSeriesNoTrip": MessageLookupByLibrary.simpleMessage("Без рейсу"),
+    "tripSeriesNotFound": MessageLookupByLibrary.simpleMessage(
+      "Постійний рейс не знайдено",
+    ),
+    "tripSeriesOtherTime": MessageLookupByLibrary.simpleMessage("Інший час"),
+    "tripSeriesPreviousDay": MessageLookupByLibrary.simpleMessage(
+      "Зміна починається невдовзі після опівночі: рейс вирушає напередодні дня зміни.",
+    ),
+    "tripSeriesRangeInvalid": MessageLookupByLibrary.simpleMessage(
+      "Дата завершення не може бути раніше дати початку",
+    ),
+    "tripSeriesSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося зберегти постійний рейс",
+    ),
+    "tripSeriesSaved": MessageLookupByLibrary.simpleMessage(
+      "Постійний рейс збережено",
+    ),
+    "tripSeriesSearch": MessageLookupByLibrary.simpleMessage(
+      "Назва, зміна, водій або автобус",
+    ),
+    "tripSeriesSettings": MessageLookupByLibrary.simpleMessage(
+      "Налаштування постійного рейсу",
+    ),
+    "tripSeriesSpecialDay": MessageLookupByLibrary.simpleMessage(
+      "Особлива дата",
+    ),
+    "tripSeriesStopTimesHint": MessageLookupByLibrary.simpleMessage(
+      "Для всіх днів рейсу, від часу відправлення. (+1) — наступна доба.",
+    ),
+    "tripSeriesTab": MessageLookupByLibrary.simpleMessage("Постійні"),
+    "tripSeriesTimes": MessageLookupByLibrary.simpleMessage(
+      "Час відправлення за днями",
+    ),
+    "tripSeriesTimesHint": MessageLookupByLibrary.simpleMessage(
+      "Натисніть на час дня, щоб задати для нього інший.",
+    ),
+    "tripSeriesUntil": m166,
+    "tripSeriesUsualTime": MessageLookupByLibrary.simpleMessage(
+      "Звичайний час відправлення",
+    ),
+    "tripSeriesValidFrom": MessageLookupByLibrary.simpleMessage("Діє з"),
+    "tripSeriesValidUntil": MessageLookupByLibrary.simpleMessage("Діє до"),
+    "tripSingleBadge": MessageLookupByLibrary.simpleMessage("Разовий"),
+    "tripStopAdd": MessageLookupByLibrary.simpleMessage("Додати зупинку"),
+    "tripStopMoveDown": MessageLookupByLibrary.simpleMessage("Нижче"),
+    "tripStopMoveUp": MessageLookupByLibrary.simpleMessage("Вище"),
+    "tripStopRemove": MessageLookupByLibrary.simpleMessage("Прибрати з рейсу"),
     "tripStopReset": MessageLookupByLibrary.simpleMessage(
       "За розкладом маршруту",
     ),
@@ -2274,11 +3029,80 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripStopTimesHint": MessageLookupByLibrary.simpleMessage(
       "Лише для вибраної дати та зміни. (+1) — наступна доба.",
     ),
+    "tripStops": MessageLookupByLibrary.simpleMessage("Зупинки по порядку"),
+    "tripStopsEmpty": MessageLookupByLibrary.simpleMessage(
+      "Зупинок поки немає",
+    ),
+    "tripStopsHint": MessageLookupByLibrary.simpleMessage(
+      "Натисніть на час, щоб змінити прибуття на точку. (+1) — наступна доба.",
+    ),
+    "tripStopsInvalid": MessageLookupByLibrary.simpleMessage(
+      "Перевірте зупинки: кожна один раз, час по порядку, зупинка має використовуватися.",
+    ),
+    "tripStopsOrderHint": MessageLookupByLibrary.simpleMessage(
+      "Час має йти по порядку: кожна наступна точка не раніше попередньої.",
+    ),
+    "tripVehicleBusy": MessageLookupByLibrary.simpleMessage(
+      "Автобус уже зайнятий в іншому рейсі в цей час",
+    ),
+    "tripWorkplace": MessageLookupByLibrary.simpleMessage("Місце роботи"),
+    "tripWorkplaceAddressMissing": MessageLookupByLibrary.simpleMessage(
+      "Адресу не заповнено",
+    ),
+    "tripWorkplaceAddressRequired": MessageLookupByLibrary.simpleMessage(
+      "Заповніть адресу та місто місця роботи перед збереженням рейсу.",
+    ),
+    "tripWorkplaceArrival": MessageLookupByLibrary.simpleMessage(
+      "Прибуття на роботу",
+    ),
+    "tripWorkplaceDeparture": MessageLookupByLibrary.simpleMessage(
+      "Виїзд з роботи",
+    ),
+    "tripWorkplaceFirst": MessageLookupByLibrary.simpleMessage(
+      "початкова точка",
+    ),
+    "tripWorkplaceLast": MessageLookupByLibrary.simpleMessage("кінцева точка"),
+    "tripWorkplaceOffsetInvalid": MessageLookupByLibrary.simpleMessage(
+      "Місце роботи — остання точка дорогою на роботу і перша дорогою з роботи.",
+    ),
+    "tripWorkplacePoint": MessageLookupByLibrary.simpleMessage("Місце роботи"),
+    "tripWorkplaceRequired": MessageLookupByLibrary.simpleMessage(
+      "Виберіть місце роботи",
+    ),
+    "tripWorkplaceSearch": MessageLookupByLibrary.simpleMessage(
+      "Назва або місто",
+    ),
+    "tripsBeyondHorizon": m167,
+    "tripsDayEmpty": MessageLookupByLibrary.simpleMessage(
+      "На цю дату рейсів немає",
+    ),
+    "tripsDayEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Виберіть іншу дату або призначте рейс.",
+    ),
+    "tripsDayHasIssues": MessageLookupByLibrary.simpleMessage(
+      "є проблеми довозу",
+    ),
+    "tripsLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Не вдалося завантажити рейси. Спробуйте ще раз.",
+    ),
+    "tripsNextWeek": MessageLookupByLibrary.simpleMessage("Наступний тиждень"),
+    "tripsNow": m168,
+    "tripsPickDate": MessageLookupByLibrary.simpleMessage("Вибрати дату"),
+    "tripsPreviousWeek": MessageLookupByLibrary.simpleMessage(
+      "Попередній тиждень",
+    ),
+    "tripsSpecial": MessageLookupByLibrary.simpleMessage("Разові та змінені"),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Українська"),
+    "userStopFrom": MessageLookupByLibrary.simpleMessage("Діє з"),
+    "userStopHint": MessageLookupByLibrary.simpleMessage(
+      "Зупинка вибирається зі спільного довідника і не залежить від місця роботи. Минулі періоди зберігаються.",
+    ),
+    "userStopHistory": MessageLookupByLibrary.simpleMessage("Історія"),
+    "userStopOpenEnd": MessageLookupByLibrary.simpleMessage("донині"),
     "vehicleArchived": MessageLookupByLibrary.simpleMessage(
       "Автобус прибрано зі списку та збережено в архіві до видалення його рейсів",
     ),
-    "vehicleDeleteConfirm": m106,
+    "vehicleDeleteConfirm": m169,
     "vehicleDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Не вдалося видалити автобус",
     ),
@@ -2286,7 +3110,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Видалити автобус?",
     ),
     "vehicleDeleted": MessageLookupByLibrary.simpleMessage("Автобус видалено"),
-    "vehicleDetails": m107,
+    "vehicleDetails": m170,
     "weekdayPriorities": MessageLookupByLibrary.simpleMessage(
       "Пріоритети днів",
     ),
@@ -2299,6 +3123,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "welcome": MessageLookupByLibrary.simpleMessage("Вітаємо"),
     "workplaceEdit": MessageLookupByLibrary.simpleMessage(
       "Редагувати місце роботи",
+    ),
+    "workplaceSearchEmpty": MessageLookupByLibrary.simpleMessage(
+      "Місце роботи не знайдено",
+    ),
+    "workplaceSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Знайти місце роботи",
     ),
     "workplaceUpdated": MessageLookupByLibrary.simpleMessage(
       "Місце роботи оновлено",

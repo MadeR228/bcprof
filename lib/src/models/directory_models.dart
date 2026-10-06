@@ -193,6 +193,161 @@ class DirectoryFeed {
   );
 }
 
+/// The headings of the grouped directory, in the server's vocabulary.
+enum DirectoryGroupCategory { workplace, driver, admin, other }
+
+/// What a page of the team directory is narrowed to and how it is ordered.
+/// The server applies it, so a page holds only people who are shown.
+class DirectoryListQuery {
+  const DirectoryListQuery({
+    this.search = '',
+    this.role,
+    this.sameWorkplace = false,
+    this.sameShift = false,
+    this.passengerOnMyRoute = false,
+    this.userIds,
+    this.matchRoles = const [],
+    this.grouped = false,
+    this.groupOrder = DirectoryGroupCategory.values,
+  });
+
+  final String search;
+  final String? role;
+  final bool sameWorkplace;
+  final bool sameShift;
+  final bool passengerOnMyRoute;
+
+  /// Only these people, such as the passengers of one trip.
+  final List<String>? userIds;
+
+  /// Role codes whose translated name contains the typed search.
+  final List<String> matchRoles;
+
+  /// Keeps every group together instead of one alphabetical list.
+  final bool grouped;
+  final List<DirectoryGroupCategory> groupOrder;
+
+  /// Query parameters; [userIds] travel separately because they repeat.
+  Map<String, String> toParameters() => {
+    if (search.trim().isNotEmpty) 'q': search.trim(),
+    'role': ?role,
+    if (sameWorkplace) 'sameWorkplace': 'true',
+    if (sameShift) 'sameShift': 'true',
+    if (passengerOnMyRoute) 'passengerOnMyRoute': 'true',
+    if (search.trim().isNotEmpty && matchRoles.isNotEmpty)
+      'matchRole': matchRoles.join(','),
+    if (grouped) ...{
+      'grouped': 'true',
+      'groupOrder': groupOrder.map((category) => category.name).join(','),
+    },
+  };
+
+  @override
+  bool operator ==(Object other) =>
+      other is DirectoryListQuery &&
+      other.search.trim() == search.trim() &&
+      other.role == role &&
+      other.sameWorkplace == sameWorkplace &&
+      other.sameShift == sameShift &&
+      other.passengerOnMyRoute == passengerOnMyRoute &&
+      (other.userIds ?? const []).join(',') ==
+          (userIds ?? const []).join(',') &&
+      (other.userIds == null) == (userIds == null) &&
+      other.matchRoles.join(',') == matchRoles.join(',') &&
+      other.grouped == grouped &&
+      other.groupOrder.join(',') == groupOrder.join(',');
+
+  @override
+  int get hashCode => Object.hash(
+    search.trim(),
+    role,
+    sameWorkplace,
+    sameShift,
+    passengerOnMyRoute,
+    userIds?.join(','),
+    matchRoles.join(','),
+    grouped,
+    groupOrder.join(','),
+  );
+}
+
+/// The heading a person stands under in the grouped directory.
+DirectoryGroupCategory directoryGroupCategory(Set<String> roleCodes) {
+  if (roleCodes.contains('worker')) return DirectoryGroupCategory.workplace;
+  if (roleCodes.contains('driver')) return DirectoryGroupCategory.driver;
+  if (roleCodes.contains('admin') || roleCodes.contains('super_admin')) {
+    return DirectoryGroupCategory.admin;
+  }
+  return DirectoryGroupCategory.other;
+}
+
+/// How many people stand under one heading of the grouped directory.
+class DirectoryGroupCount {
+  const DirectoryGroupCount({
+    required this.category,
+    required this.count,
+    this.workplaceName,
+  });
+
+  final DirectoryGroupCategory category;
+  final String? workplaceName;
+  final int count;
+
+  factory DirectoryGroupCount.fromJson(Map<String, dynamic> json) =>
+      DirectoryGroupCount(
+        category: DirectoryGroupCategory.values.firstWhere(
+          (category) => category.name == json['category'],
+          orElse: () => DirectoryGroupCategory.other,
+        ),
+        workplaceName: _optionalString(json['workplaceName']),
+        count: (json['count'] as num?)?.toInt() ?? 0,
+      );
+}
+
+/// One page of the team directory. [total] counts everybody the query
+/// matches and [groups] the people under each heading of a grouped list.
+/// Read by number it knows its [page] among [pages]; read by cursor,
+/// [nextCursor] continues it.
+class DirectoryPage {
+  const DirectoryPage({
+    required this.date,
+    required this.items,
+    required this.total,
+    this.nextCursor,
+    this.page = 1,
+    this.pages = 1,
+    this.groups = const [],
+  });
+
+  final String date;
+  final List<DirectoryPerson> items;
+  final int total;
+  final String? nextCursor;
+
+  /// The page these people are, from 1. The server answers with the last
+  /// page when a later one is asked for.
+  final int page;
+  final int pages;
+  final List<DirectoryGroupCount> groups;
+
+  factory DirectoryPage.fromJson(Map<String, dynamic> json) {
+    final items = _objectList(
+      json['items'],
+    ).map(DirectoryPerson.fromJson).toList(growable: false);
+    return DirectoryPage(
+      date: json['date']?.toString() ?? '',
+      items: items,
+      total: (json['total'] as num?)?.toInt() ?? items.length,
+      nextCursor: json['nextCursor'] as String?,
+      page: (json['page'] as num?)?.toInt() ?? 1,
+      pages: (json['pages'] as num?)?.toInt() ?? 1,
+      groups: _objectList(
+        json['groups'],
+      ).map(DirectoryGroupCount.fromJson).toList(growable: false),
+    );
+  }
+}
+
 List<Map<String, dynamic>> _objectList(Object? value) => value is List
     ? value
           .whereType<Map>()

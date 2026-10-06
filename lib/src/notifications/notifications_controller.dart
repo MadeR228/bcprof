@@ -29,6 +29,10 @@ class NotificationsController extends ChangeNotifier {
   bool clearing = false;
   bool failed = false;
   bool permissionDenied = false;
+
+  /// Whether this device shows alerts: allowed and not switched off here.
+  bool deviceEnabled = false;
+  bool _deviceMuted = false;
   String language = 'ru';
   String? nextBefore;
   String? _watermark;
@@ -136,7 +140,9 @@ class NotificationsController extends ChangeNotifier {
                       message.isNotEmpty ? message : s.notificationBody,
                     );
                   });
-                  await device.show(user, item, title, body);
+                  if (!_deviceMuted) {
+                    await device.show(user, item, title, body);
+                  }
                 }
               }
               if (_valid(generation)) {
@@ -250,6 +256,8 @@ class NotificationsController extends ChangeNotifier {
       final allowed = await device.requestPermission();
       if (_valid(generation)) {
         permissionDenied = !allowed;
+        deviceEnabled = allowed;
+        if (allowed) _deviceMuted = false;
         notifyListeners();
       }
       return allowed;
@@ -260,6 +268,14 @@ class NotificationsController extends ChangeNotifier {
       }
       return false;
     }
+  }
+
+  /// Stops device alerts; the in-app inbox keeps receiving everything.
+  void disableDeviceNotifications() {
+    deviceEnabled = false;
+    _deviceMuted = true;
+    permissionDenied = false;
+    notifyListeners();
   }
 
   @override

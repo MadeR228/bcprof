@@ -210,325 +210,6 @@ class Workplace {
   );
 }
 
-class TransportRoute {
-  const TransportRoute({
-    required this.id,
-    required this.code,
-    required this.name,
-    required this.stops,
-    this.workplaceId,
-    this.workplaceName,
-    this.direction,
-    this.plannedDepartureTime = '06:00',
-    this.shiftTypeId,
-    this.shiftTypeName,
-    this.directions = const [],
-    this.active = true,
-  });
-
-  final String id;
-  final String code;
-  final String name;
-  final String? workplaceId;
-  final String? workplaceName;
-  final String? direction;
-  final String plannedDepartureTime;
-  final String? shiftTypeId;
-  final String? shiftTypeName;
-  final List<RouteDirection> directions;
-  final bool active;
-  final List<RouteStop> stops;
-
-  factory TransportRoute.fromJson(Map<String, dynamic> json) {
-    final rawStops = json['stops'];
-    final stops = rawStops is List
-        ? rawStops
-              .whereType<Map>()
-              .map(
-                (item) => RouteStop.fromJson(Map<String, dynamic>.from(item)),
-              )
-              .toList()
-        : <RouteStop>[];
-    stops.sort((first, second) => first.order.compareTo(second.order));
-    return TransportRoute(
-      id: '${json['id'] ?? ''}',
-      code: '${json['code'] ?? ''}',
-      name: '${json['name'] ?? ''}',
-      workplaceId: json['workplaceId']?.toString(),
-      workplaceName:
-          (json['workplaceName'] ?? json['workplace_name']) as String?,
-      direction: json['direction'] as String?,
-      shiftTypeId: json['shiftTypeId'] as String?,
-      shiftTypeName: json['shiftTypeName'] as String?,
-      directions: (json['directions'] as List? ?? [])
-          .map(
-            (item) =>
-                RouteDirection.fromJson(Map<String, dynamic>.from(item as Map)),
-          )
-          .toList(),
-      plannedDepartureTime: normalizeClockText(
-        '${json['plannedDepartureTime'] ?? json['planned_departure_time'] ?? '06:00'}',
-      ),
-      active: (json['active'] ?? json['isActive']) as bool? ?? true,
-      stops: List.unmodifiable(stops),
-    );
-  }
-
-  String get label => name;
-  List<RouteDirection> get effectiveDirections => directions.isEmpty
-      ? [
-          RouteDirection(
-            direction: direction ?? 'inbound',
-            plannedDepartureTime: plannedDepartureTime,
-            stops: stops,
-          ),
-        ]
-      : directions;
-  List<RouteStop> get allStops =>
-      effectiveDirections.expand((item) => item.stops).toList();
-  TransportRoute forDirection(String? value) {
-    final item =
-        effectiveDirections
-            .where((item) => item.direction == value)
-            .firstOrNull ??
-        effectiveDirections.first;
-    return TransportRoute(
-      id: id,
-      code: code,
-      name: name,
-      workplaceId: workplaceId,
-      workplaceName: workplaceName,
-      direction: item.direction,
-      plannedDepartureTime: item.plannedDepartureTime,
-      stops: item.stops,
-      shiftTypeId: shiftTypeId,
-      shiftTypeName: shiftTypeName,
-      active: active,
-      directions: directions,
-    );
-  }
-}
-
-class RouteDirection {
-  const RouteDirection({
-    required this.direction,
-    required this.plannedDepartureTime,
-    required this.stops,
-  });
-  final String direction;
-  final String plannedDepartureTime;
-  final List<RouteStop> stops;
-  factory RouteDirection.fromJson(Map<String, dynamic> json) => RouteDirection(
-    direction: json['direction'] as String,
-    plannedDepartureTime: json['plannedDepartureTime'] as String,
-    stops: (json['stops'] as List? ?? [])
-        .map(
-          (item) => RouteStop.fromJson(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList(),
-  );
-}
-
-class RouteStop {
-  const RouteStop({
-    required this.id,
-    required this.order,
-    required this.name,
-    required this.address,
-    required this.plannedOffsetMinutes,
-    this.city,
-    this.arrivalTime,
-    this.direction = 'inbound',
-  });
-
-  final String id;
-  final int order;
-  final String name;
-  final String address;
-  final String? city;
-  final int plannedOffsetMinutes;
-  final String? arrivalTime;
-  final String direction;
-
-  factory RouteStop.fromJson(Map<String, dynamic> json) => RouteStop(
-    id: '${json['id'] ?? ''}',
-    order: _jsonInt(json['order'] ?? json['sortOrder'] ?? json['stopOrder']),
-    name: '${json['name'] ?? ''}',
-    address: '${json['address'] ?? ''}',
-    city: json['city'] as String?,
-    direction: json['direction'] as String? ?? 'inbound',
-    plannedOffsetMinutes: _jsonInt(
-      json['plannedOffsetMinutes'] ?? json['planned_offset_minutes'],
-    ),
-    arrivalTime: (json['arrivalTime'] ?? json['arrival_time']) == null
-        ? null
-        : normalizeClockText('${json['arrivalTime'] ?? json['arrival_time']}'),
-  );
-
-  String get placeLabel => [
-    name,
-    address,
-    city,
-  ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
-}
-
-/// A passenger's selected boarding stop on a transport route.
-///
-/// The API includes the route and stop labels with the assignment so callers
-/// can render the choice without loading every route again.
-class UserRouteStopAssignment {
-  const UserRouteStopAssignment({
-    required this.id,
-    required this.userId,
-    required this.routeStopId,
-    required this.routeId,
-    required this.validFrom,
-    this.validUntil,
-    this.routeCode,
-    this.routeName,
-    this.stopName,
-    this.stopAddress,
-    this.stopCity,
-    this.stopOrder,
-    this.plannedOffsetMinutes,
-    this.arrivalTime,
-    this.isActive = true,
-  });
-
-  final String id;
-  final String userId;
-  final String routeStopId;
-  final String routeId;
-  final String validFrom;
-  final String? validUntil;
-  final String? routeCode;
-  final String? routeName;
-  final String? stopName;
-  final String? stopAddress;
-  final String? stopCity;
-  final int? stopOrder;
-  final int? plannedOffsetMinutes;
-  final String? arrivalTime;
-  final bool isActive;
-
-  factory UserRouteStopAssignment.fromJson(Map<String, dynamic> json) {
-    final rawStopOrder = json['stopOrder'] ?? json['stop_order'];
-    final rawPlannedOffset =
-        json['plannedOffsetMinutes'] ?? json['planned_offset_minutes'];
-    final rawArrivalTime = json['arrivalTime'] ?? json['arrival_time'];
-    return UserRouteStopAssignment(
-      id: '${json['id'] ?? ''}',
-      userId: '${json['userId'] ?? json['user_id'] ?? ''}',
-      routeStopId: '${json['routeStopId'] ?? json['route_stop_id'] ?? ''}',
-      routeId: '${json['routeId'] ?? json['route_id'] ?? ''}',
-      validFrom: '${json['validFrom'] ?? json['valid_from'] ?? ''}',
-      validUntil: (json['validUntil'] ?? json['valid_until'])?.toString(),
-      routeCode: (json['routeCode'] ?? json['route_code'])?.toString(),
-      routeName: (json['routeName'] ?? json['route_name'])?.toString(),
-      stopName: (json['stopName'] ?? json['stop_name'])?.toString(),
-      stopAddress: (json['stopAddress'] ?? json['stop_address'])?.toString(),
-      stopCity: (json['stopCity'] ?? json['stop_city'])?.toString(),
-      stopOrder: rawStopOrder == null ? null : _jsonInt(rawStopOrder),
-      plannedOffsetMinutes: rawPlannedOffset == null
-          ? null
-          : _jsonInt(rawPlannedOffset),
-      arrivalTime: rawArrivalTime == null
-          ? null
-          : normalizeClockText('$rawArrivalTime'),
-      isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
-    );
-  }
-
-  String get routeLabel {
-    final name = routeName?.trim();
-    return name?.isNotEmpty == true ? name! : routeCode ?? '';
-  }
-
-  String get stopLabel => [
-    stopName,
-    stopAddress,
-    stopCity,
-  ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
-}
-
-class TransportRouteInput {
-  const TransportRouteInput({
-    this.code = '',
-    required this.name,
-    required this.workplaceId,
-    required this.plannedDepartureTime,
-    required this.stops,
-    this.direction,
-    this.directions = const [],
-    this.shiftTypeId,
-    this.active = true,
-  });
-
-  final String code;
-  final String name;
-  final String? workplaceId;
-  final String? direction;
-  final String? shiftTypeId;
-  final List<RouteDirectionInput> directions;
-  final String plannedDepartureTime;
-  final bool active;
-  final List<RouteStopInput> stops;
-
-  Map<String, dynamic> toJson() => {
-    if (code.trim().isNotEmpty) 'code': code.trim().toLowerCase(),
-    'name': name.trim(),
-    'workplaceId': workplaceId,
-    'direction': _blankToNull(direction),
-    'plannedDepartureTime': normalizeClockText(plannedDepartureTime),
-    'isActive': active,
-    'stops': stops.map((stop) => stop.toJson()).toList(growable: false),
-    'shiftTypeId': shiftTypeId,
-    if (directions.isNotEmpty)
-      'directions': directions.map((item) => item.toJson()).toList(),
-  };
-}
-
-class RouteDirectionInput {
-  const RouteDirectionInput({
-    required this.direction,
-    required this.plannedDepartureTime,
-    required this.stops,
-  });
-  final String direction, plannedDepartureTime;
-  final List<RouteStopInput> stops;
-  Map<String, dynamic> toJson() => {
-    'direction': direction,
-    'plannedDepartureTime': plannedDepartureTime,
-    'stops': stops.map((s) => s.toJson()).toList(),
-  };
-}
-
-class RouteStopInput {
-  const RouteStopInput({
-    required this.name,
-    required this.address,
-    required this.plannedOffsetMinutes,
-    this.id,
-    this.city,
-  });
-
-  final String? id;
-  final String name;
-  final String address;
-  final String? city;
-  final int plannedOffsetMinutes;
-
-  Map<String, dynamic> toJson() => {
-    if (id != null) 'id': id,
-    'name': name.trim(),
-    'address': address.trim(),
-    'city': _blankToNull(city),
-    'latitude': null,
-    'longitude': null,
-    'plannedOffsetMinutes': plannedOffsetMinutes,
-  };
-}
-
 class ShiftType {
   const ShiftType({
     required this.id,
@@ -750,6 +431,7 @@ class AdvanceRequest {
     required this.status,
     required this.requestedAt,
     this.userLogin,
+    this.salaryMonth,
     this.requestNote,
     this.reviewedAt,
     this.reviewedBy,
@@ -762,6 +444,10 @@ class AdvanceRequest {
   final String userName;
   final String? userLogin;
   final int amountMinor;
+
+  /// The month whose salary the advance is taken from, `YYYY-MM`: the month
+  /// of the request, or the one before it while that salary was unpaid.
+  final String? salaryMonth;
   final AdvanceRequestStatus status;
   final String requestedAt;
   final String? requestNote;
@@ -776,6 +462,7 @@ class AdvanceRequest {
     userName: '${json['userName'] ?? ''}',
     userLogin: _blankToNull(json['userLogin']?.toString()),
     amountMinor: _jsonInt(json['amountMinor']),
+    salaryMonth: _blankToNull(json['salaryMonth']?.toString()),
     status: advanceRequestStatusFromWire(json['status']),
     requestedAt: '${json['requestedAt'] ?? ''}',
     requestNote: _blankToNull(json['requestNote']?.toString()),
@@ -971,6 +658,7 @@ class ShiftScheduleDay {
     this.absenceReason,
     this.resumesOn,
     this.overtimeMinutes = 0,
+    this.overtimeBeforeMinutes = 0,
     this.workplaceName,
   });
 
@@ -983,19 +671,35 @@ class ShiftScheduleDay {
 
   /// Separate from the regular shift to avoid counting overtime twice in pay.
   final int overtimeMinutes;
+
+  /// Part of overtimeMinutes worked before the planned start.
+  final int overtimeBeforeMinutes;
   int get displayedDurationMinutes =>
       (baseShift?.durationMinutes ?? 0) + overtimeMinutes;
+  String? get displayedStartClock {
+    final shift = baseShift;
+    if (shift == null) return null;
+    final start =
+        ((parseClockMinutes(shift.startTime) ?? 0) -
+            overtimeBeforeMinutes +
+            1440) %
+        1440;
+    return '${(start ~/ 60).toString().padLeft(2, '0')}:${(start % 60).toString().padLeft(2, '0')}';
+  }
+
   String? get displayedEndClock {
     final shift = baseShift;
     if (shift == null) return null;
     final end =
-        ((parseClockMinutes(shift.startTime) ?? 0) + displayedDurationMinutes) %
+        ((parseClockMinutes(shift.startTime) ?? 0) +
+            displayedDurationMinutes -
+            overtimeBeforeMinutes) %
         1440;
     return '${(end ~/ 60).toString().padLeft(2, '0')}:${(end % 60).toString().padLeft(2, '0')}';
   }
 
   String? get scheduleLabel =>
-      baseShift == null ? null : '${baseShift!.startTime} — $displayedEndClock';
+      baseShift == null ? null : '$displayedStartClock — $displayedEndClock';
   bool get isNoShow => absenceReason == 'no_show';
 
   factory ShiftScheduleDay.fromJson(Map<String, dynamic> json) {
@@ -1007,6 +711,10 @@ class ShiftScheduleDay {
       absenceReason: json['absenceReason'] as String?,
       resumesOn: json['resumesOn'] as String?,
       overtimeMinutes: _jsonInt(json['overtimeMinutes']),
+      // The early part can never exceed the overtime that is still assigned.
+      overtimeBeforeMinutes: _jsonInt(
+        json['overtimeBeforeMinutes'],
+      ).clamp(0, _jsonInt(json['overtimeMinutes'])),
       workplaceName: _blankToNull(json['workplaceName']?.toString()),
       baseShift: rawBase is Map
           ? ShiftType.fromJson(Map<String, dynamic>.from(rawBase))
@@ -1317,6 +1025,7 @@ class OvertimeRequest {
     required this.status,
     required this.requestedAt,
     this.requestNote,
+    this.actualStartTime,
     this.reviewNote,
     this.reviewedAt,
     this.overtimeAssignmentId,
@@ -1332,6 +1041,7 @@ class OvertimeRequest {
       status,
       requestedAt;
   final int minutes;
+  final String? actualStartTime;
   final String? requestNote, reviewNote, reviewedAt, overtimeAssignmentId;
 
   factory OvertimeRequest.fromJson(Map<String, dynamic> json) =>
@@ -1343,6 +1053,7 @@ class OvertimeRequest {
         shiftName: '${json['shiftName'] ?? ''}',
         plannedStartTime: '${json['plannedStartTime']}',
         plannedEndTime: '${json['plannedEndTime']}',
+        actualStartTime: _blankToNull(json['actualStartTime']?.toString()),
         actualEndTime: '${json['actualEndTime']}',
         minutes: _jsonInt(json['minutes']),
         status: '${json['status'] ?? 'pending'}',
@@ -1865,6 +1576,31 @@ int? parseKcMinor(String value) {
   return crowns * 100 + heller;
 }
 
+/// A `YYYY-MM` salary month in words, with its year when that is not this
+/// year: "сентябрь", "декабрь 2025".
+String salaryMonthLabel(String month, {DateTime? now}) {
+  final match = RegExp(r'^(\d{4})-(\d{2})').firstMatch(month);
+  final year = int.tryParse(match?.group(1) ?? '');
+  final index = int.tryParse(match?.group(2) ?? '');
+  if (year == null || index == null || index < 1 || index > 12) return month;
+  final s = S.current;
+  final name = [
+    s.m339,
+    s.m340,
+    s.m341,
+    s.m342,
+    s.m343,
+    s.m344,
+    s.m345,
+    s.m346,
+    s.m347,
+    s.m348,
+    s.m349,
+    s.m350,
+  ][index - 1];
+  return year == (now ?? DateTime.now()).year ? name : '$name $year';
+}
+
 String formatKcInput(int minor) {
   final crowns = minor ~/ 100;
   final heller = minor.abs() % 100;
@@ -1951,12 +1687,6 @@ String normalizeClockText(String value, {String fallback = '00:00'}) {
   final minutes = parseClockMinutes(value);
   if (minutes == null) return fallback;
   return '${(minutes ~/ 60).toString().padLeft(2, '0')}:${(minutes % 60).toString().padLeft(2, '0')}';
-}
-
-String arrivalTimeFromOffset(String departureTime, int offsetMinutes) {
-  final departure = parseClockMinutes(departureTime) ?? 0;
-  final value = (departure + offsetMinutes) % (24 * 60);
-  return '${(value ~/ 60).toString().padLeft(2, '0')}:${(value % 60).toString().padLeft(2, '0')}';
 }
 
 class Session {

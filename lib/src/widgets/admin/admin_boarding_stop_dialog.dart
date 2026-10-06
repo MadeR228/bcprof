@@ -1,19 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
-import '../../models/models.dart';
+import '../../models/models.dart' show dateOnly;
+import '../../models/transport_models.dart';
 import 'admin_components.dart';
+import 'stop_widgets.dart';
 
+/// Gives a worker a stop of the shared list from a date on, and shows the
+/// stops the worker has had. The stop depends on no route and on no
+/// workplace; a move adds a period and leaves the earlier ones as they were.
 Future<void> showAdminBoardingStopDialog(
   BuildContext context,
-  AppController controller,
-  AppUser user,
-) async {
+  AppController controller, {
+  required String userId,
+  required String userName,
+}) async {
   final result = await showDialog<bool>(
     context: context,
     barrierDismissible: false,
-    builder: (_) => _BoardingStopDialog(controller: controller, user: user),
+    builder: (_) => _BoardingStopDialog(
+      controller: controller,
+      userId: userId,
+      userName: userName,
+    ),
   );
   if (!context.mounted || result == null) return;
   ScaffoldMessenger.of(context).showSnackBar(
@@ -28,9 +39,14 @@ Future<void> showAdminBoardingStopDialog(
 }
 
 class _BoardingStopDialog extends StatefulWidget {
-  const _BoardingStopDialog({required this.controller, required this.user});
+  const _BoardingStopDialog({
+    required this.controller,
+    required this.userId,
+    required this.userName,
+  });
   final AppController controller;
-  final AppUser user;
+  final String userId;
+  final String userName;
 
   @override
   State<_BoardingStopDialog> createState() => _BoardingStopDialogState();
@@ -41,22 +57,17 @@ class _BoardingStopDialogState extends State<_BoardingStopDialog> {
   bool _saving = false;
   bool _loadFailed = false;
   String? _error;
-  String? _routeId;
-  String? _stopId;
-  UserRouteStopAssignment? _current;
+  List<UserStopAssignment> _history = const [];
+  TransportStop? _stop;
+  late DateTime _from = _today;
 
-  List<TransportRoute> get _routes => widget.controller.routes
-      .where(
-        (route) =>
-            route.active &&
-            route.workplaceId == widget.user.workplaceId &&
-            widget.user.workplaceId != null,
-      )
-      .toList();
-  TransportRoute? get _route =>
-      _routes.where((r) => r.id == _routeId).firstOrNull;
-  List<RouteStop> get _stops => _route?.allStops ?? const [];
-  RouteStop? get _stop => _stops.where((s) => s.id == _stopId).firstOrNull;
+  static DateTime get _today {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day);
+  }
+
+  UserStopAssignment? get _current =>
+      _history.where((item) => item.isCurrent).firstOrNull;
 
   @override
   void initState() {
@@ -67,202 +78,237 @@ class _BoardingStopDialogState extends State<_BoardingStopDialog> {
   Future<void> _load() async {
     setState(() {
       _loading = true;
-      _error = null;
       _loadFailed = false;
     });
     try {
-      final assignments = await widget.controller.getUserRouteStops(
-        widget.user.id,
-      );
+      final history = await widget.controller.getUserStops(widget.userId);
       if (!mounted) return;
-      final today = dateOnly(DateTime.now());
-      _current = assignments
-          .where(
-            (a) =>
-                a.isActive &&
-                a.validFrom.compareTo(today) <= 0 &&
-                (a.validUntil == null || a.validUntil!.compareTo(today) >= 0),
-          )
-          .firstOrNull;
-      _routeId =
-          _routes.where((r) => r.id == _current?.routeId).firstOrNull?.id ??
-          _routes.firstOrNull?.id;
-      _stopId = _stops
-          .where((s) => s.id == _current?.routeStopId)
-          .firstOrNull
-          ?.id;
-    } catch (error) {
+      setState(() {
+        _history = history;
+        _loading = false;
+      });
+    } catch (_) {
       if (!mounted) return;
-      _error = error is RepositoryException
-          ? error.message
-          : S.of(context).m113;
-      _loadFailed = true;
-    } finally {
-      if (mounted) setState(() => _loading = false);
+      setState(() {
+        _loading = false;
+        _loadFailed = true;
+      });
     }
   }
 
-  Future<void> _save({bool remove = false}) async {
-    if (_loading || _saving || _loadFailed || (!remove && _stop == null)) {
-      return;
-    }
-    if (remove && _current == null) return;
-    FocusScope.of(context).unfocus();
+  Future<void> _pickStop() async {
+    final stop = await showStopPicker(
+      context,
+      widget.controller,
+      selectedId: _stop?.id ?? _current?.stopId,
+    );
+    if (stop != null && mounted) setState(() => _stop = stop);
+  }
+
+  Future<void> _pickFrom() async {
+    final value = await showDatePicker(
+      context: context,
+      initialDate: _from,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (value != null && mounted) setState(() => _from = value);
+  }
+
+  Future<void> _save() async {
+    final stop = _stop;
+    if (stop == null) return;
     setState(() {
       _saving = true;
       _error = null;
     });
-    final success = remove
-        ? await widget.controller.deleteUserRouteStop(
-            widget.user.id,
-            _current!.id,
-          )
-        : await widget.controller.setUserRouteStop(
-            widget.user.id,
-            routeStopId: _stopId!,
-          );
+    final success = await widget.controller.setUserStop(
+      widget.userId,
+      stopId: stop.id,
+      validFrom: dateOnly(_from),
+    );
     if (!mounted) return;
     if (success) {
-      Navigator.pop(context, !remove);
+      Navigator.pop(context, true);
     } else {
       setState(() {
         _saving = false;
-        _error = widget.controller.error ?? S.of(context).m64;
+        _error = widget.controller.error;
       });
     }
+  }
+
+  Future<void> _remove() async {
+    final current = _current;
+    if (current == null) return;
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final success = await widget.controller.endUserStop(
+      widget.userId,
+      current.id,
+    );
+    if (!mounted) return;
+    if (success) {
+      Navigator.pop(context, false);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = widget.controller.error;
+      });
+    }
+  }
+
+  String _date(String iso) {
+    final date = DateTime.tryParse(iso);
+    return date == null ? iso : DateFormat('dd.MM.yyyy').format(date);
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final stop = _stop;
-    return PopScope(
-      canPop: !_saving,
-      child: AdminDialog(
-        title: Text(s.boardingStopTitle),
-        scrollable: true,
-        content: SizedBox(
-          width: 460,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                widget.user.displayName,
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
-              if (widget.user.workplaceName != null)
-                Text(widget.user.workplaceName!),
-              if (widget.user.address?.isNotEmpty == true)
-                Text(widget.user.address!),
-              const SizedBox(height: 12),
-              Text(s.boardingStopHint),
-              const SizedBox(height: 16),
-              if (_loading)
-                const LinearProgressIndicator()
-              else if (_loadFailed) ...[
-                Text(
-                  _error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-                TextButton.icon(
-                  onPressed: _load,
-                  icon: const Icon(Icons.refresh),
-                  label: Text(s.m376),
-                ),
-              ] else ...[
-                if (_routes.isEmpty)
-                  Text(s.boardingStopNoRoutes)
-                else ...[
-                  DropdownButtonFormField<String>(
-                    key: const ValueKey('boarding-route'),
-                    initialValue: _routeId,
-                    isExpanded: true,
-                    decoration: InputDecoration(labelText: s.m40),
-                    items: [
-                      for (final route in _routes)
-                        DropdownMenuItem(
-                          value: route.id,
-                          child: Text(
-                            route.label,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (value) => setState(() {
-                            _routeId = value;
-                            _stopId = null;
-                          }),
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final current = _current;
+    final chosen = _stop;
+    return AdminDialog(
+      title: Text(s.boardingStopTitle),
+      content: SizedBox(
+        width: 460,
+        child: _loading
+            ? const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _loadFailed
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(s.stopsLoadFailed),
+                  TextButton.icon(
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: Text(s.retryAction),
                   ),
-                  const SizedBox(height: 16),
-                  DropdownButtonFormField<String>(
-                    key: ValueKey('boarding-stop-$_routeId'),
-                    initialValue: _stopId,
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: s.m153,
-                      hintText: s.boardingStopNone,
-                    ),
-                    items: [
-                      for (final item in _stops)
-                        DropdownMenuItem(
-                          value: item.id,
-                          child: Text(
-                            item.placeLabel,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: _saving
-                        ? null
-                        : (value) => setState(() => _stopId = value),
-                  ),
-                  if (_stops.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(s.m86),
-                    ),
                 ],
-                if (stop != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 16),
-                    child: Text(
-                      '${stop.placeLabel}\n${s.m83}: ${stop.arrivalTime ?? arrivalTimeFromOffset(_route!.plannedDepartureTime, stop.plannedOffsetMinutes)}',
+              )
+            : Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(widget.userName, style: theme.textTheme.titleSmall),
+                  const SizedBox(height: 4),
+                  Text(s.userStopHint, style: muted),
+                  const SizedBox(height: 14),
+                  InkWell(
+                    key: const ValueKey('user-stop-choose'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _saving ? null : _pickStop,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: s.boardingStop,
+                        prefixIcon: const Icon(Icons.place_outlined),
+                        suffixIcon: const Icon(Icons.search_rounded),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            chosen?.name ??
+                                current?.stopName ??
+                                s.boardingStopNone,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          if ((chosen?.addressLabel ??
+                                  current?.addressLabel ??
+                                  '')
+                              .isNotEmpty)
+                            Text(
+                              chosen?.addressLabel ??
+                                  current?.addressLabel ??
+                                  '',
+                              style: muted,
+                            ),
+                        ],
+                      ),
                     ),
                   ),
-                if (_error != null)
-                  Text(
-                    _error!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
+                  const SizedBox(height: 12),
+                  InkWell(
+                    key: const ValueKey('user-stop-from'),
+                    borderRadius: BorderRadius.circular(14),
+                    onTap: _saving ? null : _pickFrom,
+                    child: InputDecorator(
+                      decoration: InputDecoration(
+                        labelText: s.userStopFrom,
+                        prefixIcon: const Icon(Icons.event_outlined),
+                      ),
+                      child: Text(DateFormat('dd.MM.yyyy').format(_from)),
                     ),
                   ),
-              ],
-            ],
-          ),
-        ),
-        actions: [
-          if (!_loading && !_loadFailed && _current != null)
-            TextButton(
-              key: const ValueKey('boarding-remove'),
-              onPressed: _saving ? null : () => _save(remove: true),
-              child: Text(s.boardingStopRemove),
-            ),
-          TextButton(
-            onPressed: _saving ? null : () => Navigator.pop(context),
-            child: Text(s.m62),
-          ),
-          FilledButton(
-            key: const ValueKey('boarding-save'),
-            onPressed: _loading || _saving || _loadFailed || stop == null
-                ? null
-                : _save,
-            child: Text(s.m105),
-          ),
-        ],
+                  if (_history.isNotEmpty) ...[
+                    const SizedBox(height: 16),
+                    Text(s.userStopHistory, style: theme.textTheme.labelLarge),
+                    const SizedBox(height: 4),
+                    for (final item in _history.take(6))
+                      Padding(
+                        key: ValueKey('user-stop-period-${item.id}'),
+                        padding: const EdgeInsets.symmetric(vertical: 3),
+                        child: Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Icon(
+                              item.isCurrent
+                                  ? Icons.radio_button_checked
+                                  : Icons.radio_button_unchecked,
+                              size: 16,
+                              color: item.isCurrent
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.outline,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${item.stopName} · ${_date(item.validFrom)} — ${item.validUntil == null ? s.userStopOpenEnd : _date(item.validUntil!)}',
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      _error!,
+                      style: TextStyle(color: theme.colorScheme.error),
+                    ),
+                  ],
+                ],
+              ),
       ),
+      actions: [
+        if (current != null)
+          TextButton(
+            key: const ValueKey('user-stop-remove'),
+            onPressed: _saving ? null : _remove,
+            child: Text(s.boardingStopRemove),
+          ),
+        TextButton(
+          onPressed: _saving ? null : () => Navigator.pop(context),
+          child: Text(s.m62),
+        ),
+        FilledButton(
+          key: const ValueKey('user-stop-save'),
+          onPressed: _saving || chosen == null ? null : _save,
+          child: Text(s.m105),
+        ),
+      ],
     );
   }
 }

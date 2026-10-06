@@ -6,11 +6,15 @@ import 'package:http/http.dart' as http;
 
 import '../localization/api_error_localizations.dart';
 import '../localization/app_localizations.dart';
+import '../models/advance_rules.dart';
 import '../models/announcement_models.dart';
 import '../models/directory_models.dart';
+import '../models/extra_shift.dart';
 import '../models/models.dart';
+import '../models/request_feed.dart';
 import '../models/shift_rotation.dart';
 import '../models/transport_models.dart';
+import '../models/user_list.dart';
 import '../notifications/notification_models.dart';
 
 abstract interface class BcRepository implements NotificationsRepository {
@@ -26,7 +30,20 @@ abstract interface class BcRepository implements NotificationsRepository {
     required String recipientRevision,
   });
   Future<List<AdminAnnouncement>> getAnnouncements(String token);
-  Future<List<SickLeaveRequest>> getSickLeaveRequests(String token);
+
+  /// One page of requests of every kind, newest first: the signed-in
+  /// employee's own, or everybody's for an administrator. Filters and the
+  /// search of [query] are applied by the backend, and only the rows of the
+  /// page travel.
+  Future<RequestPage> getRequestPage(
+    String token, {
+    RequestQuery query = const RequestQuery(),
+    int page = 1,
+    int limit = requestPageSize,
+  });
+
+  /// How many requests wait for a decision, counted by the backend.
+  Future<RequestCounts> getRequestCounts(String token);
   Future<void> createSickLeaveRequest(
     String token, {
     required String from,
@@ -92,7 +109,35 @@ abstract interface class BcRepository implements NotificationsRepository {
     bool sameShift = false,
     bool passengerOnMyRoute = false,
   });
+
+  /// One page of the team directory, narrowed and ordered by [query]:
+  /// numbered page [page], or the page after [cursor], the previous page's
+  /// `nextCursor`.
+  Future<DirectoryPage> getDirectoryPage(
+    String token, {
+    DirectoryListQuery query = const DirectoryListQuery(),
+    String? cursor,
+    int? page,
+    int limit = peoplePageSize,
+  });
+
+  /// Every account with its complete profile. The app reads the list page by
+  /// page with [getUserPage]; this remains for exports and older servers.
   Future<List<AppUser>> getUsers(String token);
+
+  /// One page of the employee list. Its rows carry what the list shows; the
+  /// contacts and the temporary password come with [getUser].
+  Future<UserPage> getUserPage(
+    String token, {
+    UserListQuery query = const UserListQuery(),
+    String? cursor,
+    int? page,
+    int limit = peoplePageSize,
+  });
+
+  /// The complete profile of one account.
+  Future<AppUser> getUser(String token, String id);
+  Future<UserCounts> getUserCounts(String token);
   Future<AppUser> createUser(String token, CreateUserInput input);
   Future<AppUser> updateUser(String token, String id, UpdateUserInput input);
   Future<void> deleteUser(String token, String id);
@@ -116,31 +161,43 @@ abstract interface class BcRepository implements NotificationsRepository {
     required String address,
   });
   Future<void> deleteWorkplace(String token, String id);
-  Future<List<TransportRoute>> getRoutes(String token);
-  Future<TransportRoute> createRoute(String token, TransportRouteInput input);
-  Future<TransportRoute> updateRoute(
+
+  /// One page of the shared list of stops, searched on the server.
+  Future<TransportStopPage> getStopPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = stopsPageSize,
+    bool activeOnly = false,
+  });
+  Future<TransportStop> createStop(String token, TransportStopInput input);
+  Future<TransportStop> updateStop(
     String token,
     String id,
-    TransportRouteInput input,
+    TransportStopInput input,
   );
-  Future<void> deleteRoute(String token, String id);
-  Future<List<UserRouteStopAssignment>> getUserRouteStops(
-    String token,
-    String userId,
-  );
-  Future<UserRouteStopAssignment> setUserRouteStop(
+  Future<void> deleteStop(String token, String id);
+
+  /// Makes two entries of one place a single stop: everything that named
+  /// [id] names [intoId] afterwards.
+  Future<TransportStop> mergeStop(String token, String id, String intoId);
+
+  /// Every stop a worker has had, the newest period first.
+  Future<List<UserStopAssignment>> getUserStops(String token, String userId);
+
+  /// Gives a worker a stop from [validFrom] on (today when omitted). Earlier
+  /// days keep the stop they had.
+  Future<UserStopAssignment> setUserStop(
     String token,
     String userId, {
-    required String routeStopId,
+    required String stopId,
     String? validFrom,
     String? validUntil,
   });
-  Future<void> deleteUserRouteStop(
-    String token,
-    String userId,
-    String assignmentId,
-  );
-  Future<UserRouteStopAssignment?> getMyRouteStop(String token);
+  Future<void> endUserStop(String token, String userId, String assignmentId);
+
+  /// The stop of the signed-in person today.
+  Future<UserStopAssignment?> getMyStop(String token);
   Future<List<ReplacementDriver>> getReplacementDrivers(
     String token,
     String assignmentId,
@@ -156,7 +213,28 @@ abstract interface class BcRepository implements NotificationsRepository {
     String assignmentId,
     String driverUserId,
   );
+
+  /// One page of the signed-in driver's scheduled trips of today and later,
+  /// which he can offer to a colleague: the earliest first, searched on the
+  /// server by name, day and time.
+  Future<HandoverTripPage> getHandoverTripPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = handoverTripPageSize,
+  });
+
+  /// The handover requests of the days still ahead, sent or received.
   Future<List<DriverHandoverRequest>> getDriverHandoverRequests(String token);
+
+  /// One page of every handover request the driver sent or received, newest
+  /// first, searched and narrowed on the server.
+  Future<DriverHandoverPage> getDriverHandoverPage(
+    String token, {
+    HandoverQuery query = const HandoverQuery(),
+    int page = 1,
+    int limit = handoverPageSize,
+  });
   Future<void> decideDriverHandover(
     String token,
     String requestId, {
@@ -166,13 +244,33 @@ abstract interface class BcRepository implements NotificationsRepository {
     String token,
     String assignmentId,
   );
+
+  /// Who would ride a trip that is still being entered.
   Future<List<TransportPassenger>> previewTransportPassengers(
     String token, {
-    required String routeId,
-    required String shiftTypeId,
-    required String shiftWorkDate,
+    required String workplaceId,
+    required String serviceDate,
     required String transportDirection,
+    String? shiftTypeId,
+    String? shiftWorkDate,
+    String departureTime = '00:00',
+    int workplaceOffsetMinutes = 0,
+    List<String> stopIds = const [],
   });
+
+  /// Puts a person on a trip by hand, or takes one off; a recalculation
+  /// keeps either. Both return the passengers of the trip.
+  Future<List<TransportPassenger>> addTripPassenger(
+    String token,
+    String assignmentId,
+    String userId, {
+    String? stopId,
+  });
+  Future<List<TransportPassenger>> removeTripPassenger(
+    String token,
+    String assignmentId,
+    String userId,
+  );
   Future<List<Vehicle>> getVehicles(String token);
   Future<Vehicle> createVehicle(String token, VehicleInput input);
   Future<Vehicle> updateVehicle(String token, String id, VehicleInput input);
@@ -181,15 +279,40 @@ abstract interface class BcRepository implements NotificationsRepository {
   /// Removes a vehicle. Returns true when it was archived because trip
   /// history still references it; it is purged together with that history.
   Future<bool> deleteVehicle(String token, String id);
+
+  /// The trips that leave between two days. [scope] keeps the days of one
+  /// standing trip or one commute by schedule; asked for a single day
+  /// further ahead than the server keeps trips ready, it has them made
+  /// first. [special] keeps what is not an ordinary day of a standing trip:
+  /// trips of their own, days changed by hand, days no longer scheduled.
+  /// With [page] the answer is one numbered page of [limit] trips, searched
+  /// on the server for the words of [search].
   Future<DriverAssignmentSchedule> getDriverAssignments(
     String token, {
     required DateTime from,
     required DateTime to,
     String? driverUserId,
-    String? routeId,
     String? vehicleId,
     DriverAssignmentStatus? status,
+    TripScope? scope,
+    bool special = false,
+    String search = '',
+    int? page,
+    int limit = tripPageSize,
   });
+
+  /// What a calendar shows of a standing trip or a commute by schedule
+  /// between two days: which days have trips, how many, and whether one was
+  /// changed or cancelled by hand. The trips themselves are not read.
+  Future<TripCalendar> getTripCalendar(
+    String token, {
+    required TripScope scope,
+    required DateTime from,
+    required DateTime to,
+  });
+
+  /// The figures of the transport page, counted by the server.
+  Future<TransportSummary> getTransportSummary(String token);
   Future<DriverAssignment> createDriverAssignment(
     String token,
     DriverAssignmentInput input,
@@ -201,6 +324,57 @@ abstract interface class BcRepository implements NotificationsRepository {
   );
   Future<DriverAssignment> cancelDriverAssignment(String token, String id);
   Future<DriverAssignment> archiveDriverAssignment(String token, String id);
+
+  /// Standing trips: one record for all the days a shift is worked. Their
+  /// daily trips are made by the backend and come with
+  /// [getDriverAssignments] like any other trip.
+  Future<List<TripSeries>> getTripSeries(String token);
+
+  /// One page of the standing trips of both kinds - commutes by schedule
+  /// first, then standing trips by days of the week - searched on the
+  /// server for the words of [search]. Only settings and the counters of
+  /// days: no day of a standing trip is read.
+  Future<StandingTripPage> getStandingTripPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = standingTripPageSize,
+  });
+
+  /// The settings of one standing trip as the server holds them now; null
+  /// when it no longer exists.
+  Future<TripSeries?> getTripSeriesById(String token, String id);
+  Future<TripSeries> createTripSeries(String token, TripSeriesInput input);
+  Future<TripSeries> updateTripSeries(
+    String token,
+    String id,
+    TripSeriesInput input,
+  );
+  Future<void> deleteTripSeries(String token, String id);
+
+  /// Commutes by the employees' schedule: chosen people and, for every
+  /// shift, a trip to work and a trip back.
+  Future<List<TripPlan>> getTripPlans(String token);
+
+  /// One commute as the server holds it now; null when it no longer exists.
+  Future<TripPlan?> getTripPlan(String token, String id);
+  Future<TripPlan> saveTripPlan(
+    String token,
+    TripPlanInput input, {
+    String? id,
+  });
+  Future<void> deleteTripPlan(String token, String id);
+
+  /// Employees sorted into groups with a common schedule on [date].
+  Future<List<ScheduleGroup>> getScheduleGroups(
+    String token, {
+    required String date,
+    String search = '',
+    String? workplaceId,
+  });
+
+  /// What an administrator has to look at in transport.
+  Future<List<TransportIssue>> getTransportIssues(String token);
   Future<DriverAssignment> startDriverTrip(String token, String id);
   Future<DriverAssignment> completeDriverTrip(String token, String id);
   Future<List<ShiftType>> getShiftTypes(String token);
@@ -238,10 +412,11 @@ abstract interface class BcRepository implements NotificationsRepository {
     String? endTime,
   });
   Future<void> deleteShiftOverride(String token, String id);
-  Future<List<ShiftRequest>> getShiftRequests(String token);
+
+  /// Requests the worker's own regular shift on a day off; the server picks
+  /// the shift from the schedule (see `resolveExtraShift`).
   Future<ShiftRequest> requestExtraShift(
     String token, {
-    required String shiftTypeId,
     required DateTime workDate,
     String? requestNote,
   });
@@ -252,11 +427,20 @@ abstract interface class BcRepository implements NotificationsRepository {
     String? reviewNote,
   });
   Future<void> deleteShiftRequest(String token, String id);
-  Future<List<OvertimeRequest>> getOvertimeRequests(String token);
+
+  /// An administrator gives a worker an extra shift on a day off; it repeats
+  /// the worker's regular shift and is approved at once.
+  Future<ShiftRequest> assignExtraShift(
+    String token, {
+    required String userId,
+    required DateTime workDate,
+    String? note,
+  });
   Future<OvertimeRequest> createOvertimeRequest(
     String token, {
     required String workDate,
     required String actualEndTime,
+    String? actualStartTime,
     String? requestNote,
   });
   Future<OvertimeRequest> reviewOvertimeRequest(
@@ -265,7 +449,11 @@ abstract interface class BcRepository implements NotificationsRepository {
     required bool approved,
     String? reviewNote,
   });
-  Future<List<AdvanceRequest>> getAdvanceRequests(String token);
+
+  /// What the signed-in employee can take as an advance now, and from which
+  /// salary: last month's until it is paid, then this month's. Null when the
+  /// server does not report it.
+  Future<AdvanceBalance?> getAdvanceBalance(String token);
   Future<AdvanceRequest> createAdvanceRequest(
     String token, {
     required int amountMinor,
@@ -342,13 +530,6 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<Uint8List> getAvatarBytes(String token, String avatarUrl);
 }
 
-class _RouteStopInterval {
-  const _RouteStopInterval({required this.validFrom, required this.validUntil});
-
-  final String validFrom;
-  final String? validUntil;
-}
-
 const xlsxContentType =
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const pdfContentType = 'application/pdf';
@@ -361,15 +542,30 @@ String? _normalizedNote(String? value) {
 
 class ApiRepository implements BcRepository {
   @override
-  Future<List<SickLeaveRequest>> getSickLeaveRequests(String token) async {
+  Future<RequestPage> getRequestPage(
+    String token, {
+    RequestQuery query = const RequestQuery(),
+    int page = 1,
+    int limit = requestPageSize,
+  }) async {
+    final path = Uri(
+      path: 'requests',
+      queryParameters: {
+        'page': '$page',
+        'limit': '$limit',
+        ...query.toParameters(),
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return RequestPage.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<RequestCounts> getRequestCounts(String token) async {
     final json = _decode(
-      await _request('GET', 'sick-leave-requests', token: token),
+      await _request('GET', 'requests/summary', token: token),
     );
-    return (json['items'] as List)
-        .map(
-          (r) => SickLeaveRequest.fromJson(Map<String, dynamic>.from(r as Map)),
-        )
-        .toList();
+    return RequestCounts.fromJson(json as Map<String, dynamic>);
   }
 
   @override
@@ -700,6 +896,24 @@ class ApiRepository implements BcRepository {
         ).firstMatch('${rawError['message'] ?? ''}')?.group(1);
         if (address != null) message = '$address: $message';
       }
+      if (code == 'plan_member_conflict') {
+        // Who is taken, each with the commute they are in already.
+        final names = RegExp(
+          r': (.+)$',
+        ).firstMatch('${rawError['message'] ?? ''}')?.group(1);
+        if (names != null) message = S.current.tripPlanMemberConflict(names);
+      }
+      if (code == 'driver_schedule_conflict' ||
+          code == 'vehicle_schedule_conflict' ||
+          code == 'crew_schedule_conflict') {
+        // A standing trip names the first of its days that is taken.
+        final day = RegExp(
+          r'^(\d{4})-(\d{2})-(\d{2}):',
+        ).firstMatch('${rawError['message'] ?? ''}');
+        if (day != null) {
+          message = '${day[3]}.${day[2]}.${day[1]}: $message';
+        }
+      }
       throw RepositoryException(
         message,
         statusCode: response.statusCode,
@@ -886,12 +1100,78 @@ class ApiRepository implements BcRepository {
   }
 
   @override
+  Future<DirectoryPage> getDirectoryPage(
+    String token, {
+    DirectoryListQuery query = const DirectoryListQuery(),
+    String? cursor,
+    int? page,
+    int limit = peoplePageSize,
+  }) async {
+    // An empty selection would read as "no selection" on the server.
+    if (query.userIds?.isEmpty ?? false) {
+      return const DirectoryPage(date: '', items: [], total: 0);
+    }
+    final path = Uri(
+      path: 'directory',
+      queryParameters: <String, dynamic>{
+        ...query.toParameters(),
+        // The person asking is never listed among their own colleagues.
+        'excludeSelf': 'true',
+        if (page != null) 'page': '$page',
+        'limit': '$limit',
+        'cursor': ?cursor,
+        if (query.userIds != null) 'userId': query.userIds,
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return DirectoryPage.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
   Future<List<AppUser>> getUsers(String token) async {
     final json = _decode(await _request('GET', 'users', token: token));
     return (json['items'] as List)
         .cast<Map<String, dynamic>>()
         .map(AppUser.fromJson)
         .toList(growable: false);
+  }
+
+  @override
+  Future<UserPage> getUserPage(
+    String token, {
+    UserListQuery query = const UserListQuery(),
+    String? cursor,
+    int? page,
+    int limit = peoplePageSize,
+  }) async {
+    // An empty selection would read as "no selection" on the server.
+    if (query.ids?.isEmpty ?? false) {
+      return const UserPage(items: [], total: 0);
+    }
+    final path = Uri(
+      path: 'users',
+      queryParameters: <String, dynamic>{
+        ...query.toParameters(),
+        if (page != null) 'page': '$page',
+        'limit': '$limit',
+        'cursor': ?cursor,
+        if (query.ids != null) 'userId': query.ids,
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return UserPage.fromJson(json as Map<String, dynamic>);
+  }
+
+  @override
+  Future<AppUser> getUser(String token, String id) async {
+    final json = _decode(await _request('GET', 'users/$id', token: token));
+    return AppUser.fromJson(json['user'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<UserCounts> getUserCounts(String token) async {
+    final json = _decode(await _request('GET', 'users/summary', token: token));
+    return UserCounts.fromJson(json['counts'] as Map<String, dynamic>);
   }
 
   @override
@@ -1037,51 +1317,97 @@ class ApiRepository implements BcRepository {
   }
 
   @override
-  Future<List<TransportRoute>> getRoutes(String token) async {
+  Future<TransportStopPage> getStopPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = stopsPageSize,
+    bool activeOnly = false,
+  }) async {
+    final path = Uri(
+      path: 'stops',
+      queryParameters: {
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        'page': '$page',
+        'limit': '$limit',
+        if (activeOnly) 'active': 'true',
+      },
+    ).toString();
     try {
-      final json = _decode(await _request('GET', 'routes', token: token));
-      return (json['items'] as List)
-          .cast<Map<String, dynamic>>()
-          .map(TransportRoute.fromJson)
-          .toList(growable: false);
+      final json = _decode(await _request('GET', path, token: token));
+      return TransportStopPage.fromJson(json as Map<String, dynamic>);
     } on RepositoryException catch (exception) {
-      // Mixed-version rollout: authentication must keep working while the
-      // route API container is being rebuilt and migrated.
-      if (exception.statusCode == 404) return const [];
+      // An API from before stops were shared has no such list yet.
+      if (exception.statusCode == 404) {
+        return const TransportStopPage(items: []);
+      }
       rethrow;
     }
   }
 
   @override
-  Future<TransportRoute> createRoute(
+  Future<TransportStop> createStop(
     String token,
-    TransportRouteInput input,
+    TransportStopInput input,
   ) async {
-    final json = _decode(
-      await _request('POST', 'routes', token: token, body: input.toJson()),
-    );
-    return TransportRoute.fromJson(json['route'] as Map<String, dynamic>);
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'stops',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return TransportStop.fromJson(json['stop'] as Map<String, dynamic>);
   }
 
   @override
-  Future<TransportRoute> updateRoute(
+  Future<TransportStop> updateStop(
     String token,
     String id,
-    TransportRouteInput input,
+    TransportStopInput input,
   ) async {
-    final json = _decode(
-      await _request('PATCH', 'routes/$id', token: token, body: input.toJson()),
-    );
-    return TransportRoute.fromJson(json['route'] as Map<String, dynamic>);
+    final json =
+        _decode(
+              await _request(
+                'PATCH',
+                'stops/$id',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return TransportStop.fromJson(json['stop'] as Map<String, dynamic>);
   }
 
   @override
-  Future<void> deleteRoute(String token, String id) async {
-    await _request('DELETE', 'routes/$id', token: token);
+  Future<void> deleteStop(String token, String id) async {
+    await _request('DELETE', 'stops/$id', token: token);
   }
 
   @override
-  Future<List<UserRouteStopAssignment>> getUserRouteStops(
+  Future<TransportStop> mergeStop(
+    String token,
+    String id,
+    String intoId,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'stops/$id/merge',
+                token: token,
+                body: {'intoId': intoId},
+              ),
+            )
+            as Map<String, dynamic>;
+    return TransportStop.fromJson(json['stop'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<List<UserStopAssignment>> getUserStops(
     String token,
     String userId,
   ) async {
@@ -1089,7 +1415,7 @@ class ApiRepository implements BcRepository {
         _decode(
               await _request(
                 'GET',
-                'users/${userId.trim()}/route-stops',
+                'users/${userId.trim()}/stops',
                 token: token,
               ),
             )
@@ -1100,16 +1426,16 @@ class ApiRepository implements BcRepository {
         .whereType<Map>()
         .map(
           (item) =>
-              UserRouteStopAssignment.fromJson(Map<String, dynamic>.from(item)),
+              UserStopAssignment.fromJson(Map<String, dynamic>.from(item)),
         )
         .toList(growable: false);
   }
 
   @override
-  Future<UserRouteStopAssignment> setUserRouteStop(
+  Future<UserStopAssignment> setUserStop(
     String token,
     String userId, {
-    required String routeStopId,
+    required String stopId,
     String? validFrom,
     String? validUntil,
   }) async {
@@ -1117,10 +1443,10 @@ class ApiRepository implements BcRepository {
         _decode(
               await _request(
                 'PUT',
-                'users/${userId.trim()}/route-stops',
+                'users/${userId.trim()}/stops',
                 token: token,
                 body: {
-                  'routeStopId': routeStopId.trim(),
+                  'stopId': stopId.trim(),
                   if (validFrom?.trim().isNotEmpty == true)
                     'validFrom': validFrom!.trim(),
                   if (validUntil?.trim().isNotEmpty == true)
@@ -1129,36 +1455,39 @@ class ApiRepository implements BcRepository {
               ),
             )
             as Map<String, dynamic>;
-    return UserRouteStopAssignment.fromJson(
+    return UserStopAssignment.fromJson(
       Map<String, dynamic>.from(json['assignment'] as Map),
     );
   }
 
   @override
-  Future<void> deleteUserRouteStop(
+  Future<void> endUserStop(
     String token,
     String userId,
     String assignmentId,
   ) async {
-    _decode(
-      await _request(
-        'DELETE',
-        'users/${userId.trim()}/route-stops/${assignmentId.trim()}',
-        token: token,
-      ),
+    await _request(
+      'DELETE',
+      'users/${userId.trim()}/stops/${assignmentId.trim()}',
+      token: token,
     );
   }
 
   @override
-  Future<UserRouteStopAssignment?> getMyRouteStop(String token) async {
-    final json =
-        _decode(await _request('GET', 'me/route-stop', token: token))
-            as Map<String, dynamic>;
-    final rawAssignment = json['assignment'];
-    if (rawAssignment is! Map) return null;
-    return UserRouteStopAssignment.fromJson(
-      Map<String, dynamic>.from(rawAssignment),
-    );
+  Future<UserStopAssignment?> getMyStop(String token) async {
+    try {
+      final json =
+          _decode(await _request('GET', 'me/stop', token: token))
+              as Map<String, dynamic>;
+      final rawAssignment = json['assignment'];
+      if (rawAssignment is! Map) return null;
+      return UserStopAssignment.fromJson(
+        Map<String, dynamic>.from(rawAssignment),
+      );
+    } on RepositoryException catch (exception) {
+      if (exception.statusCode == 404) return null;
+      rethrow;
+    }
   }
 
   @override
@@ -1213,6 +1542,25 @@ class ApiRepository implements BcRepository {
   }
 
   @override
+  Future<HandoverTripPage> getHandoverTripPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = handoverTripPageSize,
+  }) async {
+    final path = Uri(
+      path: 'driver-handover-requests/trips',
+      queryParameters: {
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        'page': '$page',
+        'limit': '$limit',
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return HandoverTripPage.fromJson(Map<String, dynamic>.from(json as Map));
+  }
+
+  @override
   Future<List<DriverHandoverRequest>> getDriverHandoverRequests(
     String token,
   ) async {
@@ -1226,6 +1574,25 @@ class ApiRepository implements BcRepository {
           ),
         )
         .toList();
+  }
+
+  @override
+  Future<DriverHandoverPage> getDriverHandoverPage(
+    String token, {
+    HandoverQuery query = const HandoverQuery(),
+    int page = 1,
+    int limit = handoverPageSize,
+  }) async {
+    final path = Uri(
+      path: 'driver-handover-requests',
+      queryParameters: {
+        ...query.toParameters(),
+        'page': '$page',
+        'limit': '$limit',
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return DriverHandoverPage.fromJson(Map<String, dynamic>.from(json as Map));
   }
 
   @override
@@ -1266,17 +1633,25 @@ class ApiRepository implements BcRepository {
   @override
   Future<List<TransportPassenger>> previewTransportPassengers(
     String token, {
-    required String routeId,
-    required String shiftTypeId,
-    required String shiftWorkDate,
+    required String workplaceId,
+    required String serviceDate,
     required String transportDirection,
+    String? shiftTypeId,
+    String? shiftWorkDate,
+    String departureTime = '00:00',
+    int workplaceOffsetMinutes = 0,
+    List<String> stopIds = const [],
   }) async {
     final query = Uri(
       queryParameters: {
-        'routeId': routeId,
-        'shiftTypeId': shiftTypeId,
-        'shiftWorkDate': shiftWorkDate,
+        'workplaceId': workplaceId,
+        'serviceDate': serviceDate,
         'transportDirection': transportDirection,
+        'shiftTypeId': ?shiftTypeId,
+        if (shiftTypeId != null) 'shiftWorkDate': shiftWorkDate ?? serviceDate,
+        'departureTime': departureTime,
+        'workplaceOffsetMinutes': '$workplaceOffsetMinutes',
+        if (stopIds.isNotEmpty) 'stopIds': stopIds.join(','),
       },
     ).query;
     final json = _decode(
@@ -1286,11 +1661,7 @@ class ApiRepository implements BcRepository {
         token: token,
       ),
     );
-    return (json['items'] as List)
-        .map(
-          (item) => TransportPassenger.fromJson(item as Map<String, dynamic>),
-        )
-        .toList();
+    return _passengers(json['items']);
   }
 
   @override
@@ -1371,18 +1742,26 @@ class ApiRepository implements BcRepository {
     required DateTime from,
     required DateTime to,
     String? driverUserId,
-    String? routeId,
     String? vehicleId,
     DriverAssignmentStatus? status,
+    TripScope? scope,
+    bool special = false,
+    String search = '',
+    int? page,
+    int limit = tripPageSize,
   }) async {
     final parameters = <String, String>{
       'from': dateOnly(from),
       'to': dateOnly(to),
       if (driverUserId?.trim().isNotEmpty == true)
         'driverUserId': driverUserId!.trim(),
-      if (routeId?.trim().isNotEmpty == true) 'routeId': routeId!.trim(),
       if (vehicleId?.trim().isNotEmpty == true) 'vehicleId': vehicleId!.trim(),
       if (status != null) 'status': status.wireName,
+      'seriesId': ?scope?.seriesId,
+      'planId': ?scope?.planId,
+      if (special) 'kind': 'special',
+      if (search.trim().isNotEmpty) 'search': search.trim(),
+      if (page != null) ...{'page': '$page', 'limit': '$limit'},
     };
     final path = Uri(
       path: 'driver-assignments',
@@ -1477,6 +1856,285 @@ class ApiRepository implements BcRepository {
     return DriverAssignment.fromJson(
       json['assignment'] as Map<String, dynamic>,
     );
+  }
+
+  @override
+  Future<TripCalendar> getTripCalendar(
+    String token, {
+    required TripScope scope,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final path = Uri(
+      path: 'transport/calendar',
+      queryParameters: {
+        'from': dateOnly(from),
+        'to': dateOnly(to),
+        'seriesId': ?scope.seriesId,
+        'planId': ?scope.planId,
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return TripCalendar.fromJson(Map<String, dynamic>.from(json as Map));
+  }
+
+  @override
+  Future<TransportSummary> getTransportSummary(String token) async {
+    try {
+      final json = _decode(
+        await _request('GET', 'transport/summary', token: token),
+      );
+      return TransportSummary.fromJson(Map<String, dynamic>.from(json as Map));
+    } on RepositoryException catch (exception) {
+      // An older API counts nothing: the page shows what it has.
+      if (exception.statusCode == 404) return const TransportSummary();
+      rethrow;
+    }
+  }
+
+  @override
+  Future<StandingTripPage> getStandingTripPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = standingTripPageSize,
+  }) async {
+    final path = Uri(
+      path: 'transport/standing-trips',
+      queryParameters: {
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        'page': '$page',
+        'limit': '$limit',
+      },
+    ).toString();
+    try {
+      final json = _decode(await _request('GET', path, token: token));
+      return StandingTripPage.fromJson(Map<String, dynamic>.from(json as Map));
+    } on RepositoryException catch (exception) {
+      if (exception.statusCode != 404) rethrow;
+      // An older API has no paged list: both whole lists are read and the
+      // page is cut out of them here.
+      return StandingTripPage.of(
+        plans: await getTripPlans(token),
+        series: await getTripSeries(token),
+        search: search,
+        page: page,
+        limit: limit,
+      );
+    }
+  }
+
+  @override
+  Future<TripSeries?> getTripSeriesById(String token, String id) async {
+    try {
+      final json =
+          _decode(await _request('GET', 'trip-series/$id', token: token))
+              as Map<String, dynamic>;
+      return TripSeries.fromJson(
+        Map<String, dynamic>.from(json['series'] as Map),
+      );
+    } on RepositoryException catch (exception) {
+      if (exception.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<TripPlan?> getTripPlan(String token, String id) async {
+    try {
+      final json =
+          _decode(await _request('GET', 'trip-plans/$id', token: token))
+              as Map<String, dynamic>;
+      return TripPlan.fromJson(Map<String, dynamic>.from(json['plan'] as Map));
+    } on RepositoryException catch (exception) {
+      if (exception.statusCode == 404) return null;
+      rethrow;
+    }
+  }
+
+  @override
+  Future<List<TripSeries>> getTripSeries(String token) async {
+    try {
+      final json =
+          _decode(await _request('GET', 'trip-series', token: token))
+              as Map<String, dynamic>;
+      return (json['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => TripSeries.fromJson(Map<String, dynamic>.from(item)))
+          .toList(growable: false);
+    } on RepositoryException catch (exception) {
+      // During a rolling deployment the older API has no standing trips yet.
+      if (exception.statusCode == 404) return const [];
+      rethrow;
+    }
+  }
+
+  @override
+  Future<TripSeries> createTripSeries(
+    String token,
+    TripSeriesInput input,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'trip-series',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return TripSeries.fromJson(json['series'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<TripSeries> updateTripSeries(
+    String token,
+    String id,
+    TripSeriesInput input,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'PATCH',
+                'trip-series/$id',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return TripSeries.fromJson(json['series'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> deleteTripSeries(String token, String id) async {
+    _decode(await _request('DELETE', 'trip-series/$id', token: token));
+  }
+
+  List<TransportPassenger> _passengers(Object? items) =>
+      (items as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) =>
+                TransportPassenger.fromJson(Map<String, dynamic>.from(item)),
+          )
+          .toList();
+
+  @override
+  Future<List<TransportPassenger>> addTripPassenger(
+    String token,
+    String assignmentId,
+    String userId, {
+    String? stopId,
+  }) async {
+    final json = _decode(
+      await _request(
+        'POST',
+        'driver-assignments/$assignmentId/passengers',
+        token: token,
+        body: {'userId': userId, 'stopId': ?stopId},
+      ),
+    );
+    return _passengers(json['items']);
+  }
+
+  @override
+  Future<List<TransportPassenger>> removeTripPassenger(
+    String token,
+    String assignmentId,
+    String userId,
+  ) async {
+    final json = _decode(
+      await _request(
+        'DELETE',
+        'driver-assignments/$assignmentId/passengers/$userId',
+        token: token,
+      ),
+    );
+    return _passengers(json['items']);
+  }
+
+  @override
+  Future<List<TripPlan>> getTripPlans(String token) async {
+    try {
+      final json =
+          _decode(await _request('GET', 'trip-plans', token: token))
+              as Map<String, dynamic>;
+      return (json['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map((item) => TripPlan.fromJson(Map<String, dynamic>.from(item)))
+          .toList(growable: false);
+    } on RepositoryException catch (exception) {
+      // An older API has no commutes by schedule yet.
+      if (exception.statusCode == 404) return const [];
+      rethrow;
+    }
+  }
+
+  @override
+  Future<TripPlan> saveTripPlan(
+    String token,
+    TripPlanInput input, {
+    String? id,
+  }) async {
+    final json =
+        _decode(
+              await _request(
+                id == null ? 'POST' : 'PATCH',
+                id == null ? 'trip-plans' : 'trip-plans/$id',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return TripPlan.fromJson(json['plan'] as Map<String, dynamic>);
+  }
+
+  @override
+  Future<void> deleteTripPlan(String token, String id) async {
+    await _request('DELETE', 'trip-plans/$id', token: token);
+  }
+
+  @override
+  Future<List<ScheduleGroup>> getScheduleGroups(
+    String token, {
+    required String date,
+    String search = '',
+    String? workplaceId,
+  }) async {
+    final path = Uri(
+      path: 'trip-plans/schedule-groups',
+      queryParameters: {
+        'date': date,
+        if (search.trim().isNotEmpty) 'search': search.trim(),
+        if (workplaceId?.isNotEmpty == true) 'workplaceId': workplaceId!,
+      },
+    ).toString();
+    final json =
+        _decode(await _request('GET', path, token: token))
+            as Map<String, dynamic>;
+    return (json['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map((item) => ScheduleGroup.fromJson(Map<String, dynamic>.from(item)))
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<TransportIssue>> getTransportIssues(String token) async {
+    try {
+      final json =
+          _decode(await _request('GET', 'transport/issues', token: token))
+              as Map<String, dynamic>;
+      return (json['items'] as List? ?? const [])
+          .whereType<Map>()
+          .map(
+            (item) => TransportIssue.fromJson(Map<String, dynamic>.from(item)),
+          )
+          .toList(growable: false);
+    } on RepositoryException catch (exception) {
+      if (exception.statusCode == 404) return const [];
+      rethrow;
+    }
   }
 
   Future<DriverAssignment> _progressDriverTrip(
@@ -1638,20 +2296,8 @@ class ApiRepository implements BcRepository {
   }
 
   @override
-  Future<List<ShiftRequest>> getShiftRequests(String token) async {
-    final json = _decode(
-      await _request('GET', 'shifts/requests', token: token),
-    );
-    return (json['items'] as List)
-        .cast<Map<String, dynamic>>()
-        .map(ShiftRequest.fromJson)
-        .toList(growable: false);
-  }
-
-  @override
   Future<ShiftRequest> requestExtraShift(
     String token, {
-    required String shiftTypeId,
     required DateTime workDate,
     String? requestNote,
   }) async {
@@ -1661,7 +2307,6 @@ class ApiRepository implements BcRepository {
         'shifts/requests',
         token: token,
         body: {
-          'shiftTypeId': shiftTypeId,
           'workDate': _dateOnly(workDate),
           'requestNote': requestNote?.trim().isEmpty == true
               ? null
@@ -1699,27 +2344,25 @@ class ApiRepository implements BcRepository {
   }
 
   @override
-  Future<List<AdvanceRequest>> getAdvanceRequests(String token) async {
-    final json =
-        _decode(await _request('GET', 'advance-requests', token: token))
-            as Map<String, dynamic>;
-    return (json['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => AdvanceRequest.fromJson(Map<String, dynamic>.from(item)))
-        .toList(growable: false);
-  }
-
-  @override
-  Future<List<OvertimeRequest>> getOvertimeRequests(String token) async {
+  Future<ShiftRequest> assignExtraShift(
+    String token, {
+    required String userId,
+    required DateTime workDate,
+    String? note,
+  }) async {
     final json = _decode(
-      await _request('GET', 'overtime-requests', token: token),
+      await _request(
+        'POST',
+        'shifts/extra',
+        token: token,
+        body: {
+          'userId': userId,
+          'workDate': _dateOnly(workDate),
+          'note': note?.trim().isEmpty == true ? null : note?.trim(),
+        },
+      ),
     );
-    return (json['items'] as List)
-        .map(
-          (item) =>
-              OvertimeRequest.fromJson(Map<String, dynamic>.from(item as Map)),
-        )
-        .toList();
+    return ShiftRequest.fromJson(json['assignment'] as Map<String, dynamic>);
   }
 
   @override
@@ -1727,6 +2370,7 @@ class ApiRepository implements BcRepository {
     String token, {
     required String workDate,
     required String actualEndTime,
+    String? actualStartTime,
     String? requestNote,
   }) async {
     final json = _decode(
@@ -1736,6 +2380,7 @@ class ApiRepository implements BcRepository {
         token: token,
         body: {
           'workDate': workDate,
+          'actualStartTime': ?actualStartTime,
           'actualEndTime': actualEndTime,
           'requestNote': ?_normalizedNote(requestNote),
         },
@@ -1767,6 +2412,23 @@ class ApiRepository implements BcRepository {
     return OvertimeRequest.fromJson(
       Map<String, dynamic>.from(json['request'] as Map),
     );
+  }
+
+  @override
+  Future<AdvanceBalance?> getAdvanceBalance(String token) async {
+    try {
+      final json =
+          _decode(
+                await _request('GET', 'advance-requests/balance', token: token),
+              )
+              as Map<String, dynamic>;
+      return AdvanceBalance.fromJson(json);
+    } on RepositoryException catch (exception) {
+      // An older API does not count it, and an account without a payroll
+      // has none: the request itself is still checked by the server.
+      if (exception.statusCode == 404) return null;
+      rethrow;
+    }
   }
 
   @override
@@ -2163,6 +2825,62 @@ class ApiRepository implements BcRepository {
 
 /// Opt-in local preview. Production uses [ApiRepository].
 class DemoRepository implements BcRepository {
+  /// Puts requests into the demo as if they had been made earlier, for
+  /// previews and tests that need a list to look at.
+  void seedRequests({
+    List<AdvanceRequest> advances = const [],
+    List<ShiftRequest> shifts = const [],
+    List<OvertimeRequest> overtime = const [],
+    List<SickLeaveRequest> sickLeaves = const [],
+  }) {
+    _advanceRequests.addAll(advances);
+    _shiftRequests.addAll(shifts);
+    _overtimeRequests.addAll(overtime);
+    _sickLeaves.addAll(sickLeaves);
+  }
+
+  /// Every request the signed-in account may see, of all kinds.
+  Future<List<RequestEntry>> _visibleRequests(String token) async => [
+    for (final request in await getAdvanceRequests(token))
+      RequestEntry.advance(request),
+    for (final request in await getShiftRequests(token))
+      RequestEntry.shift(request),
+    for (final request in await getOvertimeRequests(token))
+      RequestEntry.overtime(request),
+    for (final request in await getSickLeaveRequests(token))
+      RequestEntry.sickLeave(request),
+  ];
+
+  @override
+  Future<RequestPage> getRequestPage(
+    String token, {
+    RequestQuery query = const RequestQuery(),
+    int page = 1,
+    int limit = requestPageSize,
+  }) async {
+    _checkToken(token);
+    // Only an administrator can ask for another employee's requests.
+    final own = _activeUser().isAdmin
+        ? query
+        : RequestQuery(
+            kind: query.kind,
+            status: query.status,
+            search: query.search,
+          );
+    return RequestPage.of(
+      await _visibleRequests(token),
+      query: own,
+      page: page,
+      limit: limit,
+    );
+  }
+
+  @override
+  Future<RequestCounts> getRequestCounts(String token) async {
+    _checkToken(token);
+    return RequestCounts.of(await _visibleRequests(token));
+  }
+
   DriverAssignment _ownTripToday(String token, String id) {
     _checkToken(token);
     final trip = _driverAssignments
@@ -2179,12 +2897,40 @@ class DemoRepository implements BcRepository {
     return trip;
   }
 
+  /// A trip the signed-in driver can still offer to a colleague: his own,
+  /// scheduled, today or later.
+  DriverAssignment _ownTripAhead(String token, String id) {
+    _checkToken(token);
+    final trip = _driverAssignments
+        .where((item) => item.id == id && item.driverUserId == _activeUser().id)
+        .firstOrNull;
+    if (trip == null) {
+      throw RepositoryException(S.current.e31, statusCode: 404);
+    }
+    if (trip.status == DriverAssignmentStatus.inProgress) {
+      throw RepositoryException(
+        S.current.errorTripInProgressLocked,
+        statusCode: 409,
+        code: 'assignment_in_progress',
+      );
+    }
+    if (trip.status != DriverAssignmentStatus.scheduled ||
+        trip.serviceDate.compareTo(dateOnly(DateTime.now())) < 0) {
+      throw RepositoryException(
+        S.current.errorHandoverExpired,
+        statusCode: 409,
+        code: 'handover_expired',
+      );
+    }
+    return trip;
+  }
+
   @override
   Future<List<ReplacementDriver>> getReplacementDrivers(
     String token,
     String assignmentId,
   ) async {
-    _ownTripToday(token, assignmentId);
+    _ownTripAhead(token, assignmentId);
     return _users
         .where(
           (u) =>
@@ -2237,10 +2983,7 @@ class DemoRepository implements BcRepository {
     String assignmentId,
     String driverUserId,
   ) async {
-    final selected = _ownTripToday(token, assignmentId);
-    if (selected.status != DriverAssignmentStatus.scheduled) {
-      throw RepositoryException(S.current.driverTodayOnly);
-    }
+    final selected = _ownTripAhead(token, assignmentId);
     final replacements = await getReplacementDrivers(token, assignmentId);
     if (!replacements.any((item) => item.id == driverUserId)) {
       throw RepositoryException(S.current.e60);
@@ -2248,12 +2991,15 @@ class DemoRepository implements BcRepository {
     if (_handoverRequests.any(
       (item) => item.assignmentId == selected.id && item.status == 'pending',
     )) {
-      throw RepositoryException(S.current.driverHandoverRequested);
+      throw RepositoryException(
+        S.current.errorHandoverPending,
+        statusCode: 409,
+        code: 'handover_pending',
+      );
     }
     final request = DriverHandoverRequest(
-      id: 'demo-handover-${_handoverRequests.length + 1}',
+      id: 'demo-handover-${(_handoverRequests.length + 1).toString().padLeft(4, '0')}',
       assignmentId: selected.id,
-      routeId: selected.routeId,
       routeName: selected.routeName,
       serviceDate: selected.serviceDate,
       direction: selected.transportDirection,
@@ -2265,8 +3011,12 @@ class DemoRepository implements BcRepository {
               ?.displayName ??
           '',
       toDriverId: driverUserId,
+      toDriverName:
+          _users.where((u) => u.id == driverUserId).firstOrNull?.displayName ??
+          '',
       status: 'pending',
       departureAt: selected.departureAt,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
     );
     _handoverRequests.insert(0, request);
     (_announcementNotifications[driverUserId] ??= []).insert(
@@ -2283,14 +3033,137 @@ class DemoRepository implements BcRepository {
   }
 
   @override
+  Future<HandoverTripPage> getHandoverTripPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = handoverTripPageSize,
+  }) async {
+    _checkToken(token);
+    final user = _activeUser();
+    final now = DateTime.now();
+    final today = dateOnly(now);
+    // The days ahead the planner keeps trips for.
+    _materializeTripSeries(
+      DateTime(now.year, now.month, now.day),
+      DateTime(now.year, now.month, now.day + 42),
+    );
+    final terms = search
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((term) => term.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
+    // As the server searches: the name, the day in both spellings, the time.
+    bool found(DriverAssignment trip) {
+      final day = trip.serviceDate.split('-');
+      final departure = trip.departureDateTime;
+      final fields = [
+        trip.name ?? '',
+        trip.workplaceName,
+        trip.serviceDate,
+        if (day.length == 3) '${day[2]}.${day[1]}.${day[0]}',
+        if (departure != null)
+          '${departure.hour.toString().padLeft(2, '0')}:${departure.minute.toString().padLeft(2, '0')}',
+      ].map((field) => field.toLowerCase()).toList(growable: false);
+      return terms.every((term) => fields.any((field) => field.contains(term)));
+    }
+
+    final matching =
+        _driverAssignments
+            .where(
+              (trip) =>
+                  trip.driverUserId == user.id &&
+                  trip.status == DriverAssignmentStatus.scheduled &&
+                  trip.serviceDate.compareTo(today) >= 0 &&
+                  found(trip),
+            )
+            .toList()
+          ..sort((a, b) {
+            final byTime = (a.departureDateTime ?? DateTime(0)).compareTo(
+              b.departureDateTime ?? DateTime(0),
+            );
+            return byTime != 0 ? byTime : a.id.compareTo(b.id);
+          });
+    final pages = pageCount(matching.length, limit);
+    final shown = page.clamp(1, pages);
+    return HandoverTripPage(
+      items: [
+        for (final trip in matching.skip((shown - 1) * limit).take(limit))
+          HandoverTrip(
+            id: trip.id,
+            name: trip.routeLabel,
+            serviceDate: trip.serviceDate,
+            direction: trip.transportDirection,
+            departureAt: trip.departureAt,
+            handoverPending: _handoverRequests.any(
+              (request) =>
+                  request.assignmentId == trip.id &&
+                  request.status == 'pending',
+            ),
+          ),
+      ],
+      page: shown,
+      pages: pages,
+      total: matching.length,
+    );
+  }
+
+  @override
   Future<List<DriverHandoverRequest>> getDriverHandoverRequests(
     String token,
   ) async {
     _checkToken(token);
     final user = _activeUser();
+    final today = dateOnly(DateTime.now());
     return _handoverRequests
         .where((r) => r.toDriverId == user.id || r.fromDriverId == user.id)
+        .where((r) => r.serviceDate.compareTo(today) >= 0)
+        .map(_shownHandover)
         .toList();
+  }
+
+  /// A request as it is listed: one nobody answered before its trip left,
+  /// or was started, has run out.
+  DriverHandoverRequest _shownHandover(DriverHandoverRequest request) {
+    if (request.status != 'pending') return request;
+    final trip = _driverAssignments
+        .where((item) => item.id == request.assignmentId)
+        .firstOrNull;
+    final open =
+        request.serviceDate.compareTo(dateOnly(DateTime.now())) >= 0 &&
+        trip?.status == DriverAssignmentStatus.scheduled;
+    return open ? request : request.withStatus('expired');
+  }
+
+  @override
+  Future<DriverHandoverPage> getDriverHandoverPage(
+    String token, {
+    HandoverQuery query = const HandoverQuery(),
+    int page = 1,
+    int limit = handoverPageSize,
+  }) async {
+    _checkToken(token);
+    final user = _activeUser();
+    final matching =
+        _handoverRequests
+            .where((r) => r.toDriverId == user.id || r.fromDriverId == user.id)
+            .map(_shownHandover)
+            .where((r) => query.matches(r, user.id))
+            .toList()
+          ..sort((a, b) {
+            final byAsked = (b.createdAt ?? '').compareTo(a.createdAt ?? '');
+            return byAsked != 0 ? byAsked : b.id.compareTo(a.id);
+          });
+    final pages = pageCount(matching.length, limit);
+    final shown = page.clamp(1, pages);
+    return DriverHandoverPage(
+      items: matching.skip((shown - 1) * limit).take(limit).toList(),
+      page: shown,
+      pages: pages,
+      total: matching.length,
+    );
   }
 
   @override
@@ -2305,9 +3178,20 @@ class DemoRepository implements BcRepository {
     );
     if (index < 0) throw RepositoryException(S.current.e60);
     final request = _handoverRequests[index];
-    if (request.status != 'pending' ||
-        request.serviceDate != dateOnly(DateTime.now())) {
-      throw RepositoryException(S.current.driverTodayOnly);
+    if (request.status != 'pending') {
+      throw RepositoryException(
+        S.current.errorHandoverResolved,
+        statusCode: 409,
+        code: 'handover_resolved',
+      );
+    }
+    // A request stays open until the day of its trip is over.
+    if (request.serviceDate.compareTo(dateOnly(DateTime.now())) < 0) {
+      throw RepositoryException(
+        S.current.errorHandoverExpired,
+        statusCode: 409,
+        code: 'handover_expired',
+      );
     }
     final changed = <int, DriverAssignment>{};
     if (accept) {
@@ -2319,14 +3203,14 @@ class DemoRepository implements BcRepository {
         final trip = _driverAssignments[tripIndex];
         if (trip.id != request.assignmentId ||
             trip.driverUserId != request.fromDriverId ||
-            trip.routeId != request.routeId ||
             trip.serviceDate != request.serviceDate ||
             trip.transportDirection != request.direction ||
             trip.status != DriverAssignmentStatus.scheduled) {
           continue;
         }
         final input = DriverAssignmentInput(
-          routeId: trip.routeId,
+          workplaceId: trip.workplaceId,
+          name: trip.name,
           driverUserId: request.toDriverId,
           vehicleId: trip.vehicleId,
           serviceDate: trip.serviceDate,
@@ -2334,28 +3218,31 @@ class DemoRepository implements BcRepository {
           shiftTypeId: trip.shiftTypeId,
           shiftWorkDate: trip.shiftWorkDate,
           transportDirection: trip.transportDirection,
-          stopArrivalOffsets: trip.stopArrivalOffsets,
+          stops: trip.stops,
+          workplaceOffsetMinutes: trip.workplaceOffsetMinutes,
         );
         _validateDemoAssignment(input, exceptId: trip.id);
-        changed[tripIndex] = _assignmentFromInput(trip.id, input);
+        // A day taken over by another driver no longer follows its template.
+        changed[tripIndex] = _assignmentFromInput(
+          trip.id,
+          input,
+          seriesId: trip.seriesId,
+          planId: trip.planId,
+          seriesDetached: trip.seriesId != null,
+        );
       }
     }
     if (accept && changed.isEmpty) {
-      throw RepositoryException(S.current.driverTodayOnly);
+      throw RepositoryException(
+        S.current.errorHandoverExpired,
+        statusCode: 409,
+        code: 'handover_expired',
+      );
     }
     changed.forEach((index, trip) => _driverAssignments[index] = trip);
-    _handoverRequests[index] = DriverHandoverRequest(
-      id: request.id,
-      assignmentId: request.assignmentId,
-      routeId: request.routeId,
-      routeName: request.routeName,
-      serviceDate: request.serviceDate,
-      direction: request.direction,
-      fromDriverId: request.fromDriverId,
-      fromDriverName: request.fromDriverName,
-      toDriverId: request.toDriverId,
-      status: accept ? 'accepted' : 'rejected',
-      departureAt: request.departureAt,
+    _handoverRequests[index] = request.withStatus(
+      accept ? 'accepted' : 'rejected',
+      respondedAt: DateTime.now().toUtc().toIso8601String(),
     );
     (_announcementNotifications[request.fromDriverId] ??= []).insert(
       0,
@@ -2372,7 +3259,10 @@ class DemoRepository implements BcRepository {
   final List<SickLeaveRequest> _sickLeaves = [];
   final Map<String, Uint8List> _sickPhotos = {};
   final Set<String> _noShows = {};
-  @override
+
+  /// Every sick-leave request the signed-in account may see. The app reads
+  /// requests a page at a time ([getRequestPage]); this is what the demo
+  /// cuts those pages from.
   Future<List<SickLeaveRequest>> getSickLeaveRequests(String token) async {
     _checkToken(token);
     final user = _activeUser();
@@ -2591,6 +3481,7 @@ class DemoRepository implements BcRepository {
         userName: r.userName,
         userLogin: r.userLogin,
         amountMinor: r.amountMinor,
+        salaryMonth: r.salaryMonth,
         status: AdvanceRequestStatus.values.byName(decision),
         requestedAt: r.requestedAt,
         requestNote: r.requestNote,
@@ -2673,6 +3564,7 @@ class DemoRepository implements BcRepository {
         shiftName: r.shiftName,
         plannedStartTime: r.plannedStartTime,
         plannedEndTime: r.plannedEndTime,
+        actualStartTime: r.actualStartTime,
         actualEndTime: r.actualEndTime,
         minutes: r.minutes,
         status: decision,
@@ -3102,44 +3994,22 @@ class DemoRepository implements BcRepository {
       address: 'tř. Václava Klementa 869',
     ),
   ].toList();
-  final List<TransportRoute> _routes = const [
-    TransportRoute(
-      id: 'r1',
-      code: 'R1',
-      name: 'Praha → Mladá Boleslav',
-      workplaceId: 'skoda',
-      workplaceName: 'Škoda Auto',
-      direction: 'inbound',
-      plannedDepartureTime: '05:05',
-      stops: [
-        RouteStop(
-          id: 'r1-stop-1',
-          order: 1,
-          name: 'Praha · Florenc',
-          address: 'Křižíkova 6',
-          plannedOffsetMinutes: 0,
-          arrivalTime: '05:05',
-        ),
-        RouteStop(
-          id: 'r1-stop-2',
-          order: 2,
-          name: 'Černý Most · sektor 4',
-          address: 'Chlumecká',
-          plannedOffsetMinutes: 13,
-          arrivalTime: '05:18',
-        ),
-        RouteStop(
-          id: 'r1-stop-3',
-          order: 3,
-          name: 'Škoda Auto · brána 6',
-          address: 'tř. Václava Klementa 869',
-          city: 'Mladá Boleslav',
-          plannedOffsetMinutes: 55,
-          arrivalTime: '06:00',
-        ),
-      ],
+  final List<TransportStop> _stops = [
+    const TransportStop(
+      id: 'stop-florenc',
+      name: 'Praha · Florenc',
+      address: 'Křižíkova 6',
+      city: 'Praha',
     ),
-  ].toList();
+    const TransportStop(
+      id: 'stop-cerny-most',
+      name: 'Černý Most · sektor 4',
+      address: 'Chlumecká',
+      city: 'Praha',
+    ),
+  ];
+  int _stopSequence = 0;
+  int _seriesSequence = 0;
   final List<ShiftType> _shiftTypes = const [
     ShiftType(
       id: 'morning',
@@ -3162,14 +4032,6 @@ class DemoRepository implements BcRepository {
       startTime: '22:00',
       durationMinutes: 480,
     ),
-    ShiftType(
-      id: 'extra',
-      code: 'extra',
-      name: 'Дополнительная смена',
-      startTime: '06:00',
-      durationMinutes: 480,
-      isExtra: true,
-    ),
   ].toList();
   final List<ShiftRequest> _shiftRequests = [];
   final List<AdvanceRequest> _advanceRequests = [];
@@ -3190,7 +4052,14 @@ class DemoRepository implements BcRepository {
     ),
   ];
   final List<DriverAssignment> _driverAssignments = [];
-  final List<UserRouteStopAssignment> _userRouteStops = [];
+  final List<TripSeries> _tripSeries = [];
+  final List<UserStopAssignment> _userStops = [];
+  final List<TripPlan> _tripPlans = [];
+  // Passengers put on a trip, or taken off it, by hand.
+  final Map<String, Set<String>> _manualPassengers = {};
+  final Map<String, Set<String>> _excludedPassengers = {};
+  // The passengers a trip started with.
+  final Map<String, List<TransportPassenger>> _frozenPassengers = {};
   final List<OvertimeAssignment> _overtimeAssignments = [];
   final List<OvertimeRequest> _overtimeRequests = [];
   String? _activeLogin;
@@ -3304,21 +4173,18 @@ class DemoRepository implements BcRepository {
     };
     final viewerShifts = shiftsByUser[viewer.id] ?? const [];
     final viewerShiftIds = viewerShifts.map((shift) => shift.id).toSet();
-    final viewerRouteIds = _driverAssignments
+    final viewerTrips = _driverAssignments
         .where(
           (trip) =>
               trip.driverUserId == viewer.id &&
               trip.serviceDate == date &&
               trip.status != DriverAssignmentStatus.cancelled,
         )
-        .map((trip) => trip.routeId)
-        .toSet();
-    final passengerIds = {
-      for (final assignment in _userRouteStops)
-        if (assignment.isActive &&
-            viewerRouteIds.contains(assignment.routeId) &&
-            _routeStopAssignmentContains(assignment, date))
-          assignment.userId,
+        .toList();
+    final ridersById = <String, TransportPassenger>{
+      for (final trip in viewerTrips)
+        for (final rider in _frozenPassengers[trip.id] ?? _demoPassengers(trip))
+          rider.userId: rider,
     };
     final normalizedRole = role?.trim().toLowerCase();
     final normalizedQuery = query?.trim().toLowerCase() ?? '';
@@ -3345,29 +4211,13 @@ class DemoRepository implements BcRepository {
       );
       final sharesWorkplace =
           viewer.workplaceId != null && user.workplaceId == viewer.workplaceId;
-      final passenger =
-          viewer.roles.contains('driver') &&
-          user.id != viewer.id &&
-          passengerIds.contains(user.id);
-      final stopAssignment = passenger
-          ? _userRouteStops
-                .where(
-                  (assignment) =>
-                      assignment.userId == user.id &&
-                      viewerRouteIds.contains(assignment.routeId) &&
-                      assignment.isActive &&
-                      _routeStopAssignmentContains(assignment, date),
-                )
-                .firstOrNull
+      final rider = viewer.roles.contains('driver') && user.id != viewer.id
+          ? ridersById[user.id]
           : null;
-      final stop = stopAssignment == null
+      final passenger = rider != null;
+      final stop = rider?.stopId == null
           ? null
-          : _routes
-                .where((route) => route.id == stopAssignment.routeId)
-                .expand((route) => route.directions)
-                .expand((direction) => direction.stops)
-                .where((item) => item.id == stopAssignment.routeStopId)
-                .firstOrNull;
+          : _stops.where((item) => item.id == rider!.stopId).firstOrNull;
       final person = DirectoryPerson(
         id: user.id,
         fullName: user.displayName,
@@ -3399,8 +4249,11 @@ class DemoRepository implements BcRepository {
         sameShift: sharesShift,
         passengerOnMyRoute: passenger,
       );
+      // As on the server, the chief administrator is an administrator.
       if (normalizedRole?.isNotEmpty == true &&
-          !person.roleCodes.contains(normalizedRole)) {
+          !person.roleCodes.contains(normalizedRole) &&
+          !(normalizedRole == 'admin' &&
+              person.roleCodes.contains('super_admin'))) {
         continue;
       }
       if (workplaceId?.isNotEmpty == true && user.workplaceId != workplaceId) {
@@ -3412,7 +4265,7 @@ class DemoRepository implements BcRepository {
                 trip.driverUserId == user.id &&
                 trip.serviceDate == date &&
                 trip.status != DriverAssignmentStatus.cancelled &&
-                trip.routeId == routeId,
+                trip.id == routeId,
           )) {
         continue;
       }
@@ -3434,10 +4287,199 @@ class DemoRepository implements BcRepository {
   }
 
   @override
+  Future<DirectoryPage> getDirectoryPage(
+    String token, {
+    DirectoryListQuery query = const DirectoryListQuery(),
+    String? cursor,
+    int? page,
+    int limit = peoplePageSize,
+  }) async {
+    final feed = await getDirectory(
+      token,
+      role: query.role,
+      sameWorkplace: query.sameWorkplace,
+      sameShift: query.sameShift,
+      passengerOnMyRoute: query.passengerOnMyRoute,
+    );
+    final search = query.search.trim().toLowerCase();
+    final people = feed.items.where((person) {
+      if (person.isSelf) return false;
+      if (query.userIds != null && !query.userIds!.contains(person.id)) {
+        return false;
+      }
+      if (query.role != null &&
+          !person.roleCodes.contains(query.role) &&
+          !(query.role == 'admin' &&
+              person.roleCodes.contains('super_admin'))) {
+        return false;
+      }
+      if (query.sameWorkplace && !person.sameWorkplace) return false;
+      if (query.sameShift && !person.sameShift) return false;
+      if (query.passengerOnMyRoute && !person.passengerOnMyRoute) return false;
+      return search.isEmpty ||
+          _directoryPersonMatches(person, search) ||
+          person.roleCodes.any(query.matchRoles.contains);
+    }).toList();
+    int compareGroups(DirectoryPerson first, DirectoryPerson second) {
+      final left = directoryGroupCategory(first.roleCodes);
+      final right = directoryGroupCategory(second.roleCodes);
+      final byCategory =
+          query.groupOrder.indexOf(left) - query.groupOrder.indexOf(right);
+      if (byCategory != 0 || left != DirectoryGroupCategory.workplace) {
+        return byCategory;
+      }
+      final a = first.workplaceName, b = second.workplaceName;
+      if (a == b) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      return a.compareTo(b);
+    }
+
+    // The feed is ordered by name; that order is kept inside a group.
+    if (query.grouped) {
+      final position = {
+        for (var index = 0; index < people.length; index++)
+          people[index].id: index,
+      };
+      people.sort((first, second) {
+        final byGroup = compareGroups(first, second);
+        return byGroup != 0
+            ? byGroup
+            : position[first.id]!.compareTo(position[second.id]!);
+      });
+    }
+    final groups = <DirectoryGroupCount>[];
+    if (query.grouped) {
+      for (final person in people) {
+        final category = directoryGroupCategory(person.roleCodes);
+        final name = category == DirectoryGroupCategory.workplace
+            ? person.workplaceName
+            : null;
+        final last = groups.lastOrNull;
+        if (last != null &&
+            last.category == category &&
+            last.workplaceName == name) {
+          groups[groups.length - 1] = DirectoryGroupCount(
+            category: category,
+            workplaceName: name,
+            count: last.count + 1,
+          );
+        } else {
+          groups.add(
+            DirectoryGroupCount(
+              category: category,
+              workplaceName: name,
+              count: 1,
+            ),
+          );
+        }
+      }
+    }
+    if (page != null) {
+      // A numbered page, the way the server cuts it: the last one when a
+      // later page is asked for.
+      final pages = pageCount(people.length, limit);
+      final shown = page.clamp(1, pages);
+      return DirectoryPage(
+        date: feed.date,
+        items: people.skip((shown - 1) * limit).take(limit).toList(),
+        total: people.length,
+        page: shown,
+        pages: pages,
+        groups: groups,
+      );
+    }
+    final portion = pageOf(people, cursor, limit, (person) => person.id);
+    return DirectoryPage(
+      date: feed.date,
+      items: portion.items,
+      total: people.length,
+      nextCursor: portion.nextCursor,
+      groups: groups,
+    );
+  }
+
+  @override
   Future<List<AppUser>> getUsers(String token) async {
     _checkToken(token);
     _requireAdmin();
     return List.unmodifiable(_users.where(_visibleDemoAccount));
+  }
+
+  /// The visible accounts in the order the server lists them.
+  List<AppUser> _orderedDemoUsers() {
+    _requireAdmin();
+    return _users.where(_visibleDemoAccount).toList()..sort((first, second) {
+      final byName = first.displayName.compareTo(second.displayName);
+      return byName != 0 ? byName : first.id.compareTo(second.id);
+    });
+  }
+
+  /// A list row: the profile without contacts and credentials.
+  AppUser _listRow(AppUser user) => AppUser(
+    id: user.id,
+    login: user.login,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    roles: user.roles,
+    city: user.city,
+    isHome: user.isHome,
+    homeMonthlyFeeMinor: user.homeMonthlyFeeMinor,
+    avatarUrl: user.avatarUrl,
+    workplaceId: user.workplaceId,
+    workplaceName: user.workplaceName,
+    employmentStartedOn: user.employmentStartedOn,
+    hourlyRateMinor: user.hourlyRateMinor,
+    agencyHourlyRateMinor: user.agencyHourlyRateMinor,
+    fixedMonthlySalaryMinor: user.fixedMonthlySalaryMinor,
+    active: user.active,
+  );
+
+  @override
+  Future<UserPage> getUserPage(
+    String token, {
+    UserListQuery query = const UserListQuery(),
+    String? cursor,
+    int? page,
+    int limit = peoplePageSize,
+  }) async {
+    _checkToken(token);
+    final matching = _orderedDemoUsers().where(query.matches).toList();
+    if (page != null) {
+      final numbered = UserPage.numbered(matching, page, limit);
+      return UserPage(
+        items: numbered.items.map(_listRow).toList(growable: false),
+        total: numbered.total,
+        page: numbered.page,
+        pages: numbered.pages,
+      );
+    }
+    final portion = pageOf(matching, cursor, limit, (user) => user.id);
+    return UserPage(
+      items: portion.items.map(_listRow).toList(growable: false),
+      total: matching.length,
+      nextCursor: portion.nextCursor,
+    );
+  }
+
+  @override
+  Future<AppUser> getUser(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    final user = _users
+        .where((item) => item.id == id && _visibleDemoAccount(item))
+        .firstOrNull;
+    if (user == null) {
+      throw RepositoryException(S.current.e11, statusCode: 404);
+    }
+    return user;
+  }
+
+  @override
+  Future<UserCounts> getUserCounts(String token) async {
+    _checkToken(token);
+    _requireAdmin();
+    return UserCounts.of(_users.where(_visibleDemoAccount));
   }
 
   @override
@@ -3687,7 +4729,8 @@ class DemoRepository implements BcRepository {
     _checkToken(token);
     _requireAdmin();
     if (_users.any((user) => user.workplaceId == id) ||
-        _routes.any((route) => route.workplaceId == id) ||
+        _allSeries.any((series) => series.workplaceId == id) ||
+        _driverAssignments.any((trip) => trip.workplaceId == id) ||
         _shiftTypes.any((type) => type.workplaceId == id)) {
       throw RepositoryException(S.current.e16);
     }
@@ -3697,278 +4740,523 @@ class DemoRepository implements BcRepository {
   }
 
   @override
-  Future<List<TransportRoute>> getRoutes(String token) async {
+  Future<TransportStopPage> getStopPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = stopsPageSize,
+    bool activeOnly = false,
+  }) async {
     _checkToken(token);
-    final user = _activeUser();
-    if (user.isAdmin) {
-      return List.unmodifiable(
-        _routes.where((route) => !_archivedRouteIds.contains(route.id)),
-      );
+    _requireAdmin();
+    final words = search.trim().toLowerCase().split(RegExp(r'\s+'));
+    final today = dateOnly(DateTime.now());
+    final found =
+        _stops
+            .where(
+              (stop) =>
+                  (!activeOnly || stop.isActive) &&
+                  words.every(stop.placeLabel.toLowerCase().contains),
+            )
+            .map(
+              (stop) => TransportStop(
+                id: stop.id,
+                name: stop.name,
+                address: stop.address,
+                city: stop.city,
+                isActive: stop.isActive,
+                userCount: _userStops
+                    .where(
+                      (item) =>
+                          item.stopId == stop.id &&
+                          (item.validUntil == null ||
+                              item.validUntil!.compareTo(today) >= 0),
+                    )
+                    .length,
+                templateCount:
+                    [
+                          ..._tripSeries,
+                          for (final plan in _tripPlans) ...plan.legs,
+                        ]
+                        .where(
+                          (series) =>
+                              series.stops.any((s) => s.stopId == stop.id),
+                        )
+                        .length,
+              ),
+            )
+            .toList()
+          ..sort(
+            (left, right) =>
+                left.name.toLowerCase().compareTo(right.name.toLowerCase()),
+          );
+    final pages = found.isEmpty ? 1 : (found.length / limit).ceil();
+    final current = page.clamp(1, pages);
+    return TransportStopPage(
+      items: found.skip((current - 1) * limit).take(limit).toList(),
+      page: current,
+      pages: pages,
+      total: found.length,
+    );
+  }
+
+  TransportStop _stopFromInput(String id, TransportStopInput input) {
+    if (input.name.trim().length < 2 ||
+        input.address.trim().length < 2 ||
+        input.city.trim().length < 2) {
+      throw RepositoryException(S.current.stopFieldsRequired, statusCode: 400);
     }
-    if (user.roles.contains('driver')) {
-      final today = dateOnly(DateTime.now());
-      final assignedRouteIds = _driverAssignments
-          .where(
-            (trip) =>
-                trip.driverUserId == user.id &&
-                trip.serviceDate == today &&
-                trip.status != DriverAssignmentStatus.cancelled,
-          )
-          .map((trip) => trip.routeId)
-          .toSet();
-      return _routes
-          .where(
-            (route) =>
-                assignedRouteIds.contains(route.id) &&
-                route.active &&
-                !_archivedRouteIds.contains(route.id),
-          )
-          .toList(growable: false);
-    }
-    return _routes
-        .where(
-          (route) =>
-              route.active &&
-              !_archivedRouteIds.contains(route.id) &&
-              user.workplaceId != null &&
-              route.workplaceId == user.workplaceId,
-        )
-        .toList(growable: false);
+    return TransportStop(
+      id: id,
+      name: input.name.trim(),
+      address: input.address.trim(),
+      city: input.city.trim(),
+      isActive: input.isActive,
+    );
   }
 
   @override
-  Future<TransportRoute> createRoute(
+  Future<TransportStop> createStop(
     String token,
-    TransportRouteInput input,
+    TransportStopInput input,
   ) async {
     _checkToken(token);
     _requireAdmin();
-    if (_routes.any((route) => route.code == input.code.trim().toLowerCase())) {
-      throw RepositoryException(S.current.e18);
-    }
-    final route = _routeFromInput('demo-route-${_routes.length + 1}', input);
-    _routes.add(route);
-    return route;
+    final stop = _stopFromInput('demo-stop-${++_stopSequence}', input);
+    _stops.add(stop);
+    return stop;
   }
 
+  /// Trips and templates that have not started show a stop as it is now.
+  List<TripStop> _currentStops(List<TripStop> stops) => [
+    for (final point in stops)
+      switch (_stops.where((stop) => stop.id == point.stopId).firstOrNull) {
+        final stop? => TripStop(
+          stopId: stop.id,
+          name: stop.name,
+          address: stop.address,
+          city: stop.city,
+          offsetMinutes: point.offsetMinutes,
+          passengerCount: point.passengerCount,
+          isActive: stop.isActive,
+        ),
+        null => point,
+      },
+  ];
+
   @override
-  Future<TransportRoute> updateRoute(
+  Future<TransportStop> updateStop(
     String token,
     String id,
-    TransportRouteInput input,
+    TransportStopInput input,
   ) async {
     _checkToken(token);
     _requireAdmin();
-    final index = _routes.indexWhere(
-      (route) => route.id == id && !_archivedRouteIds.contains(id),
-    );
-    if (index < 0) throw RepositoryException(S.current.e19);
-    if (_routes.any(
-      (route) =>
-          route.id != id && route.code == input.code.trim().toLowerCase(),
-    )) {
-      throw RepositoryException(S.current.e18);
+    final index = _stops.indexWhere((stop) => stop.id == id);
+    if (index < 0) {
+      throw RepositoryException(S.current.stopUnavailable, statusCode: 404);
     }
-    final route = _routeFromInput(id, input);
-    _routes[index] = route;
-    return route;
+    final stop = _stopFromInput(id, input);
+    _stops[index] = stop;
+    for (var i = 0; i < _userStops.length; i++) {
+      final current = _userStops[i];
+      if (current.stopId != id) continue;
+      _userStops[i] = UserStopAssignment(
+        id: current.id,
+        userId: current.userId,
+        stopId: id,
+        validFrom: current.validFrom,
+        validUntil: current.validUntil,
+        stopName: stop.name,
+        stopAddress: stop.address,
+        stopCity: stop.city,
+        stopActive: stop.isActive,
+      );
+    }
+    return stop;
   }
 
-  final Set<String> _archivedRouteIds = {};
+  bool _stopInUse(String id) =>
+      _userStops.any((item) => item.stopId == id) ||
+      _driverAssignments.any(
+        (trip) => trip.stops.any((stop) => stop.stopId == id),
+      ) ||
+      _tripSeries.any((series) => series.stops.any((s) => s.stopId == id)) ||
+      _tripPlans.any(
+        (plan) => plan.legs.any((leg) => leg.stops.any((s) => s.stopId == id)),
+      );
 
   @override
-  Future<void> deleteRoute(String token, String id) async {
+  Future<void> deleteStop(String token, String id) async {
     _checkToken(token);
     _requireAdmin();
-    if (!_routes.any(
-      (route) => route.id == id && !_archivedRouteIds.contains(id),
-    )) {
-      throw RepositoryException(S.current.e19);
+    if (!_stops.any((stop) => stop.id == id)) {
+      throw RepositoryException(S.current.stopUnavailable, statusCode: 404);
     }
-    final today = dateOnly(DateTime.now());
-    if (_driverAssignments.any(
-      (trip) =>
-          trip.routeId == id &&
-          trip.serviceDate.compareTo(today) >= 0 &&
-          (trip.status == DriverAssignmentStatus.scheduled ||
-              trip.status == DriverAssignmentStatus.inProgress),
-    )) {
-      throw RepositoryException(S.current.adminRouteDeleteBlocked);
+    if (_stopInUse(id)) {
+      throw RepositoryException(
+        S.current.stopInUse,
+        statusCode: 409,
+        code: 'stop_in_use',
+      );
     }
-    _archivedRouteIds.add(id);
-    final archivedStopIds = _routes
-        .firstWhere((route) => route.id == id)
-        .allStops
-        .map((stop) => stop.id)
-        .toSet();
-    for (var index = 0; index < _userRouteStops.length; index++) {
-      final assignment = _userRouteStops[index];
-      if (assignment.isActive &&
-          archivedStopIds.contains(assignment.routeStopId)) {
-        _userRouteStops[index] = _copyRouteStopAssignment(
-          assignment,
-          isActive: false,
+    _stops.removeWhere((stop) => stop.id == id);
+  }
+
+  @override
+  Future<TransportStop> mergeStop(
+    String token,
+    String id,
+    String intoId,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    final into = _stops.where((stop) => stop.id == intoId).firstOrNull;
+    if (into == null || id == intoId || !_stops.any((stop) => stop.id == id)) {
+      throw RepositoryException(S.current.stopUnavailable, statusCode: 404);
+    }
+    bool both(List<TripStop> stops) =>
+        stops.any((s) => s.stopId == id) &&
+        stops.any((s) => s.stopId == intoId);
+    if (_driverAssignments.any((trip) => both(trip.stops)) ||
+        _tripSeries.any((series) => both(series.stops)) ||
+        _tripPlans.any((plan) => plan.legs.any((leg) => both(leg.stops)))) {
+      throw RepositoryException(
+        S.current.stopMergeConflict,
+        statusCode: 409,
+        code: 'stop_merge_conflict',
+      );
+    }
+    for (var i = 0; i < _userStops.length; i++) {
+      final current = _userStops[i];
+      if (current.stopId != id) continue;
+      _userStops[i] = UserStopAssignment(
+        id: current.id,
+        userId: current.userId,
+        stopId: into.id,
+        validFrom: current.validFrom,
+        validUntil: current.validUntil,
+        stopName: into.name,
+        stopAddress: into.address,
+        stopCity: into.city,
+      );
+    }
+    List<TripStop> moved(List<TripStop> stops) => [
+      for (final point in stops)
+        point.stopId == id ? TripStop.of(into, point.offsetMinutes) : point,
+    ];
+    for (var i = 0; i < _driverAssignments.length; i++) {
+      final trip = _driverAssignments[i];
+      if (trip.stops.any((s) => s.stopId == id)) {
+        _driverAssignments[i] = trip.withRiders(
+          stops: moved(trip.stops),
+          passengerCount: trip.passengerCount,
         );
       }
     }
+    _stops.removeWhere((stop) => stop.id == id);
+    return into;
+  }
+
+  UserStopAssignment? _stopOf(String userId, String date) => _userStops
+      .where(
+        (item) =>
+            item.userId == userId &&
+            item.validFrom.compareTo(date) <= 0 &&
+            (item.validUntil == null || item.validUntil!.compareTo(date) >= 0),
+      )
+      .firstOrNull;
+
+  UserStopAssignment _withToday(UserStopAssignment item) {
+    final today = dateOnly(DateTime.now());
+    return UserStopAssignment(
+      id: item.id,
+      userId: item.userId,
+      stopId: item.stopId,
+      validFrom: item.validFrom,
+      validUntil: item.validUntil,
+      stopName: item.stopName,
+      stopAddress: item.stopAddress,
+      stopCity: item.stopCity,
+      stopActive: item.stopActive,
+      isCurrent:
+          item.validFrom.compareTo(today) <= 0 &&
+          (item.validUntil == null || item.validUntil!.compareTo(today) >= 0),
+    );
   }
 
   @override
-  Future<List<UserRouteStopAssignment>> getUserRouteStops(
+  Future<List<UserStopAssignment>> getUserStops(
     String token,
     String userId,
   ) async {
     _checkToken(token);
     _requireAdmin();
     return List.unmodifiable(
-      _userRouteStops
-          .where((assignment) => assignment.userId == userId)
-          .toList()
+      _userStops.where((item) => item.userId == userId).map(_withToday).toList()
         ..sort((left, right) => right.validFrom.compareTo(left.validFrom)),
     );
   }
 
   @override
-  Future<UserRouteStopAssignment> setUserRouteStop(
+  Future<UserStopAssignment> setUserStop(
     String token,
     String userId, {
-    required String routeStopId,
+    required String stopId,
     String? validFrom,
     String? validUntil,
   }) async {
     _checkToken(token);
     _requireAdmin();
-    final user = _users
-        .where((item) => item.id == userId && item.active)
-        .firstOrNull;
-    if (user == null) {
-      throw RepositoryException(S.current.e20);
+    final user = _users.where((item) => item.id == userId).firstOrNull;
+    if (user == null) throw RepositoryException(S.current.e20);
+    // A stop belongs to a worker, whatever the workplace.
+    if (!user.roles.contains('worker')) {
+      throw RepositoryException(S.current.stopWorkerOnly);
     }
-    if (!user.roles.contains('worker') || user.workplaceId == null) {
-      throw RepositoryException(S.current.e21);
-    }
-    final route = _routes
-        .where((item) => item.stops.any((stop) => stop.id == routeStopId))
+    final stop = _stops
+        .where((item) => item.id == stopId && item.isActive)
         .firstOrNull;
-    final stop = route?.stops
-        .where((item) => item.id == routeStopId)
-        .firstOrNull;
-    if (route == null ||
-        stop == null ||
-        !route.active ||
-        route.workplaceId != user.workplaceId) {
-      throw RepositoryException(S.current.e22);
-    }
-    final normalizedFrom = validFrom?.trim().isNotEmpty == true
+    if (stop == null) throw RepositoryException(S.current.stopUnavailable);
+    final from = validFrom?.trim().isNotEmpty == true
         ? validFrom!.trim()
         : _dateOnly(DateTime.now());
-    final normalizedUntil = validUntil?.trim().isNotEmpty == true
+    final until = validUntil?.trim().isNotEmpty == true
         ? validUntil!.trim()
         : null;
-    if (normalizedUntil != null &&
-        normalizedUntil.compareTo(normalizedFrom) < 0) {
+    if (until != null && until.compareTo(from) < 0) {
       throw RepositoryException(S.current.e23);
     }
-    if (!_isDemoDate(normalizedFrom) ||
-        (normalizedUntil != null && !_isDemoDate(normalizedUntil))) {
+    if (!_isDemoDate(from) || (until != null && !_isDemoDate(until))) {
       throw RepositoryException(S.current.e24);
     }
-    final existingIndex = _userRouteStops.indexWhere(
-      (assignment) =>
-          assignment.userId == user.id &&
-          assignment.routeStopId == stop.id &&
-          assignment.validFrom == normalizedFrom,
+    String shifted(String date, int days) =>
+        _dateOnly(DateTime.parse(date).add(Duration(days: days)));
+    UserStopAssignment period(
+      UserStopAssignment item, {
+      String? start,
+      String? end,
+      bool open = false,
+    }) => UserStopAssignment(
+      id: item.id,
+      userId: item.userId,
+      stopId: item.stopId,
+      validFrom: start ?? item.validFrom,
+      validUntil: open ? null : end ?? item.validUntil,
+      stopName: item.stopName,
+      stopAddress: item.stopAddress,
+      stopCity: item.stopCity,
+      stopActive: item.stopActive,
     );
-    final next = _RouteStopInterval(
-      validFrom: normalizedFrom,
-      validUntil: normalizedUntil,
-    );
-    for (var index = 0; index < _userRouteStops.length; index++) {
-      final previous = _userRouteStops[index];
-      if (previous.userId != user.id ||
-          !previous.isActive ||
-          index == existingIndex ||
-          !_routeStopIntervalsOverlap(previous, next)) {
+    // Only the days of the new period change; earlier ones keep their stop.
+    final kept = <UserStopAssignment>[];
+    for (final previous in _userStops) {
+      final overlaps =
+          previous.userId == userId &&
+          (previous.validUntil == null ||
+              previous.validUntil!.compareTo(from) >= 0) &&
+          (until == null || until.compareTo(previous.validFrom) >= 0);
+      if (!overlaps) {
+        kept.add(previous);
         continue;
       }
-      _userRouteStops[index] = previous.validFrom.compareTo(normalizedFrom) < 0
-          ? _copyRouteStopAssignment(
-              previous,
-              validUntil: _dateOnly(
-                DateTime.parse(
-                  normalizedFrom,
-                ).subtract(const Duration(days: 1)),
-              ),
-            )
-          : _copyRouteStopAssignment(previous, isActive: false);
+      final startsBefore = previous.validFrom.compareTo(from) < 0;
+      final endsAfter =
+          until != null &&
+          (previous.validUntil == null ||
+              previous.validUntil!.compareTo(until) > 0);
+      if (startsBefore) kept.add(period(previous, end: shifted(from, -1)));
+      if (endsAfter) {
+        kept.add(
+          UserStopAssignment(
+            id: 'demo-user-stop-${++_stopSequence}',
+            userId: userId,
+            stopId: previous.stopId,
+            validFrom: shifted(until, 1),
+            validUntil: previous.validUntil,
+            stopName: previous.stopName,
+            stopAddress: previous.stopAddress,
+            stopCity: previous.stopCity,
+          ),
+        );
+      }
     }
-
-    final assignment = UserRouteStopAssignment(
-      id: existingIndex < 0
-          ? 'demo-route-stop-${_userRouteStops.length + 1}'
-          : _userRouteStops[existingIndex].id,
-      userId: user.id,
-      routeStopId: stop.id,
-      routeId: route.id,
-      validFrom: normalizedFrom,
-      validUntil: normalizedUntil,
-      routeCode: route.code,
-      routeName: route.name,
+    final assignment = UserStopAssignment(
+      id: 'demo-user-stop-${++_stopSequence}',
+      userId: userId,
+      stopId: stop.id,
+      validFrom: from,
+      validUntil: until,
       stopName: stop.name,
       stopAddress: stop.address,
       stopCity: stop.city,
-      stopOrder: stop.order,
-      plannedOffsetMinutes: stop.plannedOffsetMinutes,
-      arrivalTime: stop.arrivalTime,
     );
-    if (existingIndex < 0) {
-      _userRouteStops.add(assignment);
-    } else {
-      _userRouteStops[existingIndex] = assignment;
-    }
-    return assignment;
+    _userStops
+      ..clear()
+      ..addAll(kept)
+      ..add(assignment);
+    return _withToday(assignment);
   }
 
   @override
-  Future<void> deleteUserRouteStop(
+  Future<void> endUserStop(
     String token,
     String userId,
     String assignmentId,
   ) async {
     _checkToken(token);
     _requireAdmin();
-    final index = _userRouteStops.indexWhere(
-      (assignment) =>
-          assignment.id == assignmentId && assignment.userId == userId,
+    final index = _userStops.indexWhere(
+      (item) => item.id == assignmentId && item.userId == userId,
     );
-    if (index < 0) {
-      throw RepositoryException(S.current.e25);
+    if (index < 0) throw RepositoryException(S.current.e25);
+    final current = _userStops[index];
+    final today = _dateOnly(DateTime.now());
+    if (current.validFrom.compareTo(today) >= 0) {
+      _userStops.removeAt(index);
+      return;
     }
-    _userRouteStops[index] = _copyRouteStopAssignment(
-      _userRouteStops[index],
-      isActive: false,
+    _userStops[index] = UserStopAssignment(
+      id: current.id,
+      userId: current.userId,
+      stopId: current.stopId,
+      validFrom: current.validFrom,
+      validUntil: _dateOnly(
+        DateTime.parse(today).subtract(const Duration(days: 1)),
+      ),
+      stopName: current.stopName,
+      stopAddress: current.stopAddress,
+      stopCity: current.stopCity,
     );
   }
 
   @override
-  Future<UserRouteStopAssignment?> getMyRouteStop(String token) async {
+  Future<UserStopAssignment?> getMyStop(String token) async {
     _checkToken(token);
     final user = _activeUser();
-    if (!user.roles.contains('worker')) return null;
-    final today = _dateOnly(DateTime.now());
-    final items =
-        _userRouteStops
-            .where(
-              (assignment) =>
-                  assignment.userId == user.id &&
-                  assignment.isActive &&
-                  assignment.validFrom.compareTo(today) <= 0 &&
-                  (assignment.validUntil == null ||
-                      assignment.validUntil!.compareTo(today) >= 0),
-            )
-            .toList()
-          ..sort((left, right) => right.validFrom.compareTo(left.validFrom));
-    return items.firstOrNull;
+    final current = _stopOf(user.id, _dateOnly(DateTime.now()));
+    return current == null ? null : _withToday(current);
+  }
+
+  /// Who rides [trip]: for a trip of a shift, the people who work that shift
+  /// at its workplace that day - the chosen people of its commute, or
+  /// everybody whose stop it passes; without a shift, the people of the
+  /// workplace at its stops. People put on by hand stay, people taken off
+  /// by hand stay off.
+  List<TransportPassenger> _demoPassengers(DriverAssignment trip) {
+    final plan = _tripPlans.where((item) => item.id == trip.planId).firstOrNull;
+    final members = plan?.members.map((member) => member.id).toSet();
+    final excluded = _excludedPassengers[trip.id] ?? const <String>{};
+    final manual = _manualPassengers[trip.id] ?? const <String>{};
+    final stopIds = trip.stops.map((stop) => stop.stopId).toSet();
+    final result = <TransportPassenger>[];
+    for (final worker in _users.where(
+      (user) => user.active && user.roles.contains('worker'),
+    )) {
+      if (excluded.contains(worker.id)) continue;
+      final own = _stopOf(worker.id, trip.serviceDate);
+      final onTrip = own != null && stopIds.contains(own.stopId);
+      var requiredAt = '';
+      var transportDate = trip.serviceDate;
+      if (!manual.contains(worker.id)) {
+        if (members != null
+            ? !members.contains(worker.id)
+            : worker.workplaceId != trip.workplaceId) {
+          continue;
+        }
+        if (trip.shiftTypeId == null || trip.shiftWorkDate == null) {
+          if (!onTrip) continue;
+        } else {
+          final date = DateTime.parse(trip.shiftWorkDate!);
+          final day = _buildSchedule(worker, date, 1).items.single;
+          var shift = day.baseShift?.id == trip.shiftTypeId
+              ? day.baseShift
+              : null;
+          for (final extra in day.approvedExtras) {
+            shift ??= _shiftTypes
+                .where(
+                  (type) =>
+                      type.id == trip.shiftTypeId &&
+                      type.name == extra.shiftTypeName,
+                )
+                .firstOrNull;
+          }
+          if (shift == null) continue;
+          // Without chosen people, a stop elsewhere means another trip.
+          if (members == null && own != null && !onTrip) continue;
+          final minutes = parseClockMinutes(shift.startTime) ?? 0;
+          final start = DateTime(
+            date.year,
+            date.month,
+            date.day,
+            minutes ~/ 60,
+            minutes % 60,
+          );
+          final need = trip.inbound
+              ? start
+              : start.add(Duration(minutes: shift.durationMinutes));
+          requiredAt =
+              '${need.hour.toString().padLeft(2, '0')}:${need.minute.toString().padLeft(2, '0')}';
+          transportDate = dateOnly(need);
+        }
+      }
+      result.add(
+        TransportPassenger(
+          userId: worker.id,
+          fullName: worker.displayName,
+          login: worker.login,
+          phone: worker.phone,
+          address: worker.address,
+          city: worker.city,
+          stopId: onTrip ? own.stopId : null,
+          stopName: onTrip ? own.stopName : null,
+          ownStopId: own?.stopId,
+          ownStopName: own?.stopName,
+          source: manual.contains(worker.id) ? 'manual' : 'auto',
+          problem: onTrip
+              ? null
+              : own == null
+              ? 'no_stop'
+              : 'stop_not_in_trip',
+          workplaceName: trip.workplaceName,
+          workplaceAddress: trip.workplaceAddress,
+          workplaceCity: trip.workplaceCity,
+          transportDate: transportDate,
+          requiredAt: requiredAt,
+        ),
+      );
+    }
+    return result;
+  }
+
+  /// A trip as the signed-in person sees it: who boards where and, for a
+  /// passenger, the stop of their own.
+  DriverAssignment _forReader(DriverAssignment trip) {
+    // A started trip keeps the passengers it started with.
+    final riders = _frozenPassengers[trip.id] ?? _demoPassengers(trip);
+    final mine = riders
+        .where((rider) => rider.userId == _activeUser().id)
+        .firstOrNull;
+    return trip.withRiders(
+      stops: [
+        for (final stop
+            in trip.frozenAt == null ? _currentStops(trip.stops) : trip.stops)
+          TripStop(
+            stopId: stop.stopId,
+            name: stop.name,
+            address: stop.address,
+            city: stop.city,
+            offsetMinutes: stop.offsetMinutes,
+            isActive: stop.isActive,
+            passengerCount: riders
+                .where((rider) => rider.stopId == stop.stopId)
+                .length,
+          ),
+      ],
+      passengerCount: riders.length,
+      isPassenger: mine != null,
+      myStopId: mine?.stopId,
+    );
   }
 
   @override
@@ -3985,107 +5273,98 @@ class DemoRepository implements BcRepository {
         (!user.isAdmin && assignment.driverUserId != user.id)) {
       throw RepositoryException(S.current.e26);
     }
-    if (assignment.shiftTypeId == null ||
-        assignment.shiftWorkDate == null ||
-        assignment.status == DriverAssignmentStatus.cancelled) {
-      return [];
-    }
-    return _previewTransportPassengers(
-      routeId: assignment.routeId,
-      workplaceId: assignment.workplaceId,
-      workplaceName: assignment.workplaceName,
-      shiftTypeId: assignment.shiftTypeId!,
-      shiftWorkDate: assignment.shiftWorkDate!,
-      transportDirection: assignment.transportDirection,
-    );
+    if (assignment.status == DriverAssignmentStatus.cancelled) return [];
+    return _frozenPassengers[assignment.id] ?? _demoPassengers(assignment);
   }
 
   @override
   Future<List<TransportPassenger>> previewTransportPassengers(
     String token, {
-    required String routeId,
-    required String shiftTypeId,
-    required String shiftWorkDate,
+    required String workplaceId,
+    required String serviceDate,
     required String transportDirection,
+    String? shiftTypeId,
+    String? shiftWorkDate,
+    String departureTime = '00:00',
+    int workplaceOffsetMinutes = 0,
+    List<String> stopIds = const [],
   }) async {
     _checkToken(token);
     _requireAdmin();
-    final route = _routes.where((r) => r.id == routeId).firstOrNull;
-    if (route == null) throw RepositoryException(S.current.e26);
-    return _previewTransportPassengers(
-      routeId: routeId,
-      workplaceId: route.workplaceId,
-      workplaceName: route.workplaceName ?? '',
-      shiftTypeId: shiftTypeId,
-      shiftWorkDate: shiftWorkDate,
-      transportDirection: transportDirection,
+    final workplace = _workplaces
+        .where((item) => item.id == workplaceId)
+        .firstOrNull;
+    if (workplace == null) throw RepositoryException(S.current.e26);
+    return _demoPassengers(
+      DriverAssignment(
+        id: '',
+        stops: [
+          for (final id in stopIds)
+            TripStop(stopId: id, name: '', offsetMinutes: 0),
+        ],
+        shiftTypeId: shiftTypeId,
+        shiftWorkDate: shiftTypeId == null
+            ? null
+            : shiftWorkDate ?? serviceDate,
+        transportDirection: transportDirection,
+        workplaceId: workplace.id,
+        workplaceName: workplace.name,
+        workplaceAddress: workplace.address ?? '',
+        workplaceCity: workplace.city ?? '',
+        driverUserId: '',
+        driverName: '',
+        vehicleId: '',
+        vehicleRegistrationPlate: '',
+        vehicleDisplayName: '',
+        vehicleKind: 'bus',
+        vehicleCapacity: 0,
+        serviceDate: serviceDate,
+        departureAt: '',
+        status: DriverAssignmentStatus.scheduled,
+      ),
     );
   }
 
-  List<TransportPassenger> _previewTransportPassengers({
-    required String routeId,
-    required String? workplaceId,
-    required String workplaceName,
-    required String shiftTypeId,
-    required String shiftWorkDate,
-    required String transportDirection,
-  }) {
-    final date = DateTime.parse(shiftWorkDate);
-    final result = <TransportPassenger>[];
-    for (final worker in _users.where(
-      (u) =>
-          u.active &&
-          u.roles.contains('worker') &&
-          u.workplaceId == workplaceId,
-    )) {
-      final day = _buildSchedule(worker, date, 1).items.single;
-      ShiftType? shift = day.baseShift?.id == shiftTypeId
-          ? day.baseShift
-          : null;
-      for (final extra in day.approvedExtras) {
-        final type = _shiftTypes
-            .where((t) => t.id == shiftTypeId && t.name == extra.shiftTypeName)
-            .firstOrNull;
-        shift ??= type;
-      }
-      if (shift == null) continue;
-      final minutes = parseClockMinutes(shift.startTime) ?? 0;
-      final start = DateTime(
-        date.year,
-        date.month,
-        date.day,
-        minutes ~/ 60,
-        minutes % 60,
-      );
-      final required = transportDirection == 'outbound'
-          ? start.add(Duration(minutes: shift.durationMinutes))
-          : start;
-      final stopAssignment = _userRouteStops
-          .where(
-            (assignment) =>
-                assignment.userId == worker.id &&
-                assignment.routeId == routeId &&
-                assignment.isActive &&
-                _routeStopAssignmentContains(assignment, shiftWorkDate),
-          )
-          .firstOrNull;
-      result.add(
-        TransportPassenger(
-          userId: worker.id,
-          fullName: worker.displayName,
-          phone: worker.phone,
-          address: worker.address,
-          city: worker.city,
-          stopName: stopAssignment?.stopName,
-          stopId: stopAssignment?.routeStopId,
-          workplaceName: workplaceName,
-          transportDate: dateOnly(required),
-          requiredAt:
-              '${required.hour.toString().padLeft(2, '0')}:${required.minute.toString().padLeft(2, '0')}',
-        ),
+  DriverAssignment _editableTrip(String id) {
+    final trip = _driverAssignments.where((item) => item.id == id).firstOrNull;
+    if (trip == null) throw RepositoryException(S.current.e31, statusCode: 404);
+    if (trip.status != DriverAssignmentStatus.scheduled) {
+      throw RepositoryException(
+        S.current.tripPassengersFinal,
+        statusCode: 409,
+        code: 'trip_passengers_final',
       );
     }
-    return result;
+    return trip;
+  }
+
+  @override
+  Future<List<TransportPassenger>> addTripPassenger(
+    String token,
+    String assignmentId,
+    String userId, {
+    String? stopId,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final trip = _editableTrip(assignmentId);
+    (_excludedPassengers[trip.id] ??= {}).remove(userId);
+    (_manualPassengers[trip.id] ??= {}).add(userId);
+    return _demoPassengers(trip);
+  }
+
+  @override
+  Future<List<TransportPassenger>> removeTripPassenger(
+    String token,
+    String assignmentId,
+    String userId,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    final trip = _editableTrip(assignmentId);
+    (_manualPassengers[trip.id] ??= {}).remove(userId);
+    (_excludedPassengers[trip.id] ??= {}).add(userId);
+    return _demoPassengers(trip);
   }
 
   @override
@@ -4192,7 +5471,10 @@ class DemoRepository implements BcRepository {
           (trip.status == DriverAssignmentStatus.scheduled &&
               trip.serviceDate.compareTo(today) >= 0),
     )) {
-      throw RepositoryException(S.current.errorVehicleHasTrips, statusCode: 409);
+      throw RepositoryException(
+        S.current.errorVehicleHasTrips,
+        statusCode: 409,
+      );
     }
     // Trips keep their own vehicle label, so the demo only hides the vehicle.
     _vehicles.removeWhere((vehicle) => vehicle.id == id);
@@ -4205,41 +5487,261 @@ class DemoRepository implements BcRepository {
     required DateTime from,
     required DateTime to,
     String? driverUserId,
-    String? routeId,
     String? vehicleId,
     DriverAssignmentStatus? status,
+    TripScope? scope,
+    bool special = false,
+    String search = '',
+    int? page,
+    int limit = tripPageSize,
   }) async {
     _checkToken(token);
     final user = _activeUser();
     final first = _dateOnly(from);
     final last = _dateOnly(to);
+    // What is not an ordinary day is asked for a year ahead: the days of
+    // standing trips are made no further than the server keeps them ready.
+    final horizon = _demoHorizon;
+    _materializeTripSeries(from, special && to.isAfter(horizon) ? horizon : to);
+    final terms = search
+        .trim()
+        .toLowerCase()
+        .split(RegExp(r'\s+'))
+        .where((term) => term.isNotEmpty)
+        .take(5)
+        .toList(growable: false);
+    // As the server searches: what the trip is called, where and with whom
+    // it goes, and its day in both spellings.
+    bool found(DriverAssignment trip) {
+      if (terms.isEmpty) return true;
+      final day = trip.serviceDate.split('-');
+      final fields = [
+        trip.name ?? '',
+        trip.workplaceName,
+        trip.driverName,
+        trip.vehicleDisplayName,
+        trip.shiftTypeName ?? '',
+        trip.serviceDate,
+        if (day.length == 3) '${day[2]}.${day[1]}.${day[0]}',
+      ].map((field) => field.toLowerCase()).toList(growable: false);
+      return terms.every((term) => fields.any((field) => field.contains(term)));
+    }
+
     final items =
-        _driverAssignments.where((assignment) {
-          if (assignment.serviceDate.compareTo(first) < 0 ||
-              assignment.serviceDate.compareTo(last) > 0) {
-            return false;
-          }
-          if (driverUserId != null && assignment.driverUserId != driverUserId) {
-            return false;
-          }
-          if (routeId != null && assignment.routeId != routeId) {
-            return false;
-          }
-          if (vehicleId != null && assignment.vehicleId != vehicleId) {
-            return false;
-          }
-          if (status != null && assignment.status != status) {
-            return false;
-          }
-          if (user.isAdmin) return true;
-          if (user.roles.contains('driver')) {
-            return assignment.driverUserId == user.id;
-          }
-          return assignment.workplaceId == user.workplaceId;
-        }).toList()..sort(
-          (left, right) => left.departureAt.compareTo(right.departureAt),
+        _driverAssignments
+            .where((assignment) {
+              if (assignment.serviceDate.compareTo(first) < 0 ||
+                  assignment.serviceDate.compareTo(last) > 0) {
+                return false;
+              }
+              if (scope != null && !scope.holds(assignment)) return false;
+              if (special &&
+                  assignment.seriesId != null &&
+                  !assignment.seriesDetached &&
+                  assignment.status == DriverAssignmentStatus.scheduled) {
+                return false;
+              }
+              if (!found(assignment)) return false;
+              if (driverUserId != null &&
+                  assignment.driverUserId != driverUserId) {
+                return false;
+              }
+              if (vehicleId != null && assignment.vehicleId != vehicleId) {
+                return false;
+              }
+              if (status != null && assignment.status != status) {
+                return false;
+              }
+              return true;
+            })
+            .map(_forReader)
+            // An administrator sees every trip, a driver the trips he drives,
+            // a worker the trips he rides.
+            .where(
+              (trip) =>
+                  user.isAdmin ||
+                  (user.roles.contains('driver') &&
+                      trip.driverUserId == user.id) ||
+                  trip.isPassenger,
+            )
+            .toList()
+          ..sort((left, right) {
+            final byTime = left.departureAt.compareTo(right.departureAt);
+            return byTime != 0 ? byTime : left.id.compareTo(right.id);
+          });
+    if (page == null) {
+      return DriverAssignmentSchedule(from: first, to: last, items: items);
+    }
+    final pages = pageCount(items.length, limit);
+    final shown = page.clamp(1, pages);
+    return DriverAssignmentSchedule(
+      from: first,
+      to: last,
+      items: items.skip((shown - 1) * limit).take(limit).toList(),
+      page: shown,
+      pages: pages,
+      total: items.length,
+    );
+  }
+
+  /// How far ahead the server keeps the days of standing trips ready.
+  static const _demoHorizonDays = 42;
+
+  DateTime get _demoHorizon {
+    final now = DateTime.now();
+    return DateTime(now.year, now.month, now.day + _demoHorizonDays);
+  }
+
+  /// A standing trip with its coming days changed and cancelled by hand
+  /// counted, as the server sends it.
+  TripSeries _withDayCounts(TripSeries series) {
+    final now = DateTime.now();
+    final today = dateOnly(now);
+    final days = _driverAssignments.where((trip) => trip.seriesId == series.id);
+    return series.withDayCounts(
+      changed: days
+          .where(
+            (trip) =>
+                trip.seriesDetached &&
+                trip.status == DriverAssignmentStatus.scheduled &&
+                trip.departureDateTime?.isAfter(now) == true,
+          )
+          .length,
+      cancelled: days
+          .where(
+            (trip) =>
+                trip.status == DriverAssignmentStatus.cancelled &&
+                trip.serviceDate.compareTo(today) >= 0,
+          )
+          .length,
+    );
+  }
+
+  @override
+  Future<TripCalendar> getTripCalendar(
+    String token, {
+    required TripScope scope,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final horizon = _demoHorizon;
+    _materializeTripSeries(today, horizon);
+    final series = _allSeries
+        .where(
+          (item) => scope.seriesId != null
+              ? item.id == scope.seriesId && item.mode == 'weekdays'
+              : item.planId == scope.planId,
+        )
+        .toList();
+    if (series.isEmpty) {
+      throw RepositoryException(S.current.tripSeriesNotFound, statusCode: 404);
+    }
+    final first = _dateOnly(from);
+    final last = _dateOnly(to);
+    bool within(String date) =>
+        date.compareTo(first) >= 0 && date.compareTo(last) <= 0;
+    final trips = <String, int>{};
+    final editable = <String, int>{};
+    final planned = <String, int>{};
+    final changed = <String>{};
+    final cancelled = <String>{};
+    final times = <String, String>{};
+    void count(Map<String, int> counts, String date) =>
+        counts[date] = (counts[date] ?? 0) + 1;
+    // The first departure of a day.
+    void leavesAt(String date, DateTime? departure) {
+      if (departure == null) return;
+      final time =
+          '${departure.hour.toString().padLeft(2, '0')}:${departure.minute.toString().padLeft(2, '0')}';
+      final known = times[date];
+      if (known == null || time.compareTo(known) < 0) times[date] = time;
+    }
+
+    // The trips that exist.
+    for (final trip in _driverAssignments) {
+      if (!scope.holds(trip) || !within(trip.serviceDate)) continue;
+      count(trips, trip.serviceDate);
+      leavesAt(trip.serviceDate, trip.departureDateTime);
+      if (trip.status == DriverAssignmentStatus.cancelled) {
+        cancelled.add(trip.serviceDate);
+      }
+      if (trip.seriesDetached) changed.add(trip.serviceDate);
+      if (trip.status == DriverAssignmentStatus.scheduled &&
+          trip.frozenAt == null &&
+          trip.departureDateTime?.isAfter(now) == true) {
+        count(editable, trip.serviceDate);
+      }
+    }
+    for (final item in series) {
+      // Days taken off by hand.
+      for (final entry in item.dateTimes.entries) {
+        final day = DateTime.tryParse(entry.key);
+        if (entry.value != null || day == null) continue;
+        final leaves = dateOnly(
+          DateTime(day.year, day.month, day.day + item.serviceDayOffset),
         );
-    return DriverAssignmentSchedule(from: first, to: last, items: items);
+        if (within(leaves)) cancelled.add(leaves);
+      }
+      // Days beyond the horizon are not made yet.
+      for (final (day, departure) in _comingSeriesDays(item, from, to)) {
+        final leaves = dateOnly(departure);
+        if (!within(leaves)) continue;
+        final id = _seriesTripId(item, day);
+        if (_driverAssignments.any((trip) => trip.id == id)) continue;
+        count(trips, leaves);
+        leavesAt(leaves, departure);
+        count(planned, leaves);
+        count(editable, leaves);
+      }
+    }
+    return TripCalendar(
+      from: first,
+      to: last,
+      horizonUntil: dateOnly(horizon),
+      calendarUntil: dateOnly(
+        DateTime(today.year, today.month, today.day + 366),
+      ),
+      days: {
+        for (final date in {...trips.keys, ...cancelled})
+          date: TripCalendarDay(
+            date: date,
+            trips: trips[date] ?? 0,
+            editable: editable[date] ?? 0,
+            planned: planned[date] ?? 0,
+            changed: changed.contains(date),
+            cancelled: cancelled.contains(date),
+            time: times[date],
+          ),
+      },
+    );
+  }
+
+  @override
+  Future<TransportSummary> getTransportSummary(String token) async {
+    _checkToken(token);
+    _requireAdmin();
+    final now = DateTime.now();
+    final today = dateOnly(now);
+    return TransportSummary(
+      date: today,
+      horizonUntil: dateOnly(_demoHorizon),
+      calendarUntil: dateOnly(DateTime(now.year, now.month, now.day + 366)),
+      standingTrips: _tripSeries.where((series) => series.isActive).length,
+      plans: _tripPlans.length,
+      specialTrips: _driverAssignments
+          .where(
+            (trip) =>
+                trip.status == DriverAssignmentStatus.scheduled &&
+                trip.serviceDate.compareTo(today) >= 0 &&
+                (trip.seriesId == null || trip.seriesDetached),
+          )
+          .length,
+      issues: _demoIssues().length,
+    );
   }
 
   @override
@@ -4252,49 +5754,34 @@ class DemoRepository implements BcRepository {
     if (input.status != DriverAssignmentStatus.scheduled) {
       throw RepositoryException(S.current.e30);
     }
-    final start = DateTime.parse(input.serviceDate);
-    final end =
-        DateTime.tryParse(input.repeatUntil ?? input.serviceDate) ?? start;
-    final days = input.repeatWeekdays ?? [start.weekday];
-    final shiftOffset = input.shiftWorkDate == null
-        ? 0
-        : DateTime.parse(input.shiftWorkDate!).difference(start).inDays;
-    final pending = <DriverAssignment>[];
-    for (
-      var day = start;
-      !day.isAfter(end);
-      day = day.add(const Duration(days: 1))
-    ) {
-      if (!days.contains(day.weekday)) continue;
-      final dated = DriverAssignmentInput(
-        routeId: input.routeId,
-        shiftTypeId: input.shiftTypeId,
-        shiftWorkDate: input.shiftWorkDate == null
-            ? null
-            : dateOnly(day.add(Duration(days: shiftOffset))),
-        transportDirection: input.transportDirection,
-        driverUserId: input.driverUserId,
-        vehicleId: input.vehicleId,
-        serviceDate: dateOnly(day),
-        departureAt: DateTime(
-          day.year,
-          day.month,
-          day.day,
-          input.departureAt.hour,
-          input.departureAt.minute,
-        ),
-        stopArrivalOffsets: input.stopArrivalOffsets,
-      );
-      _validateDemoAssignment(dated);
-      final assignment = _assignmentFromInput(
-        'demo-assignment-${_driverAssignments.length + pending.length + 1}',
-        dated,
-      );
-      pending.add(assignment);
-    }
-    if (pending.isEmpty) throw RepositoryException(S.current.e30);
-    _driverAssignments.addAll(pending);
-    return pending.first;
+    final day = DateTime.parse(input.serviceDate);
+    // A departure is kept to the minute, on the day it is asked for.
+    final dated = DriverAssignmentInput(
+      workplaceId: input.workplaceId,
+      name: input.name,
+      shiftTypeId: input.shiftTypeId,
+      shiftWorkDate: input.shiftWorkDate,
+      transportDirection: input.transportDirection,
+      driverUserId: input.driverUserId,
+      vehicleId: input.vehicleId,
+      serviceDate: dateOnly(day),
+      departureAt: DateTime(
+        day.year,
+        day.month,
+        day.day,
+        input.departureAt.hour,
+        input.departureAt.minute,
+      ),
+      stops: input.stops,
+      workplaceOffsetMinutes: input.workplaceOffsetMinutes,
+    );
+    _validateDemoAssignment(dated);
+    final assignment = _assignmentFromInput(
+      'demo-assignment-${_driverAssignments.length + 1}',
+      dated,
+    );
+    _driverAssignments.add(assignment);
+    return _forReader(assignment);
   }
 
   @override
@@ -4312,9 +5799,15 @@ class DemoRepository implements BcRepository {
       throw RepositoryException(S.current.e32);
     }
     _validateDemoAssignment(input, exceptId: id);
-    final assignment = _assignmentFromInput(id, input);
+    final assignment = _assignmentFromInput(
+      id,
+      input,
+      seriesId: current.seriesId,
+      planId: current.planId,
+      seriesDetached: current.seriesId != null,
+    );
     _driverAssignments[index] = assignment;
-    return assignment;
+    return _forReader(assignment);
   }
 
   @override
@@ -4331,35 +5824,7 @@ class DemoRepository implements BcRepository {
       _driverAssignments.removeAt(index);
       return current;
     }
-    final cancelled = DriverAssignment(
-      id: current.id,
-      routeId: current.routeId,
-      shiftTypeId: current.shiftTypeId,
-      shiftWorkDate: current.shiftWorkDate,
-      shiftTypeName: current.shiftTypeName,
-      transportDirection: current.transportDirection,
-      routeCode: current.routeCode,
-      routeName: current.routeName,
-      workplaceId: current.workplaceId,
-      workplaceName: current.workplaceName,
-      driverUserId: current.driverUserId,
-      driverName: current.driverName,
-      driverPhone: current.driverPhone,
-      driverAvatarUrl: current.driverAvatarUrl,
-      vehicleId: current.vehicleId,
-      vehicleRegistrationPlate: current.vehicleRegistrationPlate,
-      vehicleDisplayName: current.vehicleDisplayName,
-      vehicleKind: current.vehicleKind,
-      vehicleCapacity: current.vehicleCapacity,
-      serviceDate: current.serviceDate,
-      departureAt: current.departureAt,
-      status: DriverAssignmentStatus.cancelled,
-      stopArrivalOffsets: current.stopArrivalOffsets,
-      startedAt: current.startedAt,
-      endedAt: current.endedAt,
-      createdAt: current.createdAt,
-      updatedAt: DateTime.now().toUtc().toIso8601String(),
-    );
+    final cancelled = current.withStatus(DriverAssignmentStatus.cancelled);
     _driverAssignments[index] = cancelled;
     return cancelled;
   }
@@ -4375,11 +5840,708 @@ class DemoRepository implements BcRepository {
     if (index < 0) throw RepositoryException(S.current.e31);
     final assignment = _driverAssignments[index];
     if (assignment.status == DriverAssignmentStatus.inProgress) {
-      // throw RepositoryException(S.current.activeTripCannotBeArchived);
       throw RepositoryException('');
     }
     _driverAssignments.removeAt(index);
+    _skipSeriesDay(assignment);
     return assignment;
+  }
+
+  /// How far ahead the days of templates are kept, as on the server.
+  static const _tripSeriesHorizonDays = 42;
+
+  /// Every template: the ones by days of the week and the legs of commutes
+  /// by schedule.
+  Iterable<TripSeries> get _allSeries => [
+    ..._tripSeries,
+    for (final plan in _tripPlans) ...plan.legs,
+  ];
+
+  /// A removed day of a template stays without a trip: the template notes
+  /// its date as a day off. A trip that was driven has no day left to skip.
+  void _skipSeriesDay(DriverAssignment trip) {
+    if (trip.seriesId == null ||
+        trip.status == DriverAssignmentStatus.completed) {
+      return;
+    }
+    // The id of a day ends with its shift day.
+    final date = trip.id.substring(trip.id.length - 10);
+    TripSeries skipped(TripSeries series) => series.id == trip.seriesId
+        ? series.withDateTimes({...series.dateTimes, date: null})
+        : series;
+    for (var index = 0; index < _tripSeries.length; index++) {
+      _tripSeries[index] = skipped(_tripSeries[index]);
+    }
+    for (var index = 0; index < _tripPlans.length; index++) {
+      final plan = _tripPlans[index];
+      _tripPlans[index] = TripPlan(
+        id: plan.id,
+        name: plan.name,
+        workplaceId: plan.workplaceId,
+        workplaceName: plan.workplaceName,
+        validFrom: plan.validFrom,
+        validUntil: plan.validUntil,
+        members: plan.members,
+        legs: [for (final leg in plan.legs) skipped(leg)],
+      );
+    }
+  }
+
+  String _seriesTripId(TripSeries series, DateTime day) =>
+      'series-${series.id}-${dateOnly(day)}';
+
+  DriverAssignmentInput _seriesDayInput(
+    TripSeries series,
+    DateTime day,
+    DateTime departure,
+  ) => DriverAssignmentInput(
+    workplaceId: series.workplaceId,
+    name: series.name,
+    shiftTypeId: series.shiftTypeId,
+    shiftWorkDate: series.shiftTypeId == null ? null : dateOnly(day),
+    transportDirection: series.transportDirection,
+    driverUserId: series.driverUserId ?? '',
+    vehicleId: series.vehicleId ?? '',
+    serviceDate: dateOnly(departure),
+    departureAt: departure,
+    stops: series.stops,
+    workplaceOffsetMinutes: series.workplaceOffsetMinutes,
+  );
+
+  /// Whether a leg of a commute by schedule has somebody to carry on [day]:
+  /// one of its people works its shift then.
+  bool _legHasRiders(TripSeries leg, DateTime day) {
+    final plan = _tripPlans.where((item) => item.id == leg.planId).firstOrNull;
+    if (plan == null) return false;
+    return plan.members.any((member) {
+      final user = _users
+          .where((item) => item.id == member.id && item.active)
+          .firstOrNull;
+      if (user == null) return false;
+      final scheduled = _buildSchedule(user, day, 1).items.single;
+      return scheduled.baseShift?.id == leg.shiftTypeId ||
+          scheduled.approvedExtras.any(
+            (extra) =>
+                _shiftTypes
+                    .where((type) => type.id == leg.shiftTypeId)
+                    .firstOrNull
+                    ?.name ==
+                extra.shiftTypeName,
+          );
+    });
+  }
+
+  /// The shift days of [series] between two dates whose departure is still
+  /// ahead, with that departure. A leg of a commute by schedule runs only on
+  /// days somebody rides.
+  Iterable<(DateTime, DateTime)> _comingSeriesDays(
+    TripSeries series,
+    DateTime from,
+    DateTime to,
+  ) sync* {
+    if (!series.isActive ||
+        series.driverUserId == null ||
+        series.vehicleId == null) {
+      return;
+    }
+    final now = DateTime.now();
+    // A trip home after an overnight shift belongs to an earlier shift day,
+    // one that leaves the evening before a shift to the following day.
+    final last = DateTime(to.year, to.month, to.day + 1);
+    for (
+      var day = DateTime(from.year, from.month, from.day - 2);
+      !day.isAfter(last);
+      day = DateTime(day.year, day.month, day.day + 1)
+    ) {
+      final departure = series.departureOn(day);
+      if (departure == null || !departure.isAfter(now)) continue;
+      if (series.mode == 'schedule' && !_legHasRiders(series, day)) continue;
+      yield (day, departure);
+    }
+  }
+
+  /// Makes the daily trips of templates that are missing between two dates,
+  /// the way the server does before trips are read.
+  void _materializeTripSeries(DateTime from, DateTime to) {
+    for (final series in _allSeries) {
+      for (final (day, departure) in _comingSeriesDays(series, from, to)) {
+        final id = _seriesTripId(series, day);
+        if (_driverAssignments.any((trip) => trip.id == id)) continue;
+        _driverAssignments.add(
+          _assignmentFromInput(
+            id,
+            _seriesDayInput(series, day, departure),
+            seriesId: series.id,
+            planId: series.planId,
+          ),
+        );
+      }
+    }
+  }
+
+  /// Whether a daily trip still follows its template: it has not left, was
+  /// not cancelled and nobody changed it by hand.
+  bool _followsSeries(DriverAssignment trip, String seriesId) =>
+      trip.seriesId == seriesId &&
+      !trip.seriesDetached &&
+      trip.status == DriverAssignmentStatus.scheduled &&
+      trip.departureDateTime?.isAfter(DateTime.now()) == true;
+
+  Workplace _demoTripWorkplace(String workplaceId) {
+    final workplace = _workplaces
+        .where((item) => item.id == workplaceId)
+        .firstOrNull;
+    if (workplace == null) throw RepositoryException(S.current.e17);
+    // The address ends the way to work and starts the way back.
+    if ((workplace.address ?? '').trim().isEmpty ||
+        (workplace.city ?? '').trim().isEmpty) {
+      throw RepositoryException(
+        S.current.tripWorkplaceAddressRequired,
+        statusCode: 409,
+        code: 'workplace_address_required',
+      );
+    }
+    return workplace;
+  }
+
+  /// Stops as they are listed now, each once, with times that never go back.
+  List<TripStop> _demoTripStops(
+    List<TripStop> stops,
+    String direction,
+    int workplaceOffsetMinutes,
+  ) {
+    var previous = 0;
+    final seen = <String>{};
+    for (final point in stops) {
+      if (!_stops.any((stop) => stop.id == point.stopId) ||
+          !seen.add(point.stopId) ||
+          point.offsetMinutes < previous) {
+        throw RepositoryException(S.current.tripStopsInvalid, statusCode: 400);
+      }
+      previous = point.offsetMinutes;
+    }
+    if (stops.isNotEmpty &&
+        (direction == 'outbound'
+            ? workplaceOffsetMinutes > stops.first.offsetMinutes
+            : workplaceOffsetMinutes < stops.last.offsetMinutes)) {
+      throw RepositoryException(
+        S.current.tripWorkplaceOffsetInvalid,
+        statusCode: 400,
+      );
+    }
+    return _currentStops(stops);
+  }
+
+  TripSeries _tripSeriesFromInput(String id, TripSeriesInput input) {
+    final workplace = _demoTripWorkplace(input.workplaceId);
+    _requireDemoTripCrew(input.driverUserId, input.vehicleId);
+    final driver = _users.firstWhere((item) => item.id == input.driverUserId);
+    final vehicle = _vehicles.firstWhere((item) => item.id == input.vehicleId);
+    final weekdays = {
+      for (final day in input.weekdays)
+        if (day >= 1 && day <= 7) day,
+    }.toList()..sort();
+    if (weekdays.isEmpty ||
+        parseClockMinutes(input.departureTime) == null ||
+        input.name.trim().length < 2) {
+      throw RepositoryException(S.current.m626);
+    }
+    final today = dateOnly(DateTime.now());
+    return TripSeries(
+      id: id,
+      name: input.name.trim(),
+      workplaceId: workplace.id,
+      workplaceName: workplace.name,
+      workplaceAddress: workplace.address ?? '',
+      workplaceCity: workplace.city ?? '',
+      driverUserId: driver.id,
+      driverName: driver.displayName,
+      vehicleId: vehicle.id,
+      vehicleDisplayName: vehicle.displayName,
+      vehicleKind: vehicle.kind,
+      vehicleCapacity: vehicle.capacity,
+      shiftTypeId: input.shiftTypeId,
+      shiftTypeName: _shiftTypes
+          .where((type) => type.id == input.shiftTypeId)
+          .firstOrNull
+          ?.name,
+      transportDirection: input.transportDirection,
+      weekdays: weekdays,
+      departureTime: input.departureTime,
+      // Only what differs from the usual time, on days the trip runs.
+      weekdayTimes: {
+        for (final entry in input.weekdayTimes.entries)
+          if (weekdays.contains(entry.key) &&
+              entry.value != input.departureTime)
+            entry.key: entry.value,
+      },
+      dateTimes: {
+        for (final entry in input.dateTimes.entries)
+          if (weekdays.contains(DateTime.tryParse(entry.key)?.weekday))
+            entry.key: entry.value,
+      },
+      serviceDayOffset: input.serviceDayOffset,
+      workplaceOffsetMinutes: input.workplaceOffsetMinutes,
+      stops: _demoTripStops(
+        input.stops,
+        input.transportDirection,
+        input.workplaceOffsetMinutes,
+      ),
+      validFrom: input.validFrom ?? today,
+      validUntil: input.validUntil,
+    );
+  }
+
+  /// Checks the coming days of [series] against the trips of the same crew
+  /// and names the day that is taken.
+  void _validateSeriesDays(TripSeries series) {
+    final today = DateTime.now();
+    final horizon = DateTime(
+      today.year,
+      today.month,
+      today.day + _tripSeriesHorizonDays,
+    );
+    for (final (day, departure) in _comingSeriesDays(series, today, horizon)) {
+      try {
+        _validateDemoAssignment(
+          _seriesDayInput(series, day, departure),
+          exceptSeriesId: series.id,
+        );
+      } on RepositoryException catch (error) {
+        // As the server does: the day that is taken is named.
+        throw RepositoryException(
+          '${departure.day.toString().padLeft(2, '0')}.${departure.month.toString().padLeft(2, '0')}.${departure.year}: ${error.message}',
+          statusCode: error.statusCode,
+          code: error.code,
+        );
+      }
+    }
+  }
+
+  /// Saves a template and brings its coming days in line with it.
+  TripSeries _saveTripSeries(TripSeries series, {required bool isNew}) {
+    final today = DateTime.now();
+    final horizon = DateTime(
+      today.year,
+      today.month,
+      today.day + _tripSeriesHorizonDays,
+    );
+    // Other templates have their days in place before the new timetable is
+    // checked against them.
+    _materializeTripSeries(today, horizon);
+    _validateSeriesDays(series);
+    if (isNew) {
+      _tripSeries.add(series);
+    } else {
+      _tripSeries[_tripSeries.indexWhere((item) => item.id == series.id)] =
+          series;
+      _driverAssignments.removeWhere((trip) => _followsSeries(trip, series.id));
+    }
+    _materializeTripSeries(today, horizon);
+    return series;
+  }
+
+  @override
+  Future<List<TripSeries>> getTripSeries(String token) async {
+    _checkToken(token);
+    _requireAdmin();
+    return List.unmodifiable(_tripSeries.map(_withDayCounts));
+  }
+
+  @override
+  Future<StandingTripPage> getStandingTripPage(
+    String token, {
+    String search = '',
+    int page = 1,
+    int limit = standingTripPageSize,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    return StandingTripPage.of(
+      plans: _tripPlans.map(
+        (plan) => plan.withLegs(plan.legs.map(_withDayCounts).toList()),
+      ),
+      series: _tripSeries.map(_withDayCounts),
+      search: search,
+      page: page,
+      limit: limit,
+    );
+  }
+
+  @override
+  Future<TripSeries?> getTripSeriesById(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    final series = _tripSeries.where((item) => item.id == id).firstOrNull;
+    return series == null ? null : _withDayCounts(series);
+  }
+
+  @override
+  Future<TripSeries> createTripSeries(
+    String token,
+    TripSeriesInput input,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    return _saveTripSeries(
+      _tripSeriesFromInput('demo-series-${++_seriesSequence}', input),
+      isNew: true,
+    );
+  }
+
+  @override
+  Future<TripSeries> updateTripSeries(
+    String token,
+    String id,
+    TripSeriesInput input,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    if (!_tripSeries.any((item) => item.id == id)) {
+      throw RepositoryException(S.current.e31, statusCode: 404);
+    }
+    return _saveTripSeries(_tripSeriesFromInput(id, input), isNew: false);
+  }
+
+  @override
+  Future<void> deleteTripSeries(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    if (!_tripSeries.any((item) => item.id == id)) {
+      throw RepositoryException(S.current.e31, statusCode: 404);
+    }
+    // Days that have not left yet go with it; the others stay as trips.
+    _driverAssignments.removeWhere((trip) => _followsSeries(trip, id));
+    _tripSeries.removeWhere((item) => item.id == id);
+  }
+
+  @override
+  Future<List<TripPlan>> getTripPlans(String token) async {
+    _checkToken(token);
+    _requireAdmin();
+    return List.unmodifiable(
+      _tripPlans.map(
+        (plan) => plan.withLegs(plan.legs.map(_withDayCounts).toList()),
+      ),
+    );
+  }
+
+  @override
+  Future<TripPlan?> getTripPlan(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    final plan = _tripPlans.where((item) => item.id == id).firstOrNull;
+    return plan?.withLegs(plan.legs.map(_withDayCounts).toList());
+  }
+
+  @override
+  Future<TripPlan> saveTripPlan(
+    String token,
+    TripPlanInput input, {
+    String? id,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final index = id == null
+        ? -1
+        : _tripPlans.indexWhere((item) => item.id == id);
+    if (id != null && index < 0) {
+      throw RepositoryException(S.current.e31, statusCode: 404);
+    }
+    final workplace = _demoTripWorkplace(input.workplaceId);
+    if (input.name.trim().length < 2 ||
+        input.memberIds.isEmpty ||
+        input.legs.isEmpty) {
+      throw RepositoryException(S.current.m626);
+    }
+    final members = [
+      for (final memberId in input.memberIds.toSet())
+        switch (_users
+            .where(
+              (user) => user.id == memberId && user.roles.contains('worker'),
+            )
+            .firstOrNull) {
+          final user? => TripPlanMember(
+            id: user.id,
+            fullName: user.displayName,
+            login: user.login,
+            isActive: user.active,
+          ),
+          null => throw RepositoryException(S.current.tripPlanMembersInvalid),
+        },
+    ];
+    final planId = id ?? 'demo-plan-${++_seriesSequence}';
+    final previous = index < 0 ? null : _tripPlans[index];
+    final today = dateOnly(DateTime.now());
+    final seen = <String>{};
+    final legs = <TripSeries>[];
+    for (final leg in input.legs) {
+      if (!seen.add('${leg.shiftTypeId}|${leg.transportDirection}')) {
+        throw RepositoryException(S.current.m626);
+      }
+      _requireDemoTripCrew(leg.driverUserId, leg.vehicleId);
+      final shift = _shiftTypes
+          .where((type) => type.id == leg.shiftTypeId)
+          .firstOrNull;
+      if (shift == null || parseClockMinutes(leg.departureTime) == null) {
+        throw RepositoryException(S.current.m626);
+      }
+      final driver = _users.firstWhere((item) => item.id == leg.driverUserId);
+      final vehicle = _vehicles.firstWhere((item) => item.id == leg.vehicleId);
+      final existing = previous?.legs
+          .where(
+            (item) =>
+                item.shiftTypeId == leg.shiftTypeId &&
+                item.transportDirection == leg.transportDirection,
+          )
+          .firstOrNull;
+      legs.add(
+        TripSeries(
+          id: existing?.id ?? 'demo-leg-${++_seriesSequence}',
+          name: input.name.trim(),
+          workplaceId: workplace.id,
+          workplaceName: workplace.name,
+          workplaceAddress: workplace.address ?? '',
+          workplaceCity: workplace.city ?? '',
+          mode: 'schedule',
+          planId: planId,
+          driverUserId: driver.id,
+          driverName: driver.displayName,
+          vehicleId: vehicle.id,
+          vehicleDisplayName: vehicle.displayName,
+          vehicleKind: vehicle.kind,
+          vehicleCapacity: vehicle.capacity,
+          shiftTypeId: shift.id,
+          shiftTypeName: shift.name,
+          transportDirection: leg.transportDirection,
+          weekdays: const [1, 2, 3, 4, 5, 6, 7],
+          departureTime: leg.departureTime,
+          // Days taken off this leg by hand stay off.
+          dateTimes: existing?.dateTimes ?? const {},
+          serviceDayOffset: leg.serviceDayOffset,
+          workplaceOffsetMinutes: leg.workplaceOffsetMinutes,
+          stops: _demoTripStops(
+            leg.stops,
+            leg.transportDirection,
+            leg.workplaceOffsetMinutes,
+          ),
+          validFrom: input.validFrom ?? previous?.validFrom ?? today,
+          validUntil: input.validUntil,
+        ),
+      );
+    }
+    final plan = TripPlan(
+      id: planId,
+      name: input.name.trim(),
+      workplaceId: workplace.id,
+      workplaceName: workplace.name,
+      validFrom: input.validFrom ?? previous?.validFrom ?? today,
+      validUntil: input.validUntil,
+      members: members,
+      legs: legs,
+    );
+    final now = DateTime.now();
+    final horizon = DateTime(
+      now.year,
+      now.month,
+      now.day + _tripSeriesHorizonDays,
+    );
+    _materializeTripSeries(now, horizon);
+    final stored = [..._tripPlans];
+    if (index < 0) {
+      _tripPlans.add(plan);
+    } else {
+      _tripPlans[index] = plan;
+    }
+    try {
+      for (final leg in legs) {
+        _validateSeriesDays(leg);
+      }
+    } on RepositoryException {
+      _tripPlans
+        ..clear()
+        ..addAll(stored);
+      rethrow;
+    }
+    // The days of its legs follow it; days of legs it no longer has go.
+    final legIds = legs.map((leg) => leg.id).toSet();
+    _driverAssignments.removeWhere(
+      (trip) =>
+          trip.planId == planId &&
+          trip.seriesId != null &&
+          (_followsSeries(trip, trip.seriesId!) ||
+              (!legIds.contains(trip.seriesId) &&
+                  trip.status == DriverAssignmentStatus.scheduled &&
+                  trip.departureDateTime?.isAfter(now) == true)),
+    );
+    _materializeTripSeries(now, horizon);
+    return plan;
+  }
+
+  @override
+  Future<void> deleteTripPlan(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    final plan = _tripPlans.where((item) => item.id == id).firstOrNull;
+    if (plan == null) throw RepositoryException(S.current.e31, statusCode: 404);
+    for (final leg in plan.legs) {
+      _driverAssignments.removeWhere((trip) => _followsSeries(trip, leg.id));
+    }
+    _tripPlans.removeWhere((item) => item.id == id);
+  }
+
+  /// Workers of one workplace whose cycles hold the same shifts and stand at
+  /// the same shift on [date] make one group; leave shows beside the person.
+  @override
+  Future<List<ScheduleGroup>> getScheduleGroups(
+    String token, {
+    required String date,
+    String search = '',
+    String? workplaceId,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final day = DateTime.tryParse(date) ?? DateTime.now();
+    final words = search.trim().toLowerCase().split(RegExp(r'\s+'));
+    final groups = <String, List<ScheduleGroupMember>>{};
+    final shown = <String, ScheduleGroup>{};
+    for (final worker in _users.where(
+      (user) =>
+          user.active &&
+          user.roles.contains('worker') &&
+          _visibleDemoAccount(user),
+    )) {
+      if (workplaceId != null && worker.workplaceId != workplaceId) continue;
+      final text =
+          '${worker.displayName} ${worker.login} ${worker.workplaceName ?? ''}'
+              .toLowerCase();
+      if (!words.every(text.contains)) continue;
+      final plans = [...?_shiftRotations[worker.id]]
+        ..sort((a, b) => a.effectiveFrom.compareTo(b.effectiveFrom));
+      final plan =
+          plans.where((item) => item.appliesOn(date)).lastOrNull ??
+          plans
+              .where((item) => item.effectiveFrom.compareTo(date) > 0)
+              .firstOrNull;
+      final scheduled = _buildSchedule(worker, day, 1).items.single;
+      final steps = plan?.steps ?? const <ShiftType>[];
+      final current = scheduled.baseShift?.id ?? steps.firstOrNull?.id;
+      final start = steps.indexWhere((step) => step.id == current);
+      final ordered = start <= 0
+          ? steps
+          : [...steps.skip(start), ...steps.take(start)];
+      final key = plan == null
+          ? 'none:${worker.workplaceId ?? ''}'
+          : '${worker.workplaceId}|${ordered.map((step) => step.id).join(',')}';
+      final own = _stopOf(worker.id, date);
+      (groups[key] ??= []).add(
+        ScheduleGroupMember(
+          id: worker.id,
+          fullName: worker.displayName,
+          login: worker.login,
+          stopId: own?.stopId,
+          stopName: own?.stopName,
+          exceptionKind: scheduled.absenceReason,
+          exceptionUntil: scheduled.resumesOn,
+        ),
+      );
+      shown.putIfAbsent(
+        key,
+        () => ScheduleGroup(
+          key: key,
+          workplaceId: worker.workplaceId,
+          workplaceName: worker.workplaceName,
+          hasCycle: plan != null,
+          cycleDays: steps.length * 7,
+          sequence: [
+            for (final step in ordered)
+              ScheduleGroupShift(
+                shiftTypeId: step.id,
+                name: step.name,
+                startTime: step.startTime,
+                endTime: clockAfter(step.startTime, step.durationMinutes),
+                durationMinutes: step.durationMinutes,
+              ),
+          ],
+          currentShiftTypeId: ordered.firstOrNull?.id,
+          currentShiftName: ordered.firstOrNull?.name,
+          members: const [],
+        ),
+      );
+    }
+    return [
+      for (final entry in shown.entries)
+        ScheduleGroup(
+          key: entry.key,
+          workplaceId: entry.value.workplaceId,
+          workplaceName: entry.value.workplaceName,
+          hasCycle: entry.value.hasCycle,
+          cycleDays: entry.value.cycleDays,
+          sequence: entry.value.sequence,
+          currentShiftTypeId: entry.value.currentShiftTypeId,
+          currentShiftName: entry.value.currentShiftName,
+          members: groups[entry.key] ?? const [],
+        ),
+    ];
+  }
+
+  /// What an administrator has to look at: here, passengers of the coming
+  /// trips who have no stop on them.
+  @override
+  Future<List<TransportIssue>> getTransportIssues(String token) async {
+    _checkToken(token);
+    _requireAdmin();
+    return _demoIssues();
+  }
+
+  /// What an administrator has to look at, worked out from the trips.
+  List<TransportIssue> _demoIssues() {
+    final now = DateTime.now();
+    final issues = <TransportIssue>[];
+    for (final trip in _driverAssignments.where(
+      (trip) =>
+          trip.status == DriverAssignmentStatus.scheduled &&
+          trip.departureDateTime?.isAfter(now) == true,
+    )) {
+      final riders = _demoPassengers(trip);
+      for (final rider in riders.where((rider) => rider.problem != null)) {
+        issues.add(
+          TransportIssue(
+            id: '${issues.length + 1}',
+            kind: rider.problem!,
+            serviceDate: trip.serviceDate,
+            tripId: trip.id,
+            tripName: trip.routeLabel,
+            departureAt: trip.departureAt,
+            seriesId: trip.seriesId,
+            planId: trip.planId,
+            userId: rider.userId,
+            userName: rider.fullName,
+            userLogin: rider.login,
+            ownStopName: rider.ownStopName,
+          ),
+        );
+      }
+      if (riders.length > trip.vehicleCapacity) {
+        issues.add(
+          TransportIssue(
+            id: '${issues.length + 1}',
+            kind: 'over_capacity',
+            serviceDate: trip.serviceDate,
+            tripId: trip.id,
+            tripName: trip.routeLabel,
+            departureAt: trip.departureAt,
+            seriesId: trip.seriesId,
+            planId: trip.planId,
+            details: {
+              'passengers': riders.length,
+              'capacity': trip.vehicleCapacity,
+            },
+          ),
+        );
+      }
+    }
+    return issues;
   }
 
   Future<DriverAssignment> _demoProgressDriverTrip(
@@ -4420,9 +6582,13 @@ class DemoRepository implements BcRepository {
     } else if (trip.status != DriverAssignmentStatus.inProgress) {
       throw RepositoryException(S.current.driverTripNotStarted);
     }
+    // From its start on a trip keeps the passengers it left with.
+    if (next == DriverAssignmentStatus.inProgress) {
+      _frozenPassengers[trip.id] = _demoPassengers(trip);
+    }
     final updated = trip.withProgress(next);
     _driverAssignments[index] = updated;
-    return updated;
+    return _forReader(updated);
   }
 
   @override
@@ -4653,7 +6819,6 @@ class DemoRepository implements BcRepository {
       if (shiftType == null ||
           !shiftType.active ||
           shiftType.isExtra ||
-          !shiftType.workingWeekdays.contains(workDate.weekday) ||
           (shiftType.workplaceId != null &&
               shiftType.workplaceId != user.workplaceId)) {
         throw RepositoryException(S.current.e37);
@@ -4715,14 +6880,18 @@ class DemoRepository implements BcRepository {
     _shiftOverrides.remove(key);
   }
 
-  @override
+  /// Every extra-shift request the signed-in account may see; see
+  /// [getSickLeaveRequests].
   Future<List<ShiftRequest>> getShiftRequests(String token) async {
     _checkToken(token);
     final user = _users.where((item) => item.login == _activeLogin).firstOrNull;
+    final requested = _shiftRequests.where(
+      (item) => !_assignedExtraShiftIds.contains(item.id),
+    );
     if (user?.isAdmin == true) {
-      return List.unmodifiable(_shiftRequests);
+      return List.unmodifiable(requested);
     }
-    return _shiftRequests
+    return requested
         .where(
           (item) => item.userId != null
               ? item.userId == user?.id
@@ -4734,42 +6903,102 @@ class DemoRepository implements BcRepository {
   @override
   Future<ShiftRequest> requestExtraShift(
     String token, {
-    required String shiftTypeId,
     required DateTime workDate,
     String? requestNote,
   }) async {
     _checkToken(token);
     final user = _users.where((item) => item.login == _activeLogin).firstOrNull;
-    final type = _shiftTypes
-        .where((item) => item.id == shiftTypeId)
-        .firstOrNull;
     final now = DateTime.now();
     final today = DateTime(now.year, now.month, now.day);
     final requestedDate = DateTime(workDate.year, workDate.month, workDate.day);
-    if (user == null ||
-        !user.roles.contains('worker') ||
-        user.workplaceId == null ||
-        type == null ||
-        !type.isExtra ||
-        !type.workingWeekdays.contains(requestedDate.weekday) ||
-        requestedDate.isBefore(today)) {
+    if (user == null || requestedDate.isBefore(today)) {
       throw RepositoryException(S.current.e42);
     }
-    final request = ShiftRequest(
+    final request = _newExtraShift(user, requestedDate, requestNote, 'pending');
+    _shiftRequests.add(request);
+    return request;
+  }
+
+  @override
+  Future<ShiftRequest> assignExtraShift(
+    String token, {
+    required String userId,
+    required DateTime workDate,
+    String? note,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final request = _newExtraShift(
+      _requireRotationUser(userId),
+      DateTime(workDate.year, workDate.month, workDate.day),
+      note,
+      'approved',
+    );
+    _shiftRequests.add(request);
+    // The server keeps these out of the request lists as well.
+    _assignedExtraShiftIds.add(request.id);
+    return request;
+  }
+
+  final _assignedExtraShiftIds = <String>{};
+
+  ShiftRequest _newExtraShift(
+    AppUser user,
+    DateTime requestedDate,
+    String? requestNote,
+    String status,
+  ) {
+    if (!user.roles.contains('worker') || user.workplaceId == null) {
+      throw RepositoryException(S.current.e42);
+    }
+    final key = _dateOnly(requestedDate);
+    if (_shiftRequests.any(
+      (request) =>
+          request.userId == user.id &&
+          request.workDate == key &&
+          (request.status == 'pending' || request.status == 'approved'),
+    )) {
+      throw RepositoryException(
+        S.current.extraShiftExists,
+        statusCode: 409,
+        code: ExtraShiftProblem.exists.code,
+      );
+    }
+    // The same rule as the server: repeat the nearest regular shift.
+    final window = _buildSchedule(
+      user,
+      requestedDate.subtract(const Duration(days: extraShiftLookupDays)),
+      2 * extraShiftLookupDays + 1,
+    );
+    final resolved = resolveExtraShift(window.items, key);
+    final shift = resolved.shift;
+    if (shift == null) {
+      final problem = resolved.problem!;
+      throw RepositoryException(
+        localizedApiError(problem.code, 400),
+        statusCode: problem == ExtraShiftProblem.exists ? 409 : 400,
+        code: problem.code,
+      );
+    }
+    return ShiftRequest(
       id: 'demo-request-${_shiftRequests.length + 1}',
       userId: user.id,
       createdAt: DateTime.now().toUtc().toIso8601String(),
+      reviewedAt: status == 'approved'
+          ? DateTime.now().toUtc().toIso8601String()
+          : null,
       userName: user.displayName,
       userInitials: user.initials,
-      shiftTypeName: type.name,
-      workDate: _dateOnly(workDate),
-      status: 'pending',
+      shiftTypeName: shift.name,
+      startTime: shift.startTime,
+      durationMinutes: shift.durationMinutes,
+      breakMinutes: shift.breakMinutes,
+      workDate: key,
+      status: status,
       requestNote: requestNote?.trim().isEmpty == true
           ? null
           : requestNote?.trim(),
     );
-    _shiftRequests.add(request);
-    return request;
   }
 
   @override
@@ -4820,7 +7049,8 @@ class DemoRepository implements BcRepository {
     _shiftRequests.removeAt(index);
   }
 
-  @override
+  /// Every advance request the signed-in account may see; see
+  /// [getSickLeaveRequests].
   Future<List<AdvanceRequest>> getAdvanceRequests(String token) async {
     _checkToken(token);
     final user = _activeUser();
@@ -4844,18 +7074,117 @@ class DemoRepository implements BcRepository {
         amountMinor > 100000000) {
       throw RepositoryException(S.current.e38);
     }
+    // The same rule as the server: from the minimum, within what is earned
+    // and within the limit of the salary the advance is taken from.
+    final balance = _advanceBalanceOf(user);
+    final problem = balance.problemFor(amountMinor);
+    if (problem != null) {
+      throw RepositoryException(
+        localizedApiError(problem.code, 400),
+        statusCode: 400,
+        code: problem.code,
+      );
+    }
     final request = AdvanceRequest(
       id: 'demo-advance-${_advanceRequests.length + 1}',
       userId: user.id,
       userName: user.displayName,
       userLogin: user.login,
       amountMinor: amountMinor,
+      salaryMonth: balance.salaryMonth,
       status: AdvanceRequestStatus.pending,
       requestedAt: DateTime.now().toUtc().toIso8601String(),
       requestNote: _normalizedNote(requestNote),
     );
     _advanceRequests.insert(0, request);
     return request;
+  }
+
+  @override
+  Future<AdvanceBalance?> getAdvanceBalance(String token) async {
+    _checkToken(token);
+    final user = _activeUser();
+    if (user.isAdmin || !user.roles.any(const {'worker', 'driver'}.contains)) {
+      throw RepositoryException(S.current.e38, statusCode: 403);
+    }
+    return _advanceBalanceOf(user);
+  }
+
+  /// The day the salary of [month] (`YYYY-MM`) is paid to [user], when a
+  /// day is set for it: the first one, as on the server.
+  String? _salaryPaymentOn(AppUser user, String month) {
+    final start = DateTime.parse('$month-01');
+    final days =
+        _paymentDatesFor(
+              dateOnly(start),
+              dateOnly(DateTime(start.year, start.month + 1, 0)),
+              user.id,
+            )
+            .where((date) => date.salaryMonth == month)
+            .map((date) => date.paymentOn)
+            .toList()
+          ..sort();
+    return days.firstOrNull;
+  }
+
+  /// The month an advance request counts for: the salary it was asked from,
+  /// or the month of the request for those made before salaries were kept.
+  String _advanceMonthOf(AdvanceRequest request) =>
+      request.salaryMonth ??
+      dateOnly(
+        (DateTime.tryParse(request.reviewedAt ?? request.requestedAt) ??
+                DateTime.now())
+            .toLocal(),
+      ).substring(0, 7);
+
+  /// The salary the next advance of [user] is taken from, with its figures,
+  /// the way the server counts it: last month's until the day it is paid,
+  /// while it still has something to give, and otherwise this month's.
+  AdvanceBalance _advanceBalanceOf(AppUser user) {
+    final today = dateOnly(DateTime.now());
+    final current = today.substring(0, 7);
+    final previous = previousSalaryMonth(current);
+    final previousPaymentOn = _salaryPaymentOn(user, previous);
+    final months = advanceSalaryMonths(today, previousPaymentOn);
+    int sumOf(String month, AdvanceRequestStatus status) => _advanceRequests
+        .where((item) {
+          if (item.userId != user.id || item.status != status) return false;
+          final counted = _advanceMonthOf(item);
+          // A waiting request for a salary that has been paid since then
+          // is decided for the current month.
+          return status == AdvanceRequestStatus.pending &&
+                  !months.contains(counted)
+              ? month == current
+              : counted == month;
+        })
+        .fold<int>(0, (sum, item) => sum + item.amountMinor);
+    return openAdvanceSalary([
+      for (final month in months)
+        AdvanceBalance(
+          payableMinor: demoPayableMinor(user, month),
+          approvedMinor: sumOf(month, AdvanceRequestStatus.approved),
+          pendingMinor: sumOf(month, AdvanceRequestStatus.pending),
+          salaryMonth: month,
+          paymentOn: month == previous ? previousPaymentOn : null,
+        ),
+    ]);
+  }
+
+  /// What [user] has earned and is payable for [month] (`YYYY-MM`), the
+  /// current one by default. Tests override it, because the real figure
+  /// depends on today's date.
+  int demoPayableMinor(AppUser user, [String? month]) {
+    final now = DateTime.now();
+    final start = month == null
+        ? DateTime(now.year, now.month)
+        : DateTime.parse('$month-01');
+    return _buildPayrollReport(
+          from: start,
+          to: DateTime(start.year, start.month + 1, 0),
+          userId: user.id,
+          includeAgency: false,
+        ).items.firstOrNull?.workerTotalIncomeMinor ??
+        0;
   }
 
   @override
@@ -4874,12 +7203,28 @@ class DemoRepository implements BcRepository {
       throw RepositoryException(S.current.e54);
     }
     final reviewer = _activeUser();
+    // An approved advance reduces the salary it was asked from; when that
+    // salary has been paid in the meantime, it comes out of this month's.
+    var salaryMonth = _advanceMonthOf(current);
+    if (approved) {
+      final today = dateOnly(DateTime.now());
+      final month = today.substring(0, 7);
+      final owner = _users.where((item) => item.id == current.userId);
+      final paymentOn =
+          salaryMonth == previousSalaryMonth(month) && owner.isNotEmpty
+          ? _salaryPaymentOn(owner.first, salaryMonth)
+          : null;
+      if (!advanceSalaryMonths(today, paymentOn).contains(salaryMonth)) {
+        salaryMonth = month;
+      }
+    }
     final updated = AdvanceRequest(
       id: current.id,
       userId: current.userId,
       userName: current.userName,
       userLogin: current.userLogin,
       amountMinor: current.amountMinor,
+      salaryMonth: salaryMonth,
       status: approved
           ? AdvanceRequestStatus.approved
           : AdvanceRequestStatus.rejected,
@@ -4922,7 +7267,8 @@ class DemoRepository implements BcRepository {
             .firstOrNull;
   }
 
-  @override
+  /// Every overtime request the signed-in account may see; see
+  /// [getSickLeaveRequests].
   Future<List<OvertimeRequest>> getOvertimeRequests(String token) async {
     _checkToken(token);
     final user = _activeUser();
@@ -4936,6 +7282,7 @@ class DemoRepository implements BcRepository {
     String token, {
     required String workDate,
     required String actualEndTime,
+    String? actualStartTime,
     String? requestNote,
   }) async {
     _checkToken(token);
@@ -4961,14 +7308,30 @@ class DemoRepository implements BcRepository {
     final normalizedTime = normalizeClockText(actualEndTime);
     final parts = normalizedTime.split(':').map(int.parse).toList();
     final endParts = shift.plannedEndClock.split(':').map(int.parse).toList();
-    final extra =
+    final after =
         (parts[0] * 60 + parts[1] - endParts[0] * 60 - endParts[1] + 1440) %
         1440;
     final startParts = shift.startTime.split(':').map(int.parse).toList();
+    final normalizedStart = actualStartTime == null
+        ? null
+        : normalizeClockText(actualStartTime);
+    final actualStartParts = normalizedStart
+        ?.split(':')
+        .map(int.parse)
+        .toList();
+    final before = actualStartParts == null
+        ? 0
+        : (startParts[0] * 60 +
+                  startParts[1] -
+                  actualStartParts[0] * 60 -
+                  actualStartParts[1] +
+                  1440) %
+              1440;
+    final extra = before + after;
     final actualEnd = date.add(
       Duration(
         minutes:
-            startParts[0] * 60 + startParts[1] + shift.durationMinutes + extra,
+            startParts[0] * 60 + startParts[1] + shift.durationMinutes + after,
       ),
     );
     if (extra < 1 || extra > 720 || actualEnd.isAfter(DateTime.now())) {
@@ -4982,6 +7345,7 @@ class DemoRepository implements BcRepository {
       shiftName: shift.name,
       plannedStartTime: shift.startTime,
       plannedEndTime: shift.plannedEndClock,
+      actualStartTime: normalizedStart,
       actualEndTime: normalizedTime,
       minutes: extra,
       status: 'pending',
@@ -5040,6 +7404,7 @@ class DemoRepository implements BcRepository {
       shiftName: r.shiftName,
       plannedStartTime: r.plannedStartTime,
       plannedEndTime: r.plannedEndTime,
+      actualStartTime: r.actualStartTime,
       actualEndTime: r.actualEndTime,
       minutes: r.minutes,
       status: approved ? 'approved' : 'rejected',
@@ -5188,15 +7553,13 @@ class DemoRepository implements BcRepository {
     if (_locationSharing[user.id] != true) {
       throw RepositoryException(S.current.e50);
     }
-    final route = _routes.where((item) => item.id == trip?.routeId).firstOrNull;
     final receivedAt = DateTime.now().toUtc().toIso8601String();
     final location = DriverLocation(
       driverId: user.id,
       driverName: user.displayName,
       avatarUrl: user.avatarUrl,
-      routeId: route?.id,
-      routeCode: route?.code,
-      routeName: route?.name,
+      // The map names the trip a driver is on.
+      routeName: trip?.routeLabel,
       latitude: input.latitude,
       longitude: input.longitude,
       accuracyMeters: input.accuracyMeters,
@@ -5702,14 +8065,20 @@ class DemoRepository implements BcRepository {
       );
       final advanceDeductionMinor = _advanceRequests
           .where((item) {
-            final reviewed = DateTime.tryParse(
-              item.reviewedAt ?? '',
-            )?.toLocal();
-            return item.userId == user.id &&
-                item.status == AdvanceRequestStatus.approved &&
-                reviewed != null &&
-                !reviewed.isBefore(start) &&
-                reviewed.isBefore(afterPeriod);
+            var counted = DateTime.tryParse(item.reviewedAt ?? '')?.toLocal();
+            if (item.userId != user.id ||
+                item.status != AdvanceRequestStatus.approved ||
+                counted == null) {
+              return false;
+            }
+            // Approved after its month, before that salary was paid, an
+            // advance belongs to the last day of that month.
+            final month = DateTime.tryParse('${item.salaryMonth}-01');
+            if (month != null) {
+              final monthEnd = DateTime(month.year, month.month + 1, 0);
+              if (counted.isAfter(monthEnd)) counted = monthEnd;
+            }
+            return !counted.isBefore(start) && counted.isBefore(afterPeriod);
           })
           .fold<int>(0, (total, item) => total + item.amountMinor);
       rows.add(
@@ -5959,105 +8328,95 @@ class DemoRepository implements BcRepository {
     }
   }
 
-  void _validateDemoAssignment(
-    DriverAssignmentInput input, {
-    String? exceptId,
-  }) {
-    final route = _routes
-        .where((item) => item.id == input.routeId && item.active)
-        .firstOrNull;
-    if (route == null) {
-      throw RepositoryException(S.current.e59);
-    }
-    final driver = _users
-        .where(
-          (item) =>
-              item.id == input.driverUserId &&
-              item.active &&
-              item.roles.contains('driver'),
-        )
-        .firstOrNull;
-    if (driver == null) {
+  /// The driver must be an active driver and the vehicle in service.
+  void _requireDemoTripCrew(String driverUserId, String vehicleId) {
+    if (!_users.any(
+      (item) =>
+          item.id == driverUserId &&
+          item.active &&
+          item.roles.contains('driver'),
+    )) {
       throw RepositoryException(S.current.e60);
     }
     // A route may use different drivers for each direction and date.
-    final vehicle = _vehicles
-        .where((item) => item.id == input.vehicleId && item.isActive)
-        .firstOrNull;
-    if (vehicle == null) {
+    if (!_vehicles.any((item) => item.id == vehicleId && item.isActive)) {
       throw RepositoryException(S.current.e62);
     }
-    int duration(
-      TransportRoute route,
-      String direction,
-      Map<String, int> offsets,
-    ) {
-      final stops =
-          route.effectiveDirections
-              .where((item) => item.direction == direction)
-              .firstOrNull
-              ?.stops ??
-          const <RouteStop>[];
-      return stops.fold<int>(
-        1,
-        (last, stop) => (offsets[stop.id] ?? stop.plannedOffsetMinutes) > last
-            ? (offsets[stop.id] ?? stop.plannedOffsetMinutes)
-            : last,
-      );
-    }
+  }
 
+  void _validateDemoAssignment(
+    DriverAssignmentInput input, {
+    String? exceptId,
+    String? exceptSeriesId,
+  }) {
+    _demoTripWorkplace(input.workplaceId);
+    _requireDemoTripCrew(input.driverUserId, input.vehicleId);
+    _demoTripStops(
+      input.stops,
+      input.transportDirection,
+      input.workplaceOffsetMinutes,
+    );
+    // A run lasts to its last point: the last stop, or the workplace.
+    int run(List<TripStop> stops, int workplaceOffsetMinutes) =>
+        stops.fold<int>(
+          workplaceOffsetMinutes < 1 ? 1 : workplaceOffsetMinutes,
+          (last, stop) => stop.offsetMinutes > last ? stop.offsetMinutes : last,
+        );
     final nextStart = input.departureAt;
     final nextEnd = nextStart.add(
-      Duration(
-        minutes: duration(
-          route,
-          input.transportDirection,
-          input.stopArrivalOffsets ?? const {},
-        ),
-      ),
+      Duration(minutes: run(input.stops, input.workplaceOffsetMinutes)),
     );
-    if (input.status != DriverAssignmentStatus.cancelled &&
-        _driverAssignments.any(
+    if (input.status == DriverAssignmentStatus.cancelled) return;
+    final rival = _driverAssignments
+        .where(
           (item) =>
               item.id != exceptId &&
+              // The days of the template being saved are not rivals.
+              (exceptSeriesId == null || item.seriesId != exceptSeriesId) &&
               item.status != DriverAssignmentStatus.cancelled &&
               DateTime.parse(item.departureAt).isBefore(nextEnd) &&
               nextStart.isBefore(
                 DateTime.parse(item.departureAt).add(
                   Duration(
-                    minutes: duration(
-                      _routes.firstWhere((r) => r.id == item.routeId),
-                      item.transportDirection,
-                      item.stopArrivalOffsets,
-                    ),
+                    minutes: run(item.stops, item.workplaceOffsetMinutes),
                   ),
                 ),
               ) &&
               (item.driverUserId == input.driverUserId ||
                   item.vehicleId == input.vehicleId),
-        )) {
-      throw RepositoryException(S.current.e63);
-    }
+        )
+        .firstOrNull;
+    if (rival == null) return;
+    // Says which of the two is taken, as the API does.
+    final driver = rival.driverUserId == input.driverUserId;
+    throw RepositoryException(
+      driver ? S.current.tripDriverBusy : S.current.tripVehicleBusy,
+      statusCode: 409,
+      code: driver ? 'driver_schedule_conflict' : 'vehicle_schedule_conflict',
+    );
   }
 
   DriverAssignment _assignmentFromInput(
     String id,
-    DriverAssignmentInput input,
-  ) {
-    final route = _routes.firstWhere((item) => item.id == input.routeId);
+    DriverAssignmentInput input, {
+    String? seriesId,
+    String? planId,
+    bool seriesDetached = false,
+  }) {
+    final workplace = _workplaces.firstWhere(
+      (item) => item.id == input.workplaceId,
+    );
     final driver = _users.firstWhere((item) => item.id == input.driverUserId);
     final vehicle = _vehicles.firstWhere((item) => item.id == input.vehicleId);
     final now = DateTime.now().toUtc().toIso8601String();
     return DriverAssignment(
       id: id,
-      stopArrivalOffsets:
-          input.stopArrivalOffsets ??
-          _driverAssignments
-              .where((item) => item.id == id && item.routeId == input.routeId)
-              .firstOrNull
-              ?.stopArrivalOffsets ??
-          const {},
-      routeId: route.id,
+      name: input.name?.trim().isNotEmpty == true ? input.name!.trim() : null,
+      stops: _currentStops(input.stops),
+      workplaceOffsetMinutes: input.workplaceOffsetMinutes,
+      seriesId: seriesId,
+      planId: planId,
+      seriesDetached: seriesDetached,
       shiftTypeId: input.shiftTypeId,
       shiftWorkDate: input.shiftWorkDate,
       transportDirection: input.transportDirection,
@@ -6065,10 +8424,10 @@ class DemoRepository implements BcRepository {
           .where((t) => t.id == input.shiftTypeId)
           .firstOrNull
           ?.name,
-      routeCode: route.code,
-      routeName: route.name,
-      workplaceId: route.workplaceId ?? '',
-      workplaceName: route.workplaceName ?? '',
+      workplaceId: workplace.id,
+      workplaceName: workplace.name,
+      workplaceAddress: workplace.address ?? '',
+      workplaceCity: workplace.city ?? '',
       driverUserId: driver.id,
       driverName: driver.displayName,
       driverPhone: driver.phone,
@@ -6086,105 +8445,9 @@ class DemoRepository implements BcRepository {
     );
   }
 
-  UserRouteStopAssignment _copyRouteStopAssignment(
-    UserRouteStopAssignment current, {
-    String? validUntil,
-    bool? isActive,
-  }) => UserRouteStopAssignment(
-    id: current.id,
-    userId: current.userId,
-    routeStopId: current.routeStopId,
-    routeId: current.routeId,
-    validFrom: current.validFrom,
-    validUntil: validUntil ?? current.validUntil,
-    routeCode: current.routeCode,
-    routeName: current.routeName,
-    stopName: current.stopName,
-    stopAddress: current.stopAddress,
-    stopCity: current.stopCity,
-    stopOrder: current.stopOrder,
-    plannedOffsetMinutes: current.plannedOffsetMinutes,
-    arrivalTime: current.arrivalTime,
-    isActive: isActive ?? current.isActive,
-  );
-
-  bool _routeStopAssignmentContains(
-    UserRouteStopAssignment assignment,
-    String date,
-  ) =>
-      assignment.validFrom.compareTo(date) <= 0 &&
-      (assignment.validUntil == null ||
-          assignment.validUntil!.compareTo(date) >= 0);
-
-  bool _routeStopIntervalsOverlap(
-    UserRouteStopAssignment previous,
-    _RouteStopInterval next,
-  ) =>
-      (previous.validUntil == null ||
-          previous.validUntil!.compareTo(next.validFrom) >= 0) &&
-      (next.validUntil == null ||
-          next.validUntil!.compareTo(previous.validFrom) >= 0);
-
   bool _isDemoDate(String value) {
     final parsed = DateTime.tryParse(value);
     return parsed != null && _dateOnly(parsed) == value;
-  }
-
-  TransportRoute _routeFromInput(String id, TransportRouteInput input) {
-    final workplace = _workplaces
-        .where((item) => item.id == input.workplaceId)
-        .firstOrNull;
-    final inputs = input.directions.isEmpty
-        ? [
-            RouteDirectionInput(
-              direction: input.direction ?? 'inbound',
-              plannedDepartureTime: input.plannedDepartureTime,
-              stops: input.stops,
-            ),
-          ]
-        : input.directions;
-    final directions = [
-      for (final direction in inputs)
-        RouteDirection(
-          direction: direction.direction,
-          plannedDepartureTime: direction.plannedDepartureTime,
-          stops: [
-            for (var i = 0; i < direction.stops.length; i++)
-              RouteStop(
-                id:
-                    direction.stops[i].id ??
-                    '$id-${direction.direction}-${i + 1}',
-                order: i + 1,
-                direction: direction.direction,
-                name: direction.stops[i].name.trim(),
-                address: direction.stops[i].address.trim(),
-                city: direction.stops[i].city,
-                plannedOffsetMinutes: direction.stops[i].plannedOffsetMinutes,
-                arrivalTime: _arrivalTime(
-                  direction.plannedDepartureTime,
-                  direction.stops[i].plannedOffsetMinutes,
-                ),
-              ),
-          ],
-        ),
-    ];
-    return TransportRoute(
-      id: id,
-      code: input.code.trim().isEmpty ? id : input.code.trim().toLowerCase(),
-      name: input.name.trim(),
-      workplaceId: input.workplaceId,
-      workplaceName: workplace?.name,
-      direction: directions.first.direction,
-      plannedDepartureTime: directions.first.plannedDepartureTime,
-      directions: directions,
-      shiftTypeId: input.shiftTypeId,
-      shiftTypeName: _shiftTypes
-          .where((item) => item.id == input.shiftTypeId)
-          .firstOrNull
-          ?.name,
-      active: input.active,
-      stops: directions.first.stops,
-    );
   }
 
   AppUser _requireRotationUser(String userId) {
@@ -6280,12 +8543,38 @@ class DemoRepository implements BcRepository {
           }
         }
       }
+      // A one-day shift applies on any weekday.
       if (!blocked && override?.shiftType != null) {
-        final shiftType = override!.shiftType!;
-        if (shiftType.workingWeekdays.contains(date.weekday)) {
-          baseShift = shiftType;
-        }
+        baseShift = override!.shiftType!;
       }
+      final overtimeForDay = blocked
+          ? <OvertimeAssignment>[]
+          : _overtimeAssignments
+                .where(
+                  (a) =>
+                      a.userId == user.id &&
+                      a.workDate == key &&
+                      !a.isCancelled,
+                )
+                .toList();
+      final activeOvertimeIds = overtimeForDay.map((a) => a.id).toSet();
+      final overtimeBeforeMinutes = _overtimeRequests
+          .where(
+            (r) =>
+                r.status == 'approved' &&
+                r.actualStartTime != null &&
+                r.overtimeAssignmentId != null &&
+                activeOvertimeIds.contains(r.overtimeAssignmentId),
+          )
+          .fold<int>(
+            0,
+            (sum, r) =>
+                sum +
+                ((parseClockMinutes(r.plannedStartTime) ?? 0) -
+                        (parseClockMinutes(r.actualStartTime!) ?? 0) +
+                        1440) %
+                    1440,
+          );
       items.add(
         ShiftScheduleDay(
           date: key,
@@ -6296,16 +8585,11 @@ class DemoRepository implements BcRepository {
               ? plan?.stopReason
               : null,
           resumesOn: blocked ? plan?.resumeOn : null,
-          overtimeMinutes: blocked
-              ? 0
-              : _overtimeAssignments
-                    .where(
-                      (a) =>
-                          a.userId == user.id &&
-                          a.workDate == key &&
-                          !a.isCancelled,
-                    )
-                    .fold<int>(0, (sum, a) => sum + a.minutes),
+          overtimeMinutes: overtimeForDay.fold<int>(
+            0,
+            (sum, a) => sum + a.minutes,
+          ),
+          overtimeBeforeMinutes: overtimeBeforeMinutes,
           baseShift: baseShift,
           approvedExtras: blocked
               ? const []

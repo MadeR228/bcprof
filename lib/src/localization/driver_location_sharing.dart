@@ -4,15 +4,12 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:geolocator/geolocator.dart';
 
-import 'app_localizations.dart';
 import '../app_controller.dart';
 import '../models/models.dart';
+import 'app_localizations.dart';
 
 class DriverWorkdayButton extends StatefulWidget {
-  const DriverWorkdayButton({
-    super.key,
-    required this.controller,
-  });
+  const DriverWorkdayButton({super.key, required this.controller});
 
   final AppController controller;
 
@@ -116,7 +113,10 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
   }
 
   Future<void> _resumeSharing() async {
-    if (_positionSubscription != null || !mounted || _changing || !_workdayOpen) {
+    if (_positionSubscription != null ||
+        !mounted ||
+        _changing ||
+        !_workdayOpen) {
       return;
     }
     setState(() => _changing = true);
@@ -128,7 +128,9 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
       if (!_sharing) {
         final enabled = await widget.controller.setDriverLocationSharing(true);
         if (!enabled || !_tracking) {
-          if (mounted) _showError(widget.controller.error ?? S.of(context).m450);
+          if (mounted) {
+            _showError(widget.controller.error ?? S.of(context).m450);
+          }
           return;
         }
       }

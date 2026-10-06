@@ -8,6 +8,7 @@ import '../models/models.dart';
 import '../widgets/language_picker.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/theme/surface_theme.dart';
+import '../widgets/theme/theme.dart';
 
 class SettingsPage extends StatefulWidget {
   const SettingsPage({super.key, required this.controller});
@@ -21,7 +22,6 @@ class SettingsPage extends StatefulWidget {
 class _SettingsPageState extends State<SettingsPage> {
   String? _requestedAvatarUrl;
   bool _enablingNotifications = false;
-  bool _notificationsEnabled = false;
 
   AppController get controller => widget.controller;
 
@@ -128,189 +128,449 @@ class _SettingsPageState extends State<SettingsPage> {
 
   Future<void> _enableNotifications() async {
     if (_enablingNotifications) return;
-    final notifications = controller.notifications;
-    final userId = notifications.userId;
     setState(() => _enablingNotifications = true);
-    final allowed = await notifications.enableDeviceNotifications();
+    await controller.notifications.enableDeviceNotifications();
     if (!mounted) return;
-    setState(() {
-      _enablingNotifications = false;
-      if (notifications.userId == userId) {
-        _notificationsEnabled = allowed;
-      }
-    });
+    setState(() => _enablingNotifications = false);
+  }
+
+  /// With a photo the camera badge offers a new one or removing it.
+  Future<void> _changeAvatar(bool hasAvatar) async {
+    if (!hasAvatar) return _pickAvatar();
+    final s = S.of(context);
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                key: const ValueKey('avatar-upload-new'),
+                leading: const Icon(Icons.photo_camera_outlined),
+                title: Text(s.avatarUploadNew),
+                onTap: () => Navigator.pop(sheetContext, 'upload'),
+              ),
+              ListTile(
+                key: const ValueKey('avatar-delete'),
+                leading: Icon(
+                  Icons.delete_outline,
+                  color: Theme.of(sheetContext).colorScheme.error,
+                ),
+                title: Text(
+                  s.avatarDelete,
+                  style: TextStyle(
+                    color: Theme.of(sheetContext).colorScheme.error,
+                  ),
+                ),
+                onTap: () => Navigator.pop(sheetContext, 'delete'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (!mounted) return;
+    if (choice == 'upload') await _pickAvatar();
+    if (choice == 'delete') await _deleteAvatar();
+  }
+
+  Widget _section(BuildContext context, String title) {
+    final theme = Theme.of(context);
+    // The page centres its children: a section title stays at the left edge.
+    return Container(
+      alignment: AlignmentDirectional.centerStart,
+      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      child: Text(
+        title.toUpperCase(),
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+          letterSpacing: .5,
+        ),
+      ),
+    );
+  }
+
+  /// The tinted square behind a row's icon.
+  Widget _rowIcon(BuildContext context, IconData icon, {Color? color}) {
+    final theme = Theme.of(context);
+    final tint =
+        color ??
+        (theme.brightness == Brightness.dark
+            ? theme.colorScheme.primary
+            : BcPalette.brandPurple);
+    return Container(
+      width: 36,
+      height: 36,
+      decoration: BoxDecoration(
+        color: tint.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Icon(icon, size: 18, color: tint),
+    );
   }
 
   Widget _settings(BuildContext context, AppUser user, bool hasAvatar) {
     final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
     final disabled = controller.actionLoading || controller.avatarLoading;
+    const soft = Color(0xFFDDD6FE);
     return PageLayout(
       title: s.settings,
-      subtitle: s.settingsSubtitle,
       consistentStyle: true,
       children: [
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+        // The profile, in the brand colour with the monogram in the corner.
+        ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: ColoredBox(
+            color: const Color(0xFF4C1D95),
+            child: Stack(
               children: [
-                Row(
-                  children: [
-                    _ProfileAvatar(user: user, controller: controller),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            user.displayName,
-                            style: Theme.of(context).textTheme.titleSmall,
-                          ),
-                          Text(
-                            '@${user.login}',
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
+                Positioned(
+                  right: -14,
+                  bottom: -44,
+                  child: ExcludeSemantics(
+                    child: Text(
+                      'BC',
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        fontSize: 150,
+                        height: 1,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -8,
+                        color: Colors.white.withValues(alpha: .07),
                       ),
                     ),
-                    IconButton.filledTonal(
-                      key: const ValueKey('avatar-upload'),
-                      tooltip: hasAvatar ? s.m434 : s.m435,
-                      onPressed: disabled ? null : _pickAvatar,
-                      icon: const Icon(Icons.photo_camera_outlined, size: 20),
-                    ),
-                    if (hasAvatar)
-                      IconButton(
-                        key: const ValueKey('avatar-delete'),
-                        tooltip: s.m59,
-                        onPressed: disabled ? null : _deleteAvatar,
-                        icon: const Icon(Icons.delete_outline, size: 20),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
+                    children: [
+                      SizedBox(
+                        width: 74,
+                        height: 74,
+                        child: Stack(
+                          children: [
+                            _ProfileAvatar(user: user, controller: controller),
+                            Positioned(
+                              right: -8,
+                              bottom: -8,
+                              child: IconButton(
+                                key: const ValueKey('avatar-upload'),
+                                tooltip: hasAvatar ? s.m434 : s.m435,
+                                onPressed: disabled
+                                    ? null
+                                    : () => _changeAvatar(hasAvatar),
+                                icon: Container(
+                                  width: 30,
+                                  height: 30,
+                                  decoration: BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(
+                                      color: const Color(0xFF4C1D95),
+                                      width: 2,
+                                    ),
+                                  ),
+                                  child: const Icon(
+                                    Icons.photo_camera_outlined,
+                                    size: 15,
+                                    color: Color(0xFF4C1D95),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              user.displayName,
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w700,
+                                color: Colors.white,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              '@${user.login}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: soft, fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
           ),
         ),
-        const SizedBox(height: 12),
+        _section(context, s.settingsAppearance),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(s.appTheme, style: Theme.of(context).textTheme.titleSmall),
-                const SizedBox(height: 8),
-                Row(
+                // Two halves of one control.
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerHighest,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Row(
+                    children: [
+                      for (final mode in [ThemeMode.light, ThemeMode.dark]) ...[
+                        if (mode == ThemeMode.dark) const SizedBox(width: 4),
+                        Expanded(
+                          child: Builder(
+                            builder: (context) {
+                              final selected = controller.themeMode == mode;
+                              final fill = !selected
+                                  ? Colors.transparent
+                                  : dark
+                                  ? const Color(0xFF4C1D95)
+                                  : colors.surface;
+                              final ink = !selected
+                                  ? colors.onSurfaceVariant
+                                  : dark
+                                  ? Colors.white
+                                  : const Color(0xFF4C1D95);
+                              return Material(
+                                key: ValueKey('settings-theme-${mode.name}'),
+                                color: fill,
+                                elevation: selected && !dark ? 1 : 0,
+                                borderRadius: BorderRadius.circular(11),
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: controller.preferencesSaving
+                                      ? null
+                                      : () async {
+                                          final saved = await controller
+                                              .setTheme(mode);
+                                          if (!saved && context.mounted) {
+                                            _showMessage(
+                                              controller.error ?? s.saveError,
+                                            );
+                                          }
+                                        },
+                                  child: SizedBox(
+                                    height: 48,
+                                    child: Row(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Icon(
+                                          mode == ThemeMode.light
+                                              ? Icons.light_mode_outlined
+                                              : Icons.dark_mode_outlined,
+                                          size: 18,
+                                          color: ink,
+                                        ),
+                                        const SizedBox(width: 8),
+                                        Flexible(
+                                          child: Text(
+                                            mode == ThemeMode.light
+                                                ? s.lightTheme
+                                                : s.darkTheme,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.labelLarge
+                                                ?.copyWith(
+                                                  color: ink,
+                                                  fontWeight: selected
+                                                      ? FontWeight.w600
+                                                      : FontWeight.w500,
+                                                ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                InkWell(
+                  key: const ValueKey('settings-language-picker'),
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: controller.preferencesSaving
+                      ? null
+                      : () => _chooseLanguage(context),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      child: Row(
+                        children: [
+                          _rowIcon(context, Icons.language_outlined),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              s.language,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          // Sits at the right edge, next to the arrow.
+                          ConstrainedBox(
+                            key: const ValueKey('settings-language-value'),
+                            constraints: const BoxConstraints(maxWidth: 150),
+                            child: Text(
+                              languageNames(s)[controller.language] ??
+                                  controller.language,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 20,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        _section(context, s.notificationsTitle),
+        ListenableBuilder(
+          listenable: controller.notifications,
+          builder: (context, _) {
+            final notifications = controller.notifications;
+            final enabled = notifications.deviceEnabled;
+            return Card(
+              key: const ValueKey('settings-notifications'),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 8, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    for (final mode in [ThemeMode.light, ThemeMode.dark]) ...[
-                      if (mode == ThemeMode.dark) const SizedBox(width: 8),
-                      Expanded(
-                        child: ChoiceChip(
-                          key: ValueKey('settings-theme-${mode.name}'),
-                          showCheckmark: false,
-                          avatar: Icon(
-                            mode == ThemeMode.light
-                                ? Icons.light_mode_outlined
-                                : Icons.dark_mode_outlined,
-                            size: 18,
+                    Row(
+                      children: [
+                        _rowIcon(context, Icons.notifications_none_rounded),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                s.settingsDeviceNotifications,
+                                style: theme.textTheme.bodyLarge?.copyWith(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const SizedBox(height: 2),
+                              Text(
+                                enabled
+                                    ? s.settingsNotificationsHint
+                                    : s.settingsNotificationsOff,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
                           ),
-                          label: Text(
-                            mode == ThemeMode.light
-                                ? s.lightTheme
-                                : s.darkTheme,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                          selected: controller.themeMode == mode,
-                          onSelected: controller.preferencesSaving
+                        ),
+                        const SizedBox(width: 8),
+                        Switch.adaptive(
+                          key: const ValueKey('settings-notifications-enable'),
+                          value: enabled,
+                          onChanged: _enablingNotifications
                               ? null
-                              : (_) async {
-                                  final saved = await controller.setTheme(mode);
-                                  if (!saved && context.mounted) {
-                                    _showMessage(
-                                      controller.error ?? s.saveError,
-                                    );
-                                  }
-                                },
+                              : (value) => value
+                                    ? _enableNotifications()
+                                    : notifications
+                                          .disableDeviceNotifications(),
+                        ),
+                      ],
+                    ),
+                    if (notifications.permissionDenied) ...[
+                      const SizedBox(height: 10),
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: Text(
+                          s.notificationsPermission,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.error,
+                          ),
                         ),
                       ),
                     ],
                   ],
                 ),
-                const Divider(height: 24),
-                ListTile(
-                  key: const ValueKey('settings-language-picker'),
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.language_outlined),
-                  title: Text(s.language),
-                  subtitle: Text(
-                    languageNames(s)[controller.language] ??
-                        controller.language,
-                  ),
-                  trailing: const Icon(Icons.chevron_right_rounded),
-                  onTap: controller.preferencesSaving
-                      ? null
-                      : () => _chooseLanguage(context),
-                ),
-              ],
-            ),
-          ),
+              ),
+            );
+          },
         ),
-        const SizedBox(height: 12),
-        ListenableBuilder(
-          listenable: controller.notifications,
-          builder: (context, _) => Card(
-            key: const ValueKey('settings-notifications'),
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    s.notificationsTitle,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 8),
-                  OutlinedButton.icon(
-                    key: const ValueKey('settings-notifications-enable'),
-                    icon: Icon(
-                      _notificationsEnabled
-                          ? Icons.notifications_active_outlined
-                          : Icons.notifications_none,
+        _section(context, s.settingsAccount),
+        Card(
+          child: InkWell(
+            key: const ValueKey('settings-logout'),
+            onTap: controller.logout,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 56),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: Row(
+                  children: [
+                    _rowIcon(
+                      context,
+                      Icons.logout_rounded,
+                      color: colors.error,
                     ),
-                    label: Text(
-                      _notificationsEnabled
-                          ? s.notificationsEnabled
-                          : s.notificationsEnable,
-                      textAlign: TextAlign.center,
-                    ),
-                    onPressed: _enablingNotifications
-                        ? null
-                        : _enableNotifications,
-                  ),
-                  if (controller.notifications.permissionDenied) ...[
-                    const SizedBox(height: 8),
-                    Text(
-                      s.notificationsPermission,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        s.logoutAccount,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w500,
+                          color: colors.error,
+                        ),
                       ),
                     ),
                   ],
-                ],
+                ),
               ),
             ),
-          ),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          width: double.infinity,
-          child: OutlinedButton.icon(
-            onPressed: controller.logout,
-            icon: const Icon(Icons.logout_rounded, size: 20),
-            label: Text(s.logoutAccount),
           ),
         ),
       ],
@@ -329,14 +589,20 @@ class _ProfileAvatar extends StatelessWidget {
     final initials = user.initials.isEmpty ? 'BC' : user.initials;
     final image = controller.avatarBytes;
     final fallback = Center(
-      child: Text(initials, style: Theme.of(context).textTheme.titleMedium),
+      child: Text(
+        initials,
+        style: Theme.of(context).textTheme.titleLarge?.copyWith(
+          color: const Color(0xFF4C1D95),
+          fontWeight: FontWeight.w700,
+        ),
+      ),
     );
     return SizedBox(
-      width: 56,
-      height: 56,
+      width: 68,
+      height: 68,
       child: ClipOval(
         child: ColoredBox(
-          color: Theme.of(context).colorScheme.secondaryContainer,
+          color: const Color(0xFFDDD6FE),
           child: Stack(
             fit: StackFit.expand,
             children: [

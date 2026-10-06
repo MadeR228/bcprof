@@ -6,9 +6,14 @@ import 'package:flutter/material.dart';
 import 'api/api_repository.dart';
 import 'api/session_store.dart';
 import 'localization/app_localizations.dart';
+import 'models/advance_rules.dart';
 import 'models/directory_models.dart';
+import 'models/extra_shift.dart';
 import 'models/models.dart';
+import 'models/request_feed.dart';
 import 'models/transport_models.dart';
+import 'models/trip_cache.dart';
+import 'models/user_list.dart';
 import 'notifications/notification_device.dart';
 import 'notifications/notifications_controller.dart';
 
@@ -40,21 +45,138 @@ class AppController extends ChangeNotifier {
   String language = 'ru';
   bool preferencesSaving = false;
   bool experienceLoading = false;
+
+  /// The page of the employee list on screen: [usersPage] of [usersPages]
+  /// for [usersQuery], in the server's order. It is never the whole staff;
+  /// another page, a filter or a search asks the server again, and search
+  /// fields elsewhere ask it with [findUsers].
   List<AppUser> users = const [];
+  UserListQuery usersQuery = const UserListQuery();
+  int usersPage = 1;
+  int usersPages = 1;
+
+  /// How many accounts [usersQuery] matches on all pages together.
+  int usersTotal = 0;
+  bool usersLoading = false;
+  String? usersError;
+  UserCounts userCounts = const UserCounts();
+  int _usersGeneration = 0;
+  // Accounts seen in list pages and searches, for lookups by id.
+  final _knownUsers = <String, AppUser>{};
   List<RoleDefinition> roles = const [];
   List<Workplace> workplaces = const [];
-  List<TransportRoute> routes = const [];
   List<Vehicle> vehicles = const [];
+
+  /// The trips of the signed-in driver or worker around today. An
+  /// administrator reads trips one date at a time; see [dayTrips].
   List<DriverAssignment> driverAssignments = const [];
+
+  /// The page of standing trips on screen - commutes by the employees'
+  /// schedule first, then standing trips by days of the week: [standingPage]
+  /// of [standingPages] for the words of [standingSearch]. The server keeps
+  /// the rest and does the searching. Only settings are kept here; the days
+  /// of a standing trip are read when a date is opened.
+  List<StandingTrip> standingTrips = const [];
+  String standingSearch = '';
+  int standingPage = 1;
+  int standingPages = 1;
+
+  /// How many standing trips [standingSearch] finds on all pages together.
+  int standingTotal = 0;
+  bool standingLoading = false;
+  String? standingError;
+  int _standingGeneration = 0;
+
+  /// The standing trips by days of the week on that page: one record for
+  /// all the days a shift is worked.
+  List<TripSeries> get tripSeries => [
+    for (final item in standingTrips) ?item.series,
+  ];
+
+  /// The commutes by the employees' schedule on that page: chosen people
+  /// and, for every shift, a trip to work and a trip back.
+  List<TripPlan> get tripPlans => [
+    for (final item in standingTrips) ?item.plan,
+  ];
+
+  /// What an administrator has to look at in transport.
+  List<TransportIssue> transportIssues = const [];
+
+  /// The figures of the transport page, counted by the server.
+  TransportSummary transportSummary = const TransportSummary();
+
+  /// The date whose trips an administrator looks at, and the trips that
+  /// leave on it. Another date is read when it is opened and kept: coming
+  /// back to it asks nothing while nothing has changed.
+  DateTime tripsDate = _dateOf(DateTime.now());
+  List<DriverAssignment> dayTrips = const [];
+  bool dayTripsLoading = false;
+  String? dayTripsError;
+  int _dayTripsGeneration = 0;
+
+  /// Goes up whenever trips may have changed. A page that shows trips reads
+  /// the ones on screen again; every other date waits until it is opened.
+  int tripsRevision = 0;
+  final _tripDays = AnswerCache<TripDayKey, List<DriverAssignment>>();
+  final _tripCalendars = AnswerCache<TripCalendarKey, TripCalendar>();
+
+  // An action that knows which trips it changed has said so itself.
+  bool _tripChangeKnown = false;
+
+  // The revision of trips the figures were last read for.
+  int _figuresRevision = -1;
+
+  /// Whether the counters and what needs a look were read before trips last
+  /// changed.
+  bool get transportFiguresStale => _figuresRevision != tripsRevision;
+
+  static DateTime _dateOf(DateTime value) =>
+      DateTime(value.year, value.month, value.day);
+
+  /// The page of the shared stops on screen: [stopsPage] of [stopsPages]
+  /// for [stopsQuery]. The server keeps the rest and does the searching.
+  List<TransportStop> stops = const [];
+  String stopsQuery = '';
+  int stopsPage = 1;
+  int stopsPages = 1;
+  int stopsTotal = 0;
+  bool stopsLoading = false;
+  bool stopsLoaded = false;
+  String? stopsError;
+  int _stopsGeneration = 0;
   List<ShiftType> shiftTypes = const [];
-  List<ShiftRequest> shiftRequests = const [];
-  List<AdvanceRequest> advanceRequests = const [];
-  List<OvertimeRequest> overtimeRequests = const [];
-  List<SickLeaveRequest> sickLeaveRequests = const [];
+
+  /// The page of requests on screen: [requestsPage] of [requestsPages] for
+  /// [requestsQuery], newest first, of every kind together. The server keeps
+  /// the rest; another page, a filter or a search asks it again.
+  List<RequestEntry> requests = const [];
+  RequestQuery requestsQuery = const RequestQuery();
+  int requestsPage = 1;
+  int requestsPages = 1;
+
+  /// How many requests [requestsQuery] matches on all pages together.
+  int requestsTotal = 0;
   bool requestsLoading = false;
   String? requestsError;
+  int _requestsGeneration = 0;
+  // Whose requests the page shows; another account or workspace starts anew.
+  String? _requestsOwner;
+
+  /// How many requests wait for a decision, counted by the server.
+  RequestCounts requestCounts = const RequestCounts();
+
+  /// The signed-in worker's own request for an extra shift that still waits
+  /// for a decision; the home page reminds of it.
+  ShiftRequest? pendingShiftRequest;
+
+  /// What the signed-in employee can take as an advance and from which
+  /// salary, as the server counts it. Null for an administrator, until it is
+  /// read, and with a server that does not report it.
+  AdvanceBalance? advanceBalance;
   ShiftSchedule? shiftSchedule;
-  UserRouteStopAssignment? myRouteStopAssignment;
+
+  /// The stop the signed-in worker boards at today, if one is assigned.
+  UserStopAssignment? myStop;
   List<ShiftRotationPlan> selectedShiftRotations = const [];
   PayrollReport? payrollReport;
   int requestDecisionsRevision = 0;
@@ -69,9 +191,40 @@ class AppController extends ChangeNotifier {
   List<WorkLog> workLogs = const [];
   DriverTrackingFeed? driverTrackingFeed;
   DriverTrackingState? myDriverTracking;
-  DirectoryFeed? directoryFeed;
+
+  /// The page of the team directory on screen: [directoryPage] of
+  /// [directoryPages] for [directoryQuery].
+  List<DirectoryPerson> directoryPeople = const [];
+  DirectoryListQuery directoryQuery = const DirectoryListQuery();
+  int directoryPage = 1;
+  int directoryPages = 1;
+
+  /// How many people [directoryQuery] matches on all its pages.
+  int directoryTotal = 0;
+  bool directoryLoaded = false;
   bool directoryLoading = false;
   String? directoryError;
+  int _directoryGeneration = 0;
+
+  /// The page of trip handover requests on a driver's screen:
+  /// [handoverPage] of [handoverPages] for [handoverQuery], newest first.
+  List<DriverHandoverRequest> handoverRequests = const [];
+  HandoverQuery handoverQuery = const HandoverQuery();
+  int handoverPage = 1;
+  int handoverPages = 1;
+
+  /// How many requests [handoverQuery] matches on all its pages.
+  int handoverTotal = 0;
+  bool handoverLoaded = false;
+  bool handoverLoading = false;
+  String? handoverError;
+  int _handoverGeneration = 0;
+
+  /// Colleagues on the same shift today, for the home page of a worker.
+  int? teamOnShiftCount;
+  // Photos already downloaded, newest last. Their URLs carry a version, so a
+  // kept photo never goes stale.
+  final _avatars = <String, _Avatar>{};
   bool trackingLoading = false;
   bool trackingPublishing = false;
   bool _liveRefreshInProgress = false;
@@ -134,37 +287,231 @@ class AppController extends ChangeNotifier {
     return AccountKind.worker;
   }
 
-  List<ShiftRequest> get pendingShiftRequests => shiftRequests
-      .where((request) => request.status == 'pending')
-      .toList(growable: false);
+  /// The requests the list of the signed-in account opens with: those that
+  /// wait for an administrator's decision, or all an employee has made.
+  RequestQuery get defaultRequestsQuery =>
+      activeExperienceKind == AccountKind.admin
+      ? RequestQuery.waiting
+      // Named explicitly: an administrator working as an employee would
+      // otherwise be answered with everybody's requests.
+      : RequestQuery(userId: currentUser?.id);
 
-  List<AdvanceRequest> get pendingAdvanceRequests => advanceRequests
-      .where((request) => request.status == AdvanceRequestStatus.pending)
-      .toList(growable: false);
+  /// The signed-in worker's own waiting request for an extra shift.
+  RequestQuery get _ownPendingShift => RequestQuery(
+    kind: RequestKind.shift,
+    status: 'pending',
+    userId: currentUser?.id,
+  );
 
-  List<OvertimeRequest> get pendingOvertimeRequests =>
-      overtimeRequests.where((r) => r.status == 'pending').toList();
+  void _showRequests(RequestPage page) {
+    requests = page.items;
+    requestsPage = page.page;
+    requestsPages = page.pages;
+    requestsTotal = page.total;
+    requestsError = null;
+  }
 
-  Future<List<OvertimeRequest>> _getOvertimeRequests(String authToken) async {
+  /// Reads everything the app shows about requests: the page on screen, the
+  /// number that waits, and a worker's own waiting extra shift. Throws when
+  /// the server cannot be read.
+  Future<void> _readRequests(String authToken) async {
+    final generation = ++_requestsGeneration;
+    final values = await Future.wait([
+      repository.getRequestPage(
+        authToken,
+        query: requestsQuery,
+        page: requestsPage,
+      ),
+      repository.getRequestCounts(authToken),
+      if (activeExperienceKind == AccountKind.worker)
+        repository.getRequestPage(authToken, query: _ownPendingShift, limit: 1),
+    ]);
+    if (token != authToken) return;
+    if (generation == _requestsGeneration) {
+      _showRequests(values[0] as RequestPage);
+      // A page asked for meanwhile gave way to this answer.
+      requestsLoading = false;
+    }
+    requestCounts = values[1] as RequestCounts;
+    pendingShiftRequest = values.length > 2
+        ? (values[2] as RequestPage).items.firstOrNull?.shift
+        : null;
+  }
+
+  /// Rereads the requests after something changed them. A failure is
+  /// ignored: the change that led here has succeeded, and the next load
+  /// brings the page up to date.
+  Future<void> _reloadRequests() async {
+    final authToken = token;
+    if (authToken == null) return;
     try {
-      return await repository.getOvertimeRequests(authToken);
-    } on RepositoryException catch (exception) {
-      // Allow a client rollout before the expand-only API deployment finishes.
-      if (exception.statusCode != 404) rethrow;
-      return const [];
+      await _readRequests(authToken);
+    } catch (_) {
+      // The page on screen stays as it is.
     }
   }
 
-  Future<List<SickLeaveRequest>> _getSickLeaveRequests(String authToken) async {
+  /// Reads page [page] of the requests for [query]; the current query and
+  /// page when omitted. A changed query starts from its first page. The page
+  /// on screen stays in place until the answer arrives.
+  Future<void> loadRequests({RequestQuery? query, int? page}) async {
+    final authToken = token;
+    if (authToken == null) return;
+    final generation = ++_requestsGeneration;
+    final asked = query ?? requestsQuery;
+    final number = page ?? (asked == requestsQuery ? requestsPage : 1);
+    requestsQuery = asked;
+    requestsLoading = true;
+    requestsError = null;
+    notifyListeners();
     try {
-      return await repository.getSickLeaveRequests(authToken);
+      final answer = await repository.getRequestPage(
+        authToken,
+        query: asked,
+        page: number,
+      );
+      if (generation != _requestsGeneration || token != authToken) return;
+      _showRequests(answer);
     } on RepositoryException catch (exception) {
-      // A new optional module must not turn valid credentials into a login
-      // failure while the client and API are being upgraded independently.
-      // Authentication/server errors still propagate; writes never fall back.
-      if (exception.statusCode != 404) rethrow;
-      return const [];
+      if (generation != _requestsGeneration) return;
+      if (exception.statusCode == 404) {
+        // An API that cannot page requests yet has none to show.
+        _showRequests(const RequestPage(items: []));
+        return;
+      }
+      requestsError = exception.message;
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+      }
+    } catch (_) {
+      if (generation != _requestsGeneration) return;
+      requestsError = S.current.requestsLoadFailed;
+    } finally {
+      if (generation == _requestsGeneration && !_disposed) {
+        requestsLoading = false;
+        notifyListeners();
+      }
     }
+  }
+
+  void _showHandoverRequests(DriverHandoverPage page) {
+    handoverRequests = page.items;
+    handoverPage = page.page;
+    handoverPages = page.pages;
+    handoverTotal = page.total;
+    handoverLoaded = true;
+    handoverError = null;
+  }
+
+  void _resetHandoverRequests() {
+    _handoverGeneration += 1;
+    handoverRequests = const [];
+    handoverQuery = const HandoverQuery();
+    handoverPage = 1;
+    handoverPages = 1;
+    handoverTotal = 0;
+    handoverLoaded = false;
+    handoverLoading = false;
+    handoverError = null;
+  }
+
+  /// Reads page [page] of the handover requests for [query]; the current
+  /// query and page when omitted. A changed query starts from its first
+  /// page. The page on screen stays in place until the answer arrives.
+  Future<void> loadHandoverRequests({HandoverQuery? query, int? page}) async {
+    final authToken = token;
+    if (authToken == null) return;
+    final generation = ++_handoverGeneration;
+    final asked = query ?? handoverQuery;
+    final number = page ?? (asked == handoverQuery ? handoverPage : 1);
+    handoverQuery = asked;
+    handoverLoading = true;
+    handoverError = null;
+    notifyListeners();
+    try {
+      final answer = await repository.getDriverHandoverPage(
+        authToken,
+        query: asked,
+        page: number,
+      );
+      if (generation != _handoverGeneration || token != authToken) return;
+      _showHandoverRequests(answer);
+    } on RepositoryException catch (exception) {
+      if (generation != _handoverGeneration) return;
+      handoverError = exception.message;
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+      }
+    } catch (_) {
+      if (generation != _handoverGeneration) return;
+      handoverError = S.current.requestsLoadFailed;
+    } finally {
+      if (generation == _handoverGeneration && !_disposed) {
+        handoverLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Rereads the page of handover requests on screen after something changed
+  /// them. Nothing is read before the page was first opened, and a failure
+  /// is ignored: the next load brings the page up to date.
+  Future<void> _reloadHandoverRequests(String authToken) async {
+    if (!handoverLoaded) return;
+    final generation = _handoverGeneration;
+    try {
+      final answer = await repository.getDriverHandoverPage(
+        authToken,
+        query: handoverQuery,
+        page: handoverPage,
+      );
+      // A page asked for meanwhile is newer than this answer.
+      if (generation == _handoverGeneration && token == authToken) {
+        _showHandoverRequests(answer);
+      }
+    } catch (_) {
+      // The page on screen stays as it is.
+    }
+  }
+
+  /// Brings the page of handover requests up to date after a request was
+  /// sent or answered elsewhere in the app.
+  Future<void> refreshHandoverRequests() async {
+    final authToken = token;
+    if (authToken == null) return;
+    await _reloadHandoverRequests(authToken);
+    if (!_disposed && token == authToken) notifyListeners();
+  }
+
+  /// Answers a handover request the signed-in driver received. Returns what
+  /// went wrong, or null when the answer was given.
+  Future<String?> decideHandover(
+    DriverHandoverRequest request, {
+    required bool accept,
+  }) async {
+    final authToken = token;
+    if (authToken == null) return S.current.m618;
+    String? problem;
+    try {
+      await repository.decideDriverHandover(
+        authToken,
+        request.id,
+        accept: accept,
+      );
+    } on RepositoryException catch (exception) {
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+        notifyListeners();
+        return exception.message;
+      }
+      // Answered already, or the trip has left: show what is true now.
+      problem = exception.message;
+    }
+    if (_disposed || token != authToken) return problem;
+    await _reloadHandoverRequests(authToken);
+    // A trip taken over is the driver's own from now on.
+    await refreshDriverAssignments();
+    return problem;
   }
 
   Future<void> initialize() async {
@@ -260,36 +607,35 @@ class AppController extends ChangeNotifier {
   Future<void> _loadSessionData() async {
     final authToken = token!;
     final experience = activeExperienceKind;
-    final values = await Future.wait([
-      repository.getShiftTypes(authToken),
-      repository.getShiftRequests(authToken),
-    ]);
-    shiftTypes = values[0] as List<ShiftType>;
-    overtimeRequests = await _getOvertimeRequests(authToken);
-    sickLeaveRequests = await _getSickLeaveRequests(authToken);
-    final loadedRequests = values[1] as List<ShiftRequest>;
-    shiftRequests = experience == AccountKind.worker
-        ? loadedRequests
-              .where(
-                (request) => request.userId != null
-                    ? request.userId == currentUser?.id
-                    : request.userName == currentUser?.displayName,
-              )
-              .toList(growable: false)
-        : loadedRequests;
-    try {
-      advanceRequests = await repository.getAdvanceRequests(authToken);
-    } on RepositoryException catch (exception) {
-      // During a rolling deployment the older API has no advances route yet.
-      if (exception.statusCode != 404) rethrow;
-      advanceRequests = const [];
+    shiftTypes = await repository.getShiftTypes(authToken);
+    // Another account or workspace opens its own list from the first page;
+    // a refresh of the same one keeps the page and filters on screen.
+    final owner = '$authToken|${experience.name}|${currentUser?.id}';
+    if (_requestsOwner != owner) {
+      _requestsOwner = owner;
+      requests = const [];
+      requestsQuery = defaultRequestsQuery;
+      requestsPage = 1;
+      requestsPages = 1;
+      requestsTotal = 0;
     }
+    try {
+      await _readRequests(authToken);
+    } on RepositoryException catch (exception) {
+      // An API that cannot page requests yet shows none instead of failing
+      // the sign-in.
+      if (exception.statusCode != 404) rethrow;
+      requests = const [];
+      requestCounts = const RequestCounts();
+      pendingShiftRequest = null;
+    }
+    advanceBalance = experience == AccountKind.admin
+        ? null
+        : await _readAdvanceBalance(authToken);
     if (experience != AccountKind.admin) {
-      users = const [];
+      _resetUsers();
       roles = const [];
       workplaces = const [];
-      final loadedRoutes = await repository.getRoutes(authToken);
-      routes = _routesForExperience(loadedRoutes, experience);
       final today = DateTime.now();
       try {
         final loadedAssignments = (await repository.getDriverAssignments(
@@ -306,9 +652,13 @@ class AppController extends ChangeNotifier {
         driverAssignments = const [];
       }
     } else {
-      routes = const [];
       vehicles = const [];
       driverAssignments = const [];
+    }
+    if (experience != AccountKind.admin) {
+      _resetStandingTrips();
+      transportIssues = const [];
+      _resetTrips();
     }
     if (experience == AccountKind.worker) {
       final today = DateTime.now();
@@ -337,12 +687,13 @@ class AppController extends ChangeNotifier {
         );
       }
       try {
-        myRouteStopAssignment = await repository.getMyRouteStop(authToken);
+        myStop = await repository.getMyStop(authToken);
       } on RepositoryException catch (exception) {
         if (exception.statusCode != 404) rethrow;
-        // Older deployed APIs may not expose personal boarding stops yet.
-        myRouteStopAssignment = null;
+        // Older deployed APIs may not expose personal stops yet.
+        myStop = null;
       }
+      await _loadTeamOnShiftCount(authToken);
       try {
         myPayrollReport = await repository.getMyPayrollReport(
           authToken,
@@ -358,7 +709,7 @@ class AppController extends ChangeNotifier {
       }
     } else {
       shiftSchedule = null;
-      myRouteStopAssignment = null;
+      myStop = null;
       myPayrollReport = null;
     }
     if (experience == AccountKind.driver) {
@@ -374,10 +725,12 @@ class AppController extends ChangeNotifier {
           workdayOpen: currentWorkday?.isOpen ?? false,
         );
       }
+      await _reloadHandoverRequests(authToken);
     } else {
       currentWorkday = null;
       workLogs = const [];
       myDriverTracking = null;
+      _resetHandoverRequests();
     }
     _scheduleShiftCompletionRefresh();
   }
@@ -426,22 +779,6 @@ class AppController extends ChangeNotifier {
     ).add(Duration(minutes: shift.durationMinutes));
   }
 
-  List<TransportRoute> _routesForExperience(
-    List<TransportRoute> source,
-    AccountKind experience,
-  ) {
-    final user = currentUser;
-    if (user == null || experience == AccountKind.admin) return source;
-    return switch (experience) {
-      AccountKind.driver => source,
-      AccountKind.worker =>
-        source
-            .where((route) => route.workplaceId == user.workplaceId)
-            .toList(growable: false),
-      AccountKind.admin => source,
-    };
-  }
-
   List<DriverAssignment> _assignmentsForExperience(
     List<DriverAssignment> source,
     AccountKind experience,
@@ -453,35 +790,887 @@ class AppController extends ChangeNotifier {
         source
             .where((assignment) => assignment.driverUserId == user.id)
             .toList(growable: false),
+      // The server lists a worker the trips he is a passenger of.
       AccountKind.worker =>
         source
-            .where((assignment) => assignment.workplaceId == user.workplaceId)
+            .where((assignment) => assignment.isPassenger)
             .toList(growable: false),
       AccountKind.admin => source,
     };
   }
 
+  // ------------------------------------------- trips, a date at a time --
+
+  /// Whose answers the kept trips are: another account never sees them.
+  String get _tripAccount => currentUser?.id ?? '';
+
+  TripDayKey _dayKey(DateTime date, {TripScope? scope, String? driverUserId}) =>
+      TripDayKey(
+        account: _tripAccount,
+        date: dateOnly(date),
+        scope: scope,
+        driverUserId: driverUserId,
+      );
+
+  /// Whether the trips of [tripsDate] have to be read before they are shown.
+  bool get dayTripsStale => !_tripDays.isCurrent(_dayKey(tripsDate));
+
+  /// Whether the server keeps the trips of [date] ready: later days of a
+  /// standing trip are made when they are opened.
+  bool tripsReadyOn(DateTime date) {
+    final until = transportSummary.horizonUntil;
+    return until.isEmpty || dateOnly(date).compareTo(until) <= 0;
+  }
+
+  Future<List<DriverAssignment>> _readTripDay(
+    TripDayKey key, {
+    bool refresh = false,
+  }) {
+    final authToken = token!;
+    final day = DateTime.parse(key.date);
+    return _tripDays.read(
+      key,
+      () async => (await repository.getDriverAssignments(
+        authToken,
+        from: day,
+        to: day,
+        scope: key.scope,
+        driverUserId: key.driverUserId,
+      )).items,
+      refresh: refresh,
+    );
+  }
+
+  /// Shows the trips of [date] - of [tripsDate] when omitted. What is kept
+  /// of the day is shown at once and read again only when it is stale or
+  /// [refresh] asks for it. When another date is opened before the answer
+  /// comes, the answer is kept for its own day and not shown.
+  Future<void> openTripDay({DateTime? date, bool refresh = false}) async {
+    if (token == null) return;
+    final generation = ++_dayTripsGeneration;
+    tripsDate = _dateOf(date ?? tripsDate);
+    final key = _dayKey(tripsDate);
+    dayTrips = _tripDays.peek(key) ?? const [];
+    dayTripsError = null;
+    if (!refresh && _tripDays.isCurrent(key)) {
+      dayTripsLoading = false;
+      notifyListeners();
+      return;
+    }
+    dayTripsLoading = true;
+    notifyListeners();
+    try {
+      final trips = await _readTripDay(key, refresh: refresh);
+      if (generation != _dayTripsGeneration) return;
+      dayTrips = trips;
+    } on RepositoryException catch (exception) {
+      if (generation != _dayTripsGeneration) return;
+      dayTripsError = exception.message;
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+      }
+    } catch (_) {
+      if (generation != _dayTripsGeneration) return;
+      dayTripsError = S.current.tripsLoadFailed;
+    } finally {
+      if (generation == _dayTripsGeneration && !_disposed) {
+        dayTripsLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// The trips of [date] for a dialog: all of them, the days of [scope] or
+  /// those of one driver. Kept answers are used while they are current, and
+  /// a day read as a whole answers for its parts. A day of [scope] further
+  /// ahead than the server keeps trips ready is made by this very request.
+  Future<List<DriverAssignment>> tripsOn(
+    DateTime date, {
+    TripScope? scope,
+    String? driverUserId,
+  }) async {
+    final whole = _dayKey(date);
+    final ready = scope == null || tripsReadyOn(date);
+    if ((scope != null || driverUserId != null) &&
+        ready &&
+        _tripDays.isCurrent(whole)) {
+      return [
+        for (final trip in _tripDays.peek(whole)!)
+          if ((scope == null || scope.holds(trip)) &&
+              (driverUserId == null || trip.driverUserId == driverUserId))
+            trip,
+      ];
+    }
+    final trips = await _readTripDay(
+      _dayKey(date, scope: scope, driverUserId: driverUserId),
+    );
+    // Making a far day may have found its crew taken: that is an issue now.
+    if (!ready) unawaited(refreshTransportFigures());
+    return trips;
+  }
+
+  TripCalendarKey _calendarKey(TripScope scope, DateTime month) =>
+      TripCalendarKey(
+        account: _tripAccount,
+        scope: scope,
+        from: dateOnly(DateTime(month.year, month.month)),
+        to: dateOnly(DateTime(month.year, month.month + 1, 0)),
+      );
+
+  /// Whether the kept calendar of [scope] for [month] can still be shown.
+  bool tripCalendarCurrent(TripScope scope, DateTime month) =>
+      _tripCalendars.isCurrent(_calendarKey(scope, month));
+
+  /// The calendar of [scope] for the month [month] lies in: the days its
+  /// trips leave on, without the trips. Read when the month is shown and
+  /// kept until trips change.
+  Future<TripCalendar> tripCalendar(TripScope scope, DateTime month) {
+    final authToken = token!;
+    return _tripCalendars.read(
+      _calendarKey(scope, month),
+      () => repository.getTripCalendar(
+        authToken,
+        scope: scope,
+        from: DateTime(month.year, month.month),
+        to: DateTime(month.year, month.month + 1, 0),
+      ),
+    );
+  }
+
+  /// Rereads the counters of the transport page and what needs a look.
+  Future<void> refreshTransportFigures() async {
+    final authToken = token;
+    if (authToken == null || activeExperienceKind != AccountKind.admin) return;
+    final revision = tripsRevision;
+    try {
+      final values = await Future.wait([
+        repository.getTransportSummary(authToken),
+        repository.getTransportIssues(authToken),
+      ]);
+      if (_disposed || token != authToken) return;
+      transportSummary = values[0] as TransportSummary;
+      transportIssues = values[1] as List<TransportIssue>;
+      _figuresRevision = revision;
+      notifyListeners();
+    } catch (_) {
+      // The figures on screen stay as they are.
+    }
+  }
+
+  /// Trips may have changed: what is kept of them is read again when it is
+  /// next shown. [dates] narrows this to the trips leaving on these days;
+  /// without it every kept day and calendar is stale.
+  void _tripsChanged({Iterable<String>? dates}) {
+    final days = dates?.toSet();
+    _tripDays.markStale(days == null ? null : (key) => days.contains(key.date));
+    _tripCalendars.markStale(
+      days == null
+          ? null
+          : (key) => days.any(
+              (date) =>
+                  date.compareTo(key.from) >= 0 && date.compareTo(key.to) <= 0,
+            ),
+    );
+    tripsRevision += 1;
+  }
+
+  /// Puts a saved trip in the place of its earlier copy wherever one is
+  /// kept or shown, or takes it out when it is [removed] or has moved to
+  /// another day.
+  void _showSavedTrip(DriverAssignment saved, {bool removed = false}) {
+    List<DriverAssignment>? swap(List<DriverAssignment> trips, String? date) {
+      if (!trips.any((trip) => trip.id == saved.id)) return null;
+      final stays = !removed && (date == null || saved.serviceDate == date);
+      return [
+        for (final trip in trips)
+          if (trip.id != saved.id) trip else if (stays) saved,
+      ];
+    }
+
+    _tripDays.update((key, trips) => swap(trips, key.date));
+    dayTrips = swap(dayTrips, dateOnly(tripsDate)) ?? dayTrips;
+  }
+
+  /// What follows a change of dated trips: their days and the calendars of
+  /// those days are read again when next shown, and the figures they touch
+  /// - the counters, what needs a look and the counts of their standing
+  /// trips - are read now. No other day is asked for.
+  Future<void> _afterTripChange(Iterable<DriverAssignment> trips) async {
+    final authToken = token!;
+    _tripChangeKnown = true;
+    _tripsChanged(dates: {for (final trip in trips) trip.serviceDate});
+    await Future.wait([
+      refreshTransportFigures(),
+      for (final id in {
+        for (final trip in trips)
+          if (trip.planId == null) ?trip.seriesId,
+      })
+        _refreshTripSeries(authToken, id),
+      for (final id in {for (final trip in trips) ?trip.planId})
+        _refreshTripPlan(authToken, id),
+    ]);
+  }
+
+  /// What follows a change of what trips are made from - the settings of a
+  /// standing trip, a commute, a stop: every kept day is stale, and the
+  /// figures are read now.
+  Future<void> _afterSettingsChange() async {
+    _tripsChanged();
+    await refreshTransportFigures();
+  }
+
+  void _showStandingTrips(StandingTripPage page) {
+    standingTrips = page.items;
+    standingPage = page.page;
+    standingPages = page.pages;
+    standingTotal = page.total;
+    standingError = null;
+  }
+
+  void _resetStandingTrips() {
+    _standingGeneration += 1;
+    standingTrips = const [];
+    standingSearch = '';
+    standingPage = 1;
+    standingPages = 1;
+    standingTotal = 0;
+    standingLoading = false;
+    standingError = null;
+  }
+
+  /// Reads page [page] of the standing trips for the words of [search]; the
+  /// page and the words on screen when omitted. Other words start from
+  /// their first page. The page on screen stays until the answer arrives.
+  Future<void> loadStandingTrips({String? search, int? page}) async {
+    final authToken = token;
+    if (authToken == null) return;
+    final generation = ++_standingGeneration;
+    final asked = search ?? standingSearch;
+    final number =
+        page ?? (asked.trim() == standingSearch.trim() ? standingPage : 1);
+    standingSearch = asked;
+    standingLoading = true;
+    standingError = null;
+    notifyListeners();
+    try {
+      final answer = await repository.getStandingTripPage(
+        authToken,
+        search: asked,
+        page: number,
+      );
+      if (generation != _standingGeneration || token != authToken) return;
+      _showStandingTrips(answer);
+    } on RepositoryException catch (exception) {
+      if (generation != _standingGeneration) return;
+      standingError = exception.message;
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+      }
+    } catch (_) {
+      if (generation != _standingGeneration) return;
+      standingError = S.current.tripsLoadFailed;
+    } finally {
+      if (generation == _standingGeneration && !_disposed) {
+        standingLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Rereads the page of standing trips on screen after one was saved or
+  /// removed: its place in the list and the number of pages may have
+  /// changed. A failure leaves the page as it is.
+  Future<void> _reloadStandingTrips(String authToken) async {
+    final generation = _standingGeneration;
+    try {
+      final answer = await repository.getStandingTripPage(
+        authToken,
+        search: standingSearch,
+        page: standingPage,
+      );
+      // A page asked for meanwhile is newer than this answer.
+      if (generation == _standingGeneration && token == authToken) {
+        _showStandingTrips(answer);
+      }
+    } catch (_) {
+      // The next refresh brings it up to date.
+    }
+  }
+
+  /// Puts a standing trip that was read again in the place of its copy on
+  /// the page; one that is on another page waits until that page is read.
+  void _putStandingTrip(StandingTrip current) {
+    standingTrips = [
+      for (final item in standingTrips)
+        if (item.id == current.id &&
+            (item.plan == null) == (current.plan == null))
+          current
+        else
+          item,
+    ];
+  }
+
+  /// Rereads one standing trip: its counters and single dates change with
+  /// its days. A failure leaves the copy on screen.
+  Future<void> _refreshTripSeries(String authToken, String id) async {
+    try {
+      final current = await repository.getTripSeriesById(authToken, id);
+      if (token != authToken) return;
+      if (current == null) {
+        await _reloadStandingTrips(authToken);
+      } else {
+        _putStandingTrip(StandingTrip.series(current));
+      }
+    } catch (_) {
+      // The next refresh brings it up to date.
+    }
+  }
+
+  Future<void> _refreshTripPlan(String authToken, String id) async {
+    try {
+      final current = await repository.getTripPlan(authToken, id);
+      if (token != authToken) return;
+      if (current == null) {
+        await _reloadStandingTrips(authToken);
+      } else {
+        _putStandingTrip(StandingTrip.plan(current));
+      }
+    } catch (_) {
+      // The next refresh brings it up to date.
+    }
+  }
+
+  /// Forgets what an administrator read of trips; reads under way are
+  /// ignored.
+  void _resetTrips() {
+    _tripDays.clear();
+    _tripCalendars.clear();
+    _dayTripsGeneration += 1;
+    transportSummary = const TransportSummary();
+    tripsDate = _dateOf(DateTime.now());
+    dayTrips = const [];
+    dayTripsLoading = false;
+    dayTripsError = null;
+    tripsRevision += 1;
+  }
+
   Future<void> _loadAdminData() async {
     final authToken = token!;
-    final today = DateTime.now();
+    // Only the page of the staff on screen is read.
+    final generation = ++_usersGeneration;
     final values = await Future.wait([
-      repository.getUsers(authToken),
+      repository.getUserPage(
+        authToken,
+        query: usersQuery,
+        page: usersPage,
+        limit: usersPageSize,
+      ),
+      repository.getUserCounts(authToken),
       repository.getRoles(authToken),
       repository.getWorkplaces(authToken),
-      repository.getRoutes(authToken),
       repository.getVehicles(authToken),
-      repository.getDriverAssignments(
+      // The page of standing trips on screen and the figures; the trips of
+      // a date are read when the date is shown.
+      repository.getStandingTripPage(
         authToken,
-        from: DateTime(today.year, today.month, today.day),
-        to: DateTime(today.year, today.month, today.day + 35),
+        search: standingSearch,
+        page: standingPage,
       ),
+      repository.getTransportIssues(authToken),
+      repository.getTransportSummary(authToken),
     ]);
-    users = values[0] as List<AppUser>;
-    roles = values[1] as List<RoleDefinition>;
-    workplaces = values[2] as List<Workplace>;
-    routes = values[3] as List<TransportRoute>;
+    if (generation == _usersGeneration) _showUsers(values[0] as UserPage);
+    userCounts = values[1] as UserCounts;
+    roles = values[2] as List<RoleDefinition>;
+    workplaces = values[3] as List<Workplace>;
     vehicles = values[4] as List<Vehicle>;
-    driverAssignments = (values[5] as DriverAssignmentSchedule).items;
+    _showStandingTrips(values[5] as StandingTripPage);
+    transportIssues = values[6] as List<TransportIssue>;
+    transportSummary = values[7] as TransportSummary;
+    // Whatever is kept of trips was read before this.
+    _tripsChanged();
+    _figuresRevision = tripsRevision;
+  }
+
+  /// Saves a commute by schedule; its trips are made at once for the days
+  /// its people work.
+  Future<bool> saveTripPlan(TripPlanInput input, {TripPlan? plan}) =>
+      _perform(() async {
+        await repository.saveTripPlan(token!, input, id: plan?.id);
+        // Its place in the list may be another now.
+        await _reloadStandingTrips(token!);
+        await _afterSettingsChange();
+      });
+
+  Future<bool> deleteTripPlan(TripPlan plan) => _perform(() async {
+    await repository.deleteTripPlan(token!, plan.id);
+    await _reloadStandingTrips(token!);
+    await _afterSettingsChange();
+  });
+
+  /// The commute as the server holds it now, to start editing from; null
+  /// when it no longer exists, the copy at hand when the server cannot be
+  /// asked. Only this commute is read.
+  Future<TripPlan?> currentTripPlan(TripPlan plan) async {
+    final authToken = token;
+    if (authToken == null) return plan;
+    try {
+      final current = await repository.getTripPlan(authToken, plan.id);
+      if (token != authToken) return current;
+      if (current == null) {
+        await _reloadStandingTrips(authToken);
+      } else {
+        _putStandingTrip(StandingTrip.plan(current));
+      }
+      notifyListeners();
+      return current;
+    } on RepositoryException {
+      return plan;
+    }
+  }
+
+  /// Employees sorted into groups with a common schedule on [date], to
+  /// choose the people of a commute from.
+  Future<List<ScheduleGroup>> scheduleGroups({
+    required DateTime date,
+    String search = '',
+    String? workplaceId,
+  }) => repository.getScheduleGroups(
+    token!,
+    date: dateOnly(date),
+    search: search,
+    workplaceId: workplaceId,
+  );
+
+  /// Workers a search finds, for putting one on a trip by hand.
+  Future<List<AppUser>> searchWorkers(String search) async {
+    final page = await repository.getUserPage(
+      token!,
+      query: UserListQuery(search: search, role: 'worker', active: true),
+      limit: 20,
+    );
+    _remember(page.items);
+    return page.items;
+  }
+
+  /// Stops for a picker: what [search] finds among the stops in use.
+  Future<List<TransportStop>> searchStops(String search) async =>
+      (await repository.getStopPage(
+        token!,
+        search: search,
+        limit: 30,
+        activeOnly: true,
+      )).items;
+
+  /// Reads a page of the shared stops. Without arguments it rereads the page
+  /// on screen; a new search starts from its first page. The page shown
+  /// stays until the new one has come.
+  Future<void> loadStops({String? query, int? page}) async {
+    final authToken = token;
+    if (authToken == null) return;
+    final nextQuery = query ?? stopsQuery;
+    final nextPage = page ?? (query == null ? stopsPage : 1);
+    final generation = ++_stopsGeneration;
+    stopsQuery = nextQuery;
+    stopsLoading = true;
+    stopsError = null;
+    notifyListeners();
+    try {
+      final loaded = await repository.getStopPage(
+        authToken,
+        search: nextQuery,
+        page: nextPage,
+      );
+      if (generation != _stopsGeneration || token != authToken) return;
+      stops = loaded.items;
+      stopsPage = loaded.page;
+      stopsPages = loaded.pages;
+      stopsTotal = loaded.total;
+      stopsLoaded = true;
+    } on RepositoryException catch (exception) {
+      if (generation != _stopsGeneration) return;
+      stopsError = exception.message;
+    } finally {
+      if (generation == _stopsGeneration) {
+        stopsLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// Creates a stop, or changes [stop]. Returns the saved stop, or null
+  /// when it could not be saved.
+  Future<TransportStop?> saveStop(
+    TransportStopInput input, {
+    TransportStop? stop,
+  }) async {
+    TransportStop? saved;
+    final success = await _perform(() async {
+      saved = stop == null
+          ? await repository.createStop(token!, input)
+          : await repository.updateStop(token!, stop.id, input);
+      await _reloadStops();
+    });
+    return success ? saved : null;
+  }
+
+  Future<bool> deleteStop(TransportStop stop) => _perform(() async {
+    await repository.deleteStop(token!, stop.id);
+    await _reloadStops();
+  });
+
+  /// Makes [stop] and [into] one stop: everything that named the first
+  /// names the second afterwards.
+  Future<bool> mergeStop(TransportStop stop, TransportStop into) =>
+      _perform(() async {
+        await repository.mergeStop(token!, stop.id, into.id);
+        await _reloadStops();
+      });
+
+  /// Stops are named on standing trips, commutes and trips: the settings of
+  /// the first two are read again, and every kept day is stale.
+  Future<void> _reloadStops() async {
+    await _reloadTripSettings();
+    if (stopsLoaded) await loadStops();
+  }
+
+  /// Puts a person on a trip by hand, or takes one off. [serviceDate] is the
+  /// day the trip leaves on, when the caller knows it.
+  Future<List<TransportPassenger>?> changeTripPassenger({
+    required String tripId,
+    required String userId,
+    required bool add,
+    String? stopId,
+    String? serviceDate,
+  }) async {
+    List<TransportPassenger>? riders;
+    final success = await _perform(() async {
+      riders = add
+          ? await repository.addTripPassenger(
+              token!,
+              tripId,
+              userId,
+              stopId: stopId,
+            )
+          : await repository.removeTripPassenger(token!, tripId, userId);
+      // Whoever rides this trip now does not ride another of that day.
+      _tripChangeKnown = serviceDate != null;
+      _tripsChanged(dates: serviceDate == null ? null : {serviceDate});
+      await refreshTransportFigures();
+    });
+    return success ? riders : null;
+  }
+
+  Future<bool> createTripSeries(TripSeriesInput input) => _perform(() async {
+    await repository.createTripSeries(token!, input);
+    // Its place in the list is the server's to say.
+    await _reloadStandingTrips(token!);
+    await _afterSettingsChange();
+  });
+
+  Future<bool> updateTripSeries(TripSeries series, TripSeriesInput input) =>
+      _perform(() async {
+        await repository.updateTripSeries(token!, series.id, input);
+        await _reloadStandingTrips(token!);
+        await _afterSettingsChange();
+      });
+
+  Future<bool> deleteTripSeries(TripSeries series) => _perform(() async {
+    await repository.deleteTripSeries(token!, series.id);
+    await _reloadStandingTrips(token!);
+    await _afterSettingsChange();
+  });
+
+  /// The settings of a standing trip as the server holds them now, to start
+  /// editing from: the server adds to them on its own when one of its days
+  /// is removed, and another administrator may have changed them. Null when
+  /// the standing trip no longer exists; the copy at hand when the server
+  /// cannot be asked. Only this standing trip is read.
+  Future<TripSeries?> currentTripSeries(TripSeries series) async {
+    final authToken = token;
+    if (authToken == null) return series;
+    try {
+      final current = await repository.getTripSeriesById(authToken, series.id);
+      if (token != authToken) return current;
+      if (current == null) {
+        await _reloadStandingTrips(authToken);
+      } else {
+        _putStandingTrip(StandingTrip.series(current));
+      }
+      notifyListeners();
+      return current;
+    } on RepositoryException {
+      return series;
+    }
+  }
+
+  /// Rereads the page of standing trips on screen with the figures of the
+  /// transport page; the days they have are stale and wait until they are
+  /// opened. A failure is ignored: the change that led here has succeeded,
+  /// and the next refresh brings the page up to date.
+  Future<void> _reloadTripSettings() async {
+    final authToken = token;
+    if (authToken == null) return;
+    _tripsChanged();
+    try {
+      final values = await Future.wait([
+        _reloadStandingTrips(authToken),
+        repository.getTransportIssues(authToken),
+        repository.getTransportSummary(authToken),
+      ]);
+      if (token != authToken) return;
+      transportIssues = values[1] as List<TransportIssue>;
+      transportSummary = values[2] as TransportSummary;
+      _figuresRevision = tripsRevision;
+    } catch (_) {
+      // Shown lists stay as they are.
+    }
+  }
+
+  /// Forgets the employee list; a read still under way is ignored.
+  void _resetUsers() {
+    _usersGeneration += 1;
+    users = const [];
+    usersQuery = const UserListQuery();
+    usersPage = 1;
+    usersPages = 1;
+    usersTotal = 0;
+    usersLoading = false;
+    usersError = null;
+    userCounts = const UserCounts();
+  }
+
+  void _showUsers(UserPage page) {
+    users = page.items;
+    usersPage = page.page;
+    usersPages = page.pages;
+    usersTotal = page.total;
+    usersLoading = false;
+    usersError = null;
+    _remember(page.items);
+  }
+
+  void _remember(Iterable<AppUser> seen) {
+    for (final user in seen) {
+      _knownUsers[user.id] = user;
+    }
+  }
+
+  /// How long a search field waits for typing to pause before it asks the
+  /// server. The in-memory demo answers at once and needs no pause.
+  Duration get searchDelay => repository is DemoRepository
+      ? Duration.zero
+      : const Duration(milliseconds: 300);
+
+  /// An account seen in a list page or a search, by its id.
+  AppUser? knownUser(String? id) => id == null ? null : _knownUsers[id];
+
+  AppUser? knownUserByLogin(String login) =>
+      _knownUsers.values.where((user) => user.login == login).firstOrNull;
+
+  /// Reads page [page] of the employee list for [query]; the current query
+  /// and page when omitted. A changed query starts from its first page. The
+  /// page on screen stays in place until the answer arrives.
+  Future<void> loadUsers({UserListQuery? query, int? page}) async {
+    final authToken = token;
+    if (authToken == null) return;
+    final generation = ++_usersGeneration;
+    final asked = query ?? usersQuery;
+    final number = page ?? (asked == usersQuery ? usersPage : 1);
+    usersQuery = asked;
+    usersLoading = true;
+    usersError = null;
+    notifyListeners();
+    try {
+      final answer = await repository.getUserPage(
+        authToken,
+        query: asked,
+        page: number,
+        limit: usersPageSize,
+      );
+      if (generation != _usersGeneration || token != authToken) return;
+      _showUsers(answer);
+    } on RepositoryException catch (exception) {
+      if (generation != _usersGeneration) return;
+      usersError = exception.message;
+      await _recordRepositoryError(exception);
+    } catch (_) {
+      if (generation != _usersGeneration) return;
+      usersError = S.current.m626;
+    } finally {
+      if (generation == _usersGeneration && !_disposed) {
+        usersLoading = false;
+        notifyListeners();
+      }
+    }
+  }
+
+  /// People for a search field: the first [limit] accounts matching [text]
+  /// and how many match in all. A failed search finds nobody, so the field
+  /// simply stays empty.
+  Future<UserPage> findUsers(
+    String text, {
+    String? role,
+    AccountKind? kind,
+    bool? active = true,
+    bool? admins,
+    int limit = 20,
+  }) async {
+    const nobody = UserPage(items: [], total: 0);
+    final authToken = token;
+    if (authToken == null) return nobody;
+    try {
+      final page = await repository.getUserPage(
+        authToken,
+        query: UserListQuery(
+          search: text,
+          role: role,
+          kind: kind,
+          active: active,
+          admins: admins,
+        ),
+        limit: limit,
+      );
+      _remember(page.items);
+      return page;
+    } on RepositoryException catch (exception) {
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+        notifyListeners();
+      }
+      return nobody;
+    } catch (_) {
+      return nobody;
+    }
+  }
+
+  /// Makes the accounts behind [ids] known, so [knownUser] can tell their
+  /// login. People named by a report or a trip are looked up this way, a
+  /// request per hundred instead of the whole staff.
+  Future<void> rememberUsers(Iterable<String> ids) async {
+    final authToken = token;
+    final unknown = {
+      for (final id in ids)
+        if (!_knownUsers.containsKey(id)) id,
+    }.toList();
+    if (authToken == null || unknown.isEmpty) return;
+    try {
+      for (var start = 0; start < unknown.length; start += maxPeoplePageSize) {
+        final page = await repository.getUserPage(
+          authToken,
+          query: UserListQuery(
+            ids: unknown.skip(start).take(maxPeoplePageSize).toList(),
+          ),
+          limit: maxPeoplePageSize,
+        );
+        _remember(page.items);
+      }
+    } catch (_) {
+      // Unknown people are simply shown without the extra details.
+    }
+  }
+
+  /// Every active driver who is not an administrator, for choosing who
+  /// drives a trip. Drivers are a small part of the staff, so they are read
+  /// in full, a page at a time.
+  Future<List<AppUser>> activeDrivers() async {
+    final authToken = token;
+    if (authToken == null) return const [];
+    const query = UserListQuery(role: 'driver', active: true, admins: false);
+    final drivers = <AppUser>[];
+    try {
+      String? cursor;
+      do {
+        final page = await repository.getUserPage(
+          authToken,
+          query: query,
+          cursor: cursor,
+          limit: maxPeoplePageSize,
+        );
+        drivers.addAll(page.items);
+        cursor = page.nextCursor;
+      } while (cursor != null);
+      _remember(drivers);
+    } on RepositoryException catch (exception) {
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+        notifyListeners();
+      }
+    } catch (_) {
+      // The drivers read so far are still offered.
+    }
+    return drivers;
+  }
+
+  /// Reads the complete profile of an account. A list row leaves out the
+  /// contacts and the temporary password, which only the editor needs.
+  Future<AppUser?> loadUserProfile(String id) async {
+    if (token == null) return null;
+    AppUser? profile;
+    await _perform(() async {
+      final user = await repository.getUser(token!, id);
+      _knownUsers[user.id] = user;
+      profile = user;
+    });
+    return profile;
+  }
+
+  /// An account by id: one already seen, otherwise read from the server.
+  /// A lookup that fails finds nobody; callers have a fallback for that.
+  Future<AppUser?> userById(String id) async {
+    final known = knownUser(id);
+    final authToken = token;
+    if (known != null || authToken == null) return known;
+    try {
+      final user = await repository.getUser(authToken, id);
+      _knownUsers[user.id] = user;
+      return user;
+    } on RepositoryException catch (exception) {
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+        notifyListeners();
+      }
+      return null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// Rereads the page of the list on screen and the overview figures after
+  /// an account was added, changed or removed. A failure is ignored: the
+  /// change that led here has succeeded, and the next load brings the list
+  /// up to date.
+  Future<void> _refreshUsers() async {
+    final authToken = token;
+    if (authToken == null) return;
+    final generation = ++_usersGeneration;
+    try {
+      final values = await Future.wait([
+        repository.getUserPage(
+          authToken,
+          query: usersQuery,
+          page: usersPage,
+          limit: usersPageSize,
+        ),
+        repository.getUserCounts(authToken),
+      ]);
+      if (token != authToken) return;
+      if (generation == _usersGeneration) _showUsers(values[0] as UserPage);
+      userCounts = values[1] as UserCounts;
+    } catch (_) {
+      // Shown rows stay as they are.
+    }
+  }
+
+  Future<void> _refreshUserCounts() async {
+    final authToken = token;
+    if (authToken == null) return;
+    try {
+      final counts = await repository.getUserCounts(authToken);
+      if (token == authToken) userCounts = counts;
+    } catch (_) {
+      // The figures catch up on the next load.
+    }
   }
 
   Future<void> refreshAdminData() async {
@@ -519,19 +1708,11 @@ class AppController extends ChangeNotifier {
       if (activeExperienceKind == AccountKind.admin) {
         // Refresh incoming requests without clearing the administrator's open
         // route, rotation, or employee editor during an event notification.
-        final requests = await Future.wait([
-          repository.getAdvanceRequests(authToken),
-          repository.getShiftRequests(authToken),
-          _getOvertimeRequests(authToken),
-          _getSickLeaveRequests(authToken),
-        ]);
-        if (token == authToken && !_disposed) {
-          advanceRequests = requests[0] as List<AdvanceRequest>;
-          shiftRequests = requests[1] as List<ShiftRequest>;
-          overtimeRequests = requests[2] as List<OvertimeRequest>;
-          sickLeaveRequests = requests[3] as List<SickLeaveRequest>;
-          notifyListeners();
-        }
+        await _readRequests(authToken);
+        // Somebody may have changed a trip: the kept days are stale, and
+        // only the one on screen is read again.
+        _tripsChanged();
+        if (token == authToken && !_disposed) notifyListeners();
         return;
       }
       final refreshedUser = await repository.getCurrentUser(authToken);
@@ -635,8 +1816,7 @@ class AppController extends ChangeNotifier {
 
     final previous = activeExperienceKind;
     _activeExperienceKind = kind;
-    directoryFeed = null;
-    directoryError = null;
+    _resetDirectory();
     driverTrackingFeed = null;
     experienceLoading = true;
     error = null;
@@ -665,7 +1845,9 @@ class AppController extends ChangeNotifier {
   Future<bool> createUser(CreateUserInput input) async {
     return _perform(() async {
       final user = await repository.createUser(token!, input);
-      users = [...users, user];
+      _knownUsers[user.id] = user;
+      // The new account takes its place in the server's order.
+      await _refreshUsers();
     });
   }
 
@@ -734,23 +1916,10 @@ class AppController extends ChangeNotifier {
 
   Future<bool> createDriverAssignment(DriverAssignmentInput input) async {
     return _perform(() async {
-      final assignment = await repository.createDriverAssignment(token!, input);
-      if (input.repeatUntil == null) {
-        driverAssignments = [...driverAssignments, assignment]
-          ..sort((left, right) => left.departureAt.compareTo(right.departureAt));
-      } else {
-        try {
-          final repeated = await repository.getDriverAssignments(token!,
-            from: DateTime.parse(input.serviceDate),
-            to: DateTime.parse(input.repeatUntil!));
-          final byId = {for (final item in driverAssignments) item.id: item,
-            for (final item in repeated.items) item.id: item};
-          driverAssignments = byId.values.toList()
-            ..sort((left, right) => left.departureAt.compareTo(right.departureAt));
-        } catch (_) {
-          driverAssignments = [...driverAssignments, assignment];
-        }
-      }
+      final created = await repository.createDriverAssignment(token!, input);
+      // Its day is read again when shown: whoever now rides this trip
+      // does not ride another.
+      await _afterTripChange([created]);
     });
   }
 
@@ -764,10 +1933,10 @@ class AppController extends ChangeNotifier {
         assignment.id,
         input,
       );
-      driverAssignments = [
-        for (final item in driverAssignments)
-          if (item.id == assignment.id) updated else item,
-      ]..sort((left, right) => left.departureAt.compareTo(right.departureAt));
+      // Shown at once where the trip is on screen; the day it left and the
+      // day it leaves on now are read again when shown.
+      _showSavedTrip(updated);
+      await _afterTripChange([assignment, updated]);
     });
   }
 
@@ -777,23 +1946,23 @@ class AppController extends ChangeNotifier {
         token!,
         assignment.id,
       );
-      driverAssignments = [
-        for (final item in driverAssignments)
-          if (item.id != assignment.id)
-            item
-          else if (assignment.status != DriverAssignmentStatus.completed)
-            updated,
-      ];
+      // A trip that was over or cancelled already leaves the lists.
+      _showSavedTrip(
+        updated,
+        removed:
+            assignment.status == DriverAssignmentStatus.completed ||
+            assignment.status == DriverAssignmentStatus.cancelled,
+      );
+      await _afterTripChange([assignment]);
     });
   }
 
   Future<bool> archiveDriverAssignment(DriverAssignment assignment) async {
     return _perform(() async {
       await repository.archiveDriverAssignment(token!, assignment.id);
-      driverAssignments = [
-        for (final item in driverAssignments)
-          if (item.id != assignment.id) item,
-      ];
+      _showSavedTrip(assignment, removed: true);
+      // Its standing trip now lists the date as a day without the trip.
+      await _afterTripChange([assignment]);
     });
   }
 
@@ -813,50 +1982,66 @@ class AppController extends ChangeNotifier {
   Future<bool> updateUser(AppUser user, UpdateUserInput input) async {
     return _perform(() async {
       final updated = await repository.updateUser(token!, user.id, input);
-      users = [
-        for (final item in users)
-          if (item.id == user.id) updated else item,
-      ];
+      _knownUsers[updated.id] = updated;
+      if (usersQuery.matches(updated)) {
+        // The row is replaced where it stands.
+        users = [
+          for (final item in users)
+            if (item.id == user.id) updated else item,
+        ];
+        await _refreshUserCounts();
+      } else {
+        // It left the list it no longer belongs to; the page is filled up
+        // again from the server.
+        await _refreshUsers();
+      }
     });
   }
 
-  Future<List<UserRouteStopAssignment>> getUserRouteStops(String userId) async {
+  /// Every stop a worker has had, the newest period first.
+  Future<List<UserStopAssignment>> getUserStops(String userId) async {
     final authToken = token;
     if (authToken == null) return const [];
     try {
-      return await repository.getUserRouteStops(authToken, userId);
+      return await repository.getUserStops(authToken, userId);
     } on RepositoryException catch (exception) {
       if (exception.statusCode == 404) return const [];
       rethrow;
     }
   }
 
-  Future<bool> setUserRouteStop(
+  /// Gives a worker a stop from [validFrom] on; earlier days keep theirs.
+  Future<bool> setUserStop(
     String userId, {
-    required String routeStopId,
+    required String stopId,
     String? validFrom,
     String? validUntil,
   }) {
     return _perform(() async {
-      final assignment = await repository.setUserRouteStop(
+      final assignment = await repository.setUserStop(
         token!,
         userId,
-        routeStopId: routeStopId,
+        stopId: stopId,
         validFrom: validFrom,
         validUntil: validUntil,
       );
-      if (currentUser?.id == userId) {
-        myRouteStopAssignment = assignment;
+      if (currentUser?.id == userId && assignment.isCurrent) {
+        myStop = assignment;
+      }
+      if (activeExperienceKind == AccountKind.admin) {
+        await _afterSettingsChange();
       }
     });
   }
 
-  Future<bool> deleteUserRouteStop(String userId, String assignmentId) {
+  Future<bool> endUserStop(String userId, String assignmentId) {
     return _perform(() async {
-      await repository.deleteUserRouteStop(token!, userId, assignmentId);
-      if (currentUser?.id == userId &&
-          myRouteStopAssignment?.id == assignmentId) {
-        myRouteStopAssignment = null;
+      await repository.endUserStop(token!, userId, assignmentId);
+      if (currentUser?.id == userId && myStop?.id == assignmentId) {
+        myStop = null;
+      }
+      if (activeExperienceKind == AccountKind.admin) {
+        await _afterSettingsChange();
       }
     });
   }
@@ -864,7 +2049,9 @@ class AppController extends ChangeNotifier {
   Future<bool> deleteUser(AppUser user) async {
     return _perform(() async {
       await repository.deleteUser(token!, user.id);
-      users = users.where((item) => item.id != user.id).toList();
+      _knownUsers.remove(user.id);
+      // The page is filled up again from the server.
+      await _refreshUsers();
     });
   }
 
@@ -918,19 +2105,6 @@ class AppController extends ChangeNotifier {
       city: city,
       address: address,
     );
-    await _loadSessionData();
-    await _loadAdminData();
-  });
-
-  Future<bool> createRoute(TransportRouteInput input) async {
-    return _perform(() async {
-      final route = await repository.createRoute(token!, input);
-      routes = [...routes, route];
-    });
-  }
-
-  Future<bool> deleteRoute(TransportRoute route) => _perform(() async {
-    await repository.deleteRoute(token!, route.id);
     await _loadSessionData();
     await _loadAdminData();
   });
@@ -1093,7 +2267,7 @@ class AppController extends ChangeNotifier {
       reviewNote: reviewNote,
     );
     requestDecisionsRevision++;
-    await refreshRequests();
+    await _reloadRequests();
   });
 
   Future<ShiftSchedule?> loadUserSchedule(
@@ -1130,63 +2304,85 @@ class AppController extends ChangeNotifier {
     );
   });
 
+  /// Gives [user] an extra shift on a day off; it repeats the regular shift.
+  Future<bool> assignExtraShift(
+    AppUser user, {
+    required DateTime workDate,
+    String? note,
+  }) => _perform(() async {
+    await repository.assignExtraShift(
+      token!,
+      userId: user.id,
+      workDate: workDate,
+      note: note,
+    );
+  });
+
   Future<bool> deleteShiftOverride(String id) => _perform(() async {
     await repository.deleteShiftOverride(token!, id);
   });
 
   Future<bool> deleteShiftRequest(ShiftRequest request) => _perform(() async {
     await repository.deleteShiftRequest(token!, request.id);
-    shiftRequests = shiftRequests
-        .where((item) => item.id != request.id)
-        .toList(growable: false);
+    await _reloadRequests();
   });
 
   Future<bool> requestAdvance({
     required int amountMinor,
     String? requestNote,
   }) => _perform(() async {
-    final advance = await repository.createAdvanceRequest(
-      token!,
+    final authToken = token!;
+    await repository.createAdvanceRequest(
+      authToken,
       amountMinor: amountMinor,
       requestNote: requestNote,
     );
-    advanceRequests = [advance, ...advanceRequests];
+    await _reloadRequests();
+    // The request has taken its share of what was available.
+    final balance = await _readAdvanceBalance(authToken);
+    if (token == authToken) advanceBalance = balance;
   });
 
-  /// Refreshes all request histories without resetting other page editors.
+  /// The advance balance as the server counts it, or null when it cannot be
+  /// had: the dialog then falls back on the figures at hand, and the server
+  /// still checks every request.
+  Future<AdvanceBalance?> _readAdvanceBalance(String authToken) async {
+    try {
+      return await repository.getAdvanceBalance(authToken);
+    } on RepositoryException catch (exception) {
+      if (exception.isAuthenticationFailure) rethrow;
+      return null;
+    }
+  }
+
+  /// Rereads [advanceBalance]: it changes with every decision, with what is
+  /// earned, and on the day last month's salary is paid.
+  Future<void> refreshAdvanceBalance() async {
+    final authToken = token;
+    if (authToken == null || activeExperienceKind == AccountKind.admin) return;
+    try {
+      final balance = await _readAdvanceBalance(authToken);
+      if (_disposed || token != authToken) return;
+      advanceBalance = balance;
+      notifyListeners();
+    } on RepositoryException {
+      // A lost session is reported by the next action.
+    }
+  }
+
+  /// Rereads the page of requests on screen and the number that waits,
+  /// without resetting other page editors.
   Future<void> refreshRequests() async {
     final authToken = token;
-    final userId = currentUser?.id;
-    if (authToken == null || requestsLoading) return;
-    requestsLoading = true;
-    requestsError = null;
-    notifyListeners();
+    if (authToken == null) return;
+    await loadRequests();
     try {
-      final values = await Future.wait([
-        repository.getShiftRequests(authToken),
-        repository.getAdvanceRequests(authToken),
-        _getOvertimeRequests(authToken),
-        _getSickLeaveRequests(authToken),
-      ]);
-      if (_disposed || token != authToken || currentUser?.id != userId) return;
-      shiftRequests = values[0] as List<ShiftRequest>;
-      advanceRequests = values[1] as List<AdvanceRequest>;
-      overtimeRequests = values[2] as List<OvertimeRequest>;
-      sickLeaveRequests = values[3] as List<SickLeaveRequest>;
-    } on RepositoryException catch (exception) {
-      if (!_disposed && token == authToken && currentUser?.id == userId) {
-        requestsError = exception.message;
-        if (exception.isAuthenticationFailure) {
-          await _recordRepositoryError(exception);
-        }
-      }
+      final counts = await repository.getRequestCounts(authToken);
+      if (_disposed || token != authToken) return;
+      requestCounts = counts;
+      notifyListeners();
     } catch (_) {
-      if (!_disposed && token == authToken && currentUser?.id == userId) {
-        requestsError = S.current.requestsLoadFailed;
-      }
-    } finally {
-      requestsLoading = false;
-      if (!_disposed) notifyListeners();
+      // The page itself reports what went wrong.
     }
   }
 
@@ -1195,15 +2391,13 @@ class AppController extends ChangeNotifier {
     required bool approved,
     String? reviewNote,
   }) => _perform(() async {
-    final updated = await repository.reviewAdvanceRequest(
+    await repository.reviewAdvanceRequest(
       token!,
       request.id,
       approved: approved,
       reviewNote: reviewNote,
     );
-    advanceRequests = advanceRequests
-        .map((item) => item.id == updated.id ? updated : item)
-        .toList(growable: false);
+    await _reloadRequests();
   });
 
   Future<bool> requestSickLeave({
@@ -1219,7 +2413,7 @@ class AppController extends ChangeNotifier {
       note: note,
       photo: photo,
     );
-    sickLeaveRequests = await repository.getSickLeaveRequests(token!);
+    await _reloadRequests();
   });
   Future<bool> reviewSickLeave(
     SickLeaveRequest request, {
@@ -1232,7 +2426,7 @@ class AppController extends ChangeNotifier {
       approved: approved,
       note: note,
     );
-    sickLeaveRequests = await repository.getSickLeaveRequests(token!);
+    await _reloadRequests();
   });
   Future<bool> setWorkerNoShow(AppUser user, ShiftScheduleDay day) =>
       _perform(() async {
@@ -1247,15 +2441,17 @@ class AppController extends ChangeNotifier {
   Future<bool> requestOvertime({
     required String workDate,
     required String actualEndTime,
+    String? actualStartTime,
     String? requestNote,
   }) => _perform(() async {
-    final saved = await repository.createOvertimeRequest(
+    await repository.createOvertimeRequest(
       token!,
       workDate: workDate,
+      actualStartTime: actualStartTime,
       actualEndTime: actualEndTime,
       requestNote: requestNote,
     );
-    overtimeRequests = [saved, ...overtimeRequests];
+    await _reloadRequests();
   });
 
   Future<bool> reviewOvertimeRequest(
@@ -1263,16 +2459,13 @@ class AppController extends ChangeNotifier {
     required bool approved,
     String? reviewNote,
   }) => _perform(() async {
-    final saved = await repository.reviewOvertimeRequest(
+    await repository.reviewOvertimeRequest(
       token!,
       request.id,
       approved: approved,
       reviewNote: reviewNote,
     );
-    overtimeRequests = [
-      for (final item in overtimeRequests)
-        if (item.id == saved.id) saved else item,
-    ];
+    await _reloadRequests();
   });
 
   Future<bool> loadPayrollReport({
@@ -1373,7 +2566,7 @@ class AppController extends ChangeNotifier {
     UserImportSummary? result;
     final success = await _perform(() async {
       result = await repository.importUsersXlsx(token!, bytes);
-      users = await repository.getUsers(token!);
+      await _refreshUsers();
     });
     return success ? result : null;
   }
@@ -1446,17 +2639,43 @@ class AppController extends ChangeNotifier {
 
   /// Loads another visible directory member's photo without changing the
   /// current-account avatar state or surfacing an unrelated global error.
-  Future<Uint8List?> loadDirectoryAvatar(String? avatarUrl) async {
+  ///
+  /// A photo is downloaded once: scrolling back to a person, or opening
+  /// their profile, shows the kept bytes without another request.
+  Future<Uint8List?> loadDirectoryAvatar(String? avatarUrl) {
     final authToken = token;
     if (authToken == null || avatarUrl == null || avatarUrl.isEmpty) {
-      return null;
+      return Future.value();
     }
-    try {
-      return await repository.getAvatarBytes(authToken, avatarUrl);
-    } catch (_) {
-      return null;
+    final kept = _avatars.remove(avatarUrl);
+    if (kept != null) {
+      // Re-inserting marks the photo as the most recently shown.
+      _avatars[avatarUrl] = kept;
+      return kept.loading;
     }
+    final avatar = _Avatar();
+    avatar.loading = repository
+        .getAvatarBytes(authToken, avatarUrl)
+        .then<Uint8List?>(
+          (bytes) => avatar.bytes = bytes,
+          onError: (Object _) {
+            // A failed download is retried the next time the photo shows.
+            if (identical(_avatars[avatarUrl], avatar)) {
+              _avatars.remove(avatarUrl);
+            }
+            return null;
+          },
+        );
+    _avatars[avatarUrl] = avatar;
+    if (_avatars.length > _maxKeptAvatars) {
+      _avatars.remove(_avatars.keys.first);
+    }
+    return avatar.loading;
   }
+
+  /// The photo behind [avatarUrl] when it has already been downloaded.
+  Uint8List? keptDirectoryAvatar(String? avatarUrl) =>
+      _avatars[avatarUrl]?.bytes;
 
   Future<bool> uploadCurrentUserAvatar(Uint8List bytes, String mimeType) async {
     return _perform(() async {
@@ -1476,64 +2695,52 @@ class AppController extends ChangeNotifier {
     });
   }
 
-  Future<bool> updateRoute(
-    TransportRoute route,
-    TransportRouteInput input,
-  ) async {
-    return _perform(() async {
-      final updated = await repository.updateRoute(token!, route.id, input);
-      routes = [
-        for (final item in routes)
-          if (item.id == route.id) updated else item,
-      ];
-      users = [
-        for (final user in users)
-          if (user.routeId == updated.id)
-            AppUser(
-              id: user.id,
-              login: user.login,
-              email: user.email,
-              firstName: user.firstName,
-              lastName: user.lastName,
-              roles: user.roles,
-              phone: user.phone,
-              city: user.city,
-              address: user.address,
-              isHome: user.isHome,
-              homeMonthlyFeeMinor: user.homeMonthlyFeeMinor,
-              avatarUrl: user.avatarUrl,
-              workplaceId: updated.workplaceId,
-              workplaceName: updated.workplaceName,
-              routeId: updated.id,
-              routeName: updated.name,
-              employmentStartedOn: user.employmentStartedOn,
-              locale: user.locale,
-              theme: user.theme,
-              hourlyRateMinor: user.hourlyRateMinor,
-              agencyHourlyRateMinor: user.agencyHourlyRateMinor,
-              temporaryPassword: user.temporaryPassword,
-              active: user.active,
-            )
-          else
-            user,
-      ];
-    });
-  }
-
   Future<bool> requestExtraShift({
-    required String shiftTypeId,
     required DateTime workDate,
     String? requestNote,
   }) async {
     return _perform(() async {
-      final request = await repository.requestExtraShift(
+      await repository.requestExtraShift(
         token!,
-        shiftTypeId: shiftTypeId,
         workDate: workDate,
         requestNote: requestNote,
       );
-      shiftRequests = [request, ...shiftRequests];
+      await _reloadRequests();
     });
+  }
+
+  /// The regular shift an extra shift on [workDate] would repeat, or the
+  /// reason the date cannot be requested. Throws when the schedule cannot be
+  /// loaded.
+  ///
+  /// An administrator passes the [worker] the shift is meant for.
+  Future<ExtraShiftResolution> previewExtraShift(
+    DateTime workDate, {
+    AppUser? worker,
+  }) async {
+    final day = DateTime(workDate.year, workDate.month, workDate.day);
+    final window = await repository.getShiftSchedule(
+      token!,
+      from: day.subtract(const Duration(days: extraShiftLookupDays)),
+      days: 2 * extraShiftLookupDays + 1,
+      userId: worker?.id,
+    );
+    final key = dateOnly(day);
+    // A request for that day that still waits; the server looks for it by
+    // the date, so the whole list of requests is not needed.
+    final waiting = await repository.getRequestPage(
+      token!,
+      query: RequestQuery(
+        kind: RequestKind.shift,
+        status: 'pending',
+        search: key,
+        userId: (worker ?? currentUser)?.id,
+      ),
+    );
+    if (waiting.items.any((entry) => entry.shift?.workDate == key)) {
+      return const ExtraShiftResolution.problem(ExtraShiftProblem.exists);
+    }
+    return resolveExtraShift(window.items, key);
   }
 
   Future<bool> reviewShiftRequest(
@@ -1542,16 +2749,13 @@ class AppController extends ChangeNotifier {
     String? reviewNote,
   }) async {
     return _perform(() async {
-      final reviewed = await repository.reviewShiftRequest(
+      await repository.reviewShiftRequest(
         token!,
         request.id,
         approved: approved,
         reviewNote: reviewNote,
       );
-      shiftRequests = [
-        for (final item in shiftRequests)
-          if (item.id == request.id) reviewed else item,
-      ];
+      await _reloadRequests();
     });
   }
 
@@ -1564,10 +2768,15 @@ class AppController extends ChangeNotifier {
         final snapshot = await repository.getWorkday(token!);
         final existing = snapshot.current;
         if (existing != null && existing.isOpen) {
-          final sharing = await repository.setDriverLocationSharing(token!, true);
+          final sharing = await repository.setDriverLocationSharing(
+            token!,
+            true,
+          );
           if (!sharing) {
-            throw RepositoryException(S.current.m455,
-                code: 'location_sharing_disabled');
+            throw RepositoryException(
+              S.current.m455,
+              code: 'location_sharing_disabled',
+            );
           }
           _setOpenWorkday(existing, snapshot.items, sharingEnabled: sharing);
           await _refreshDriverAssignmentsAfterWorkday();
@@ -1578,8 +2787,10 @@ class AppController extends ChangeNotifier {
         // workday does not itself enable location sharing.
         final sharing = await repository.setDriverLocationSharing(token!, true);
         if (!sharing) {
-          throw RepositoryException(S.current.m455,
-              code: 'location_sharing_disabled');
+          throw RepositoryException(
+            S.current.m455,
+            code: 'location_sharing_disabled',
+          );
         }
         _setOpenWorkday(workLog, [
           workLog,
@@ -1599,8 +2810,10 @@ class AppController extends ChangeNotifier {
               true,
             );
             if (!sharing) {
-              throw RepositoryException(S.current.m455,
-                  code: 'location_sharing_disabled');
+              throw RepositoryException(
+                S.current.m455,
+                code: 'location_sharing_disabled',
+              );
             }
             _setOpenWorkday(open, snapshot.items, sharingEnabled: sharing);
             await _refreshDriverAssignmentsAfterWorkday();
@@ -1700,47 +2913,86 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Loads the privacy-limited directory exposed to the current account.
+  void _resetDirectory() {
+    _directoryGeneration += 1;
+    directoryPeople = const [];
+    directoryQuery = const DirectoryListQuery();
+    directoryPage = 1;
+    directoryPages = 1;
+    directoryTotal = 0;
+    directoryLoaded = false;
+    directoryLoading = false;
+    directoryError = null;
+    teamOnShiftCount = null;
+  }
+
+  /// Counts the colleagues on the reader's shift today. Asked on its own, so
+  /// the figure does not depend on what the team list happens to show.
+  Future<void> _loadTeamOnShiftCount(String authToken) async {
+    try {
+      final answer = await repository.getDirectoryPage(
+        authToken,
+        query: const DirectoryListQuery(sameShift: true),
+        page: 1,
+        limit: 1,
+      );
+      if (token == authToken) teamOnShiftCount = answer.total;
+    } on RepositoryException {
+      // Without the figure its card shows a dash; nothing else depends on it.
+      if (token == authToken) teamOnShiftCount = null;
+    }
+  }
+
+  /// Reads page [page] of the privacy-limited team directory for [query];
+  /// the current query and page when omitted. A changed query starts from
+  /// its first page.
   ///
-  /// The screen applies its presentation filters locally, while this method
-  /// still supports the API filters for future narrow searches and integrations.
-  Future<bool> loadDirectory({
-    String? query,
-    String? role,
-    String? workplaceId,
-    String? routeId,
-    bool sameWorkplace = false,
-    bool sameShift = false,
-    bool passengerOnMyRoute = false,
-  }) async {
+  /// The server narrows and orders the list, so a page holds only people who
+  /// are shown. The page on screen stays in place until the answer arrives.
+  Future<bool> loadDirectory({DirectoryListQuery? query, int? page}) async {
     final authToken = token;
     if (authToken == null) return false;
+    final generation = ++_directoryGeneration;
+    final next = query ?? directoryQuery;
+    final number = page ?? (next == directoryQuery ? directoryPage : 1);
+    directoryQuery = next;
     directoryLoading = true;
     directoryError = null;
     notifyListeners();
     try {
-      directoryFeed = await repository.getDirectory(
+      final answer = await repository.getDirectoryPage(
         authToken,
-        query: query,
-        role: role,
-        workplaceId: workplaceId,
-        routeId: routeId,
-        sameWorkplace: sameWorkplace,
-        sameShift: sameShift,
-        passengerOnMyRoute: passengerOnMyRoute,
+        query: next,
+        page: number,
+        limit: teamPageSize,
       );
+      if (generation != _directoryGeneration || token != authToken) {
+        return false;
+      }
+      directoryPeople = answer.items;
+      directoryPage = answer.page;
+      directoryPages = answer.pages;
+      directoryTotal = answer.total;
+      directoryLoaded = true;
+      if (next == const DirectoryListQuery(sameShift: true)) {
+        teamOnShiftCount = answer.total;
+      }
       error = null;
       return true;
     } on RepositoryException catch (exception) {
+      if (generation != _directoryGeneration) return false;
       directoryError = exception.message;
       await _recordRepositoryError(exception);
       return false;
     } catch (_) {
+      if (generation != _directoryGeneration) return false;
       directoryError = S.current.m625;
       return false;
     } finally {
-      directoryLoading = false;
-      notifyListeners();
+      if (generation == _directoryGeneration && !_disposed) {
+        directoryLoading = false;
+        notifyListeners();
+      }
     }
   }
 
@@ -1792,7 +3044,10 @@ class AppController extends ChangeNotifier {
         }
         // A stale server-side sharing flag can occur after restoring a day.
         // Re-enable it once before retrying the same position.
-        final enabled = await repository.setDriverLocationSharing(authToken, true);
+        final enabled = await repository.setDriverLocationSharing(
+          authToken,
+          true,
+        );
         if (!enabled) rethrow;
         location = await repository.publishDriverLocation(authToken, input);
       }
@@ -1846,8 +3101,15 @@ class AppController extends ChangeNotifier {
     actionLoading = true;
     error = null;
     notifyListeners();
+    _tripChangeKnown = false;
     try {
       await operation();
+      // Schedules, stops and crews decide who rides what: whatever was
+      // changed, the kept days are read again when they are next shown -
+      // unless the action has named the trips it changed itself.
+      if (!_tripChangeKnown && activeExperienceKind == AccountKind.admin) {
+        _tripsChanged();
+      }
       return true;
     } on RepositoryException catch (exception) {
       await _recordRepositoryError(exception);
@@ -1896,31 +3158,50 @@ class AppController extends ChangeNotifier {
     _session = null;
     _activeExperienceKind = null;
     experienceLoading = false;
-    users = const [];
+    _resetUsers();
+    _knownUsers.clear();
+    _avatars.clear();
     roles = const [];
     workplaces = const [];
-    routes = const [];
     vehicles = const [];
     driverAssignments = const [];
+    _resetStandingTrips();
+    transportIssues = const [];
+    _resetTrips();
+    _stopsGeneration += 1;
+    stops = const [];
+    stopsQuery = '';
+    stopsPage = 1;
+    stopsPages = 1;
+    stopsTotal = 0;
+    stopsLoading = false;
+    stopsLoaded = false;
+    stopsError = null;
     shiftTypes = const [];
-    shiftRequests = const [];
-    advanceRequests = const [];
+    _requestsGeneration += 1;
+    _requestsOwner = null;
+    requests = const [];
+    requestsQuery = const RequestQuery();
+    requestsPage = 1;
+    requestsPages = 1;
+    requestsTotal = 0;
+    requestsLoading = false;
+    requestCounts = const RequestCounts();
+    pendingShiftRequest = null;
+    advanceBalance = null;
     shiftSchedule = null;
-    myRouteStopAssignment = null;
+    myStop = null;
     selectedShiftRotations = const [];
     payrollReport = null;
     overtimeAssignments = const [];
-    overtimeRequests = const [];
-    sickLeaveRequests = const [];
     requestsError = null;
     myPayrollReport = null;
     currentWorkday = null;
     workLogs = const [];
     driverTrackingFeed = null;
     myDriverTracking = null;
-    directoryFeed = null;
-    directoryLoading = false;
-    directoryError = null;
+    _resetHandoverRequests();
+    _resetDirectory();
     trackingLoading = false;
     trackingPublishing = false;
     avatarBytes = null;
@@ -2020,4 +3301,13 @@ class AppController extends ChangeNotifier {
     _shiftCompletionRefreshTimer?.cancel();
     super.dispose();
   }
+}
+
+/// Photos kept in memory; the least recently shown one leaves first.
+const _maxKeptAvatars = 200;
+
+/// A profile photo that is being downloaded or already was.
+class _Avatar {
+  late Future<Uint8List?> loading;
+  Uint8List? bytes;
 }

@@ -122,12 +122,12 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
               : nextIndex >= 0
               ? nextIndex
               : 0;
+          // Requests for trips of the coming days wait for an answer too.
           handoverRequests = requests
               .where(
                 (r) =>
                     r.toDriverId == widget.controller.currentUser?.id &&
-                    r.status == 'pending' &&
-                    r.serviceDate == dateOnly(DateTime.now()),
+                    r.status == 'pending',
               )
               .toList();
           passengers = roster;
@@ -145,32 +145,21 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
   }
 
   Future<void> _decide(DriverHandoverRequest request, bool accept) async {
-    final token = widget.controller.token;
-    if (token == null || _decidingRequest != null) return;
+    if (widget.controller.token == null || _decidingRequest != null) return;
     setState(() => _decidingRequest = request.id);
-    try {
-      await widget.controller.repository.decideDriverHandover(
-        token,
-        request.id,
-        accept: accept,
-      );
-      await widget.controller.refreshDriverAssignments();
-      if (mounted) await load();
-    } catch (problem) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              problem is RepositoryException
-                  ? problem.message
-                  : S.of(context).m462,
-            ),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _decidingRequest = null);
+    // The controller also brings the page of requests up to date.
+    final problem = await widget.controller.decideHandover(
+      request,
+      accept: accept,
+    );
+    if (!mounted) return;
+    setState(() => _decidingRequest = null);
+    if (problem != null) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(problem)));
     }
+    await load();
   }
 
   Future<void> _progress(
@@ -264,40 +253,70 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
   Widget _header(BuildContext context) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 8, 8, 6),
     child: LayoutBuilder(
-      builder: (context, constraints) => Row(
-        children: [
-          Expanded(
-            child: Text(
-              S.of(context).mobileTrips,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(
-                context,
-              ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
-            ),
-          ),
-          TripDateSwitcher(
-            date: date,
-            // On narrow screens the calendar icon is dropped so the title fits.
-            showIcon: constraints.maxWidth >= 420,
-            onPrevious: () => _moveDate(-1),
-            onNext: () => _moveDate(1),
-            onPick: _pickDate,
-          ),
-          const SizedBox(width: 2),
-          IconButton(
-            tooltip: S.of(context).m464,
-            onPressed: loading ? null : load,
-            visualDensity: VisualDensity.compact,
-            icon: loading
-                ? const SizedBox.square(
-                    dimension: 18,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : const Icon(Icons.refresh_rounded, size: 22),
-          ),
-        ],
-      ),
+      builder: (context, constraints) {
+        final title = Text(
+          S.of(context).mobileTrips,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(
+            context,
+          ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+        );
+        final refresh = IconButton(
+          tooltip: S.of(context).m464,
+          onPressed: loading ? null : load,
+          visualDensity: VisualDensity.compact,
+          icon: loading
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.refresh_rounded, size: 22),
+        );
+        // Room left for the title beside the date switcher and the button.
+        double titleRoom(bool compact) =>
+            constraints.maxWidth -
+            TripDateSwitcher.widthFor(context, date, compact: compact) -
+            50;
+        final compact = titleRoom(false) < 72;
+        TripDateSwitcher switcher({required bool compact}) => TripDateSwitcher(
+          date: date,
+          // On narrow screens the calendar icon is dropped so the title fits.
+          showIcon: constraints.maxWidth >= 420,
+          compact: compact,
+          onPrevious: () => _moveDate(-1),
+          onNext: () => _moveDate(1),
+          onPick: _pickDate,
+        );
+        // With a large font on a narrow phone even the short date leaves no
+        // room: the switcher then takes its own line under the title.
+        if (compact && titleRoom(true) < 72) {
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  Expanded(child: title),
+                  refresh,
+                ],
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: switcher(compact: false),
+              ),
+            ],
+          );
+        }
+        return Row(
+          children: [
+            Expanded(child: title),
+            switcher(compact: compact),
+            const SizedBox(width: 2),
+            refresh,
+          ],
+        );
+      },
     ),
   );
 
@@ -430,6 +449,11 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
     final time = departure == null
         ? ''
         : ' · ${TimeOfDay.fromDateTime(departure.toLocal()).format(context)}';
+    // A trip of another day is named with its day.
+    final day = DateTime.tryParse(request.serviceDate);
+    final date = day == null || request.serviceDate == dateOnly(DateTime.now())
+        ? ''
+        : ' · ${MaterialLocalizations.of(context).formatMediumDate(day)}';
     final onColor = scheme.onTertiaryContainer;
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 8, 12, 0),
@@ -464,7 +488,7 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
           ),
           const SizedBox(height: 2),
           Text(
-            '${request.fromDriverName} · $direction$time',
+            '${request.fromDriverName} · $direction$date$time',
             style: Theme.of(
               context,
             ).textTheme.bodySmall?.copyWith(color: onColor),
@@ -680,13 +704,8 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
         (trip.status == DriverAssignmentStatus.scheduled || inProgress);
     final canHandover =
         today && trip.status == DriverAssignmentStatus.scheduled;
-    final stops =
-        widget.controller.routes
-            .where((route) => route.id == trip.routeId)
-            .firstOrNull
-            ?.forDirection(trip.transportDirection)
-            .stops ??
-        const <RouteStop>[];
+    // A trip carries its own stops, in the order they are driven.
+    final stops = trip.stops;
 
     // Passengers are the most frequent secondary action, so they get a
     // full-width, thumb-sized tile right under the trip header. The primary
@@ -839,7 +858,7 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
   Widget _stopsBlock(
     BuildContext context,
     DriverAssignment trip,
-    List<RouteStop> stops,
+    List<TripStop> stops,
     List<TransportPassenger> roster, {
     required bool wide,
     required bool initiallyExpanded,
@@ -858,41 +877,65 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
         ),
       ],
     );
-    final list = stops.isEmpty
-        ? Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Text(
-              s.transportNoStops,
-              style: Theme.of(context).textTheme.bodySmall,
+    // Everybody gets off at the workplace on the way there and boards at
+    // it on the way back; at a stop it is the other way round.
+    String count(int people, {required bool atWorkplace}) =>
+        trip.inbound == atWorkplace
+        ? s.driverStopAlighting(people)
+        : s.driverStopBoarding(people);
+    String names(Iterable<TransportPassenger> people) =>
+        people.map((person) => person.fullName).join(', ');
+    final workplace = _StopRow(
+      key: ValueKey('driver-trip-workplace-${trip.id}'),
+      time: trip.clockLabel(trip.workplaceTime),
+      name: trip.workplaceName,
+      place: trip.workplaceAddressLabel,
+      countLabel: count(roster.length, atWorkplace: true),
+      people: '',
+      delayMinutes: trip.delayMinutes,
+      first: !trip.inbound,
+      last: trip.inbound,
+      workplace: true,
+    );
+    final unplaced = roster.where((person) => person.stopId == null);
+    final list = Column(
+      children: [
+        if (!trip.inbound) workplace,
+        for (final (i, stop) in stops.indexed)
+          _StopRow(
+            key: ValueKey('driver-trip-stop-${trip.id}-${stop.stopId}'),
+            time: trip.arrivalLabelAtStop(stop.stopId),
+            name: stop.name,
+            place: stop.addressLabel,
+            countLabel: count(
+              roster.where((person) => person.stopId == stop.stopId).length,
+              atWorkplace: false,
             ),
-          )
-        : Column(
-            children: [
-              for (var i = 0; i < stops.length; i++)
-                _StopRow(
-                  time: trip.arrivalLabelForStop(
-                    stops[i].id,
-                    stops[i].plannedOffsetMinutes,
-                  ),
-                  name: stops[i].name,
-                  place: stops[i].placeLabel,
-                  passengerCount:
-                      trip.transportDirection == 'outbound' && i == 0
-                      ? roster.length
-                      : roster
-                            .where(
-                              (person) =>
-                                  person.stopId == stops[i].id ||
-                                  (person.stopId == null &&
-                                      person.stopName == stops[i].name),
-                            )
-                            .length,
-                  delayMinutes: trip.delayMinutes,
-                  first: i == 0,
-                  last: i == stops.length - 1,
-                ),
-            ],
-          );
+            people: names(
+              roster.where((person) => person.stopId == stop.stopId),
+            ),
+            delayMinutes: trip.delayMinutes,
+            first: trip.inbound && i == 0,
+            last: !trip.inbound && i == stops.length - 1,
+          ),
+        if (trip.inbound) workplace,
+        // Passengers who have no stop on this trip.
+        if (unplaced.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(top: 4),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                '${s.m493}: ${names(unplaced)}',
+                key: ValueKey('driver-trip-unplaced-${trip.id}'),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: scheme.error),
+              ),
+            ),
+          ),
+      ],
+    );
     if (wide) {
       return Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -950,7 +993,11 @@ class TripDateSwitcher extends StatelessWidget {
 
   /// Laid-out width of an icon-less switcher, so a parent can decide whether
   /// it fits on one line with other content.
-  static double widthFor(BuildContext context, DateTime date, {bool compact = false}) {
+  static double widthFor(
+    BuildContext context,
+    DateTime date, {
+    bool compact = false,
+  }) {
     final painter = TextPainter(
       text: TextSpan(
         text: _label(context, date, compact),
@@ -962,7 +1009,9 @@ class TripDateSwitcher extends StatelessWidget {
     )..layout();
     final width = painter.width;
     painter.dispose();
-    return 2 * _navWidth(compact) + 2 * _labelPadding(compact) + width.ceilToDouble();
+    return 2 * _navWidth(compact) +
+        2 * _labelPadding(compact) +
+        width.ceilToDouble();
   }
 
   @override
@@ -1078,22 +1127,33 @@ class _PassengersTile extends StatelessWidget {
 
 class _StopRow extends StatelessWidget {
   const _StopRow({
+    super.key,
     required this.time,
     required this.name,
     required this.place,
-    required this.passengerCount,
+    required this.countLabel,
+    required this.people,
     required this.delayMinutes,
     required this.first,
     required this.last,
+    this.workplace = false,
   });
 
   final String time;
   final String name;
   final String place;
-  final int passengerCount;
+
+  /// How many passengers board or get off here.
+  final String countLabel;
+
+  /// Their names.
+  final String people;
   final int delayMinutes;
   final bool first;
   final bool last;
+
+  /// The workplace: the last point to work, the first on the way back.
+  final bool workplace;
 
   @override
   Widget build(BuildContext context) {
@@ -1141,7 +1201,9 @@ class _StopRow extends StatelessWidget {
                   height: 10,
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
-                    color: first || last ? scheme.primary : scheme.surface,
+                    color: first || last || workplace
+                        ? scheme.primary
+                        : scheme.surface,
                     border: Border.all(color: scheme.primary, width: 2),
                   ),
                 ),
@@ -1174,10 +1236,12 @@ class _StopRow extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),
-                      Text(
-                        '$passengerCount',
-                        style: text.labelSmall?.copyWith(
-                          color: scheme.onSurfaceVariant,
+                      Flexible(
+                        child: Text(
+                          countLabel,
+                          style: text.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant,
+                          ),
                         ),
                       ),
                     ],
@@ -1189,6 +1253,7 @@ class _StopRow extends StatelessWidget {
                         color: scheme.onSurfaceVariant,
                       ),
                     ),
+                  if (people.isNotEmpty) Text(people, style: text.bodySmall),
                 ],
               ),
             ),

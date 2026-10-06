@@ -324,6 +324,141 @@ class S {
     );
   }
 
+  /// `Рейс или водитель`
+  String get handoverSearch {
+    return Intl.message(
+      'Рейс или водитель',
+      name: 'handoverSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Полученные`
+  String get handoverReceived {
+    return Intl.message(
+      'Полученные',
+      name: 'handoverReceived',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Отправленные`
+  String get handoverSent {
+    return Intl.message(
+      'Отправленные',
+      name: 'handoverSent',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ожидает ответа`
+  String get handoverStatusPending {
+    return Intl.message(
+      'Ожидает ответа',
+      name: 'handoverStatusPending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Принято`
+  String get handoverStatusAccepted {
+    return Intl.message(
+      'Принято',
+      name: 'handoverStatusAccepted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Отклонено`
+  String get handoverStatusRejected {
+    return Intl.message(
+      'Отклонено',
+      name: 'handoverStatusRejected',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Срок истёк`
+  String get handoverStatusExpired {
+    return Intl.message(
+      'Срок истёк',
+      name: 'handoverStatusExpired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `От: {p0}`
+  String handoverFrom(Object p0) {
+    return Intl.message('От: $p0', name: 'handoverFrom', desc: '', args: [p0]);
+  }
+
+  /// `Кому: {p0}`
+  String handoverTo(Object p0) {
+    return Intl.message('Кому: $p0', name: 'handoverTo', desc: '', args: [p0]);
+  }
+
+  /// `Ответ: {p0}`
+  String handoverAnsweredOn(Object p0) {
+    return Intl.message(
+      'Ответ: $p0',
+      name: 'handoverAnsweredOn',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Рейс`
+  String get handoverTrip {
+    return Intl.message('Рейс', name: 'handoverTrip', desc: '', args: []);
+  }
+
+  /// `Дата или название рейса`
+  String get handoverTripSearch {
+    return Intl.message(
+      'Дата или название рейса',
+      name: 'handoverTripSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `У вас нет запланированных рейсов на ближайшие недели`
+  String get handoverNoTrips {
+    return Intl.message(
+      'У вас нет запланированных рейсов на ближайшие недели',
+      name: 'handoverNoTrips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсы не найдены`
+  String get handoverTripsNotFound {
+    return Intl.message(
+      'Рейсы не найдены',
+      name: 'handoverTripsNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Запрос уже отправлен`
+  String get handoverAlreadyAsked {
+    return Intl.message(
+      'Запрос уже отправлен',
+      name: 'handoverAlreadyAsked',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Действие доступно только для ваших незавершённых рейсов сегодня`
   String get driverTodayOnly {
     return Intl.message(
@@ -689,20 +824,20 @@ class S {
     );
   }
 
-  /// `Маршрут, смена и довоз в одном месте`
+  /// `Место работы, смена, остановки и довоз в одном месте`
   String get transportTripHint {
     return Intl.message(
-      'Маршрут, смена и довоз в одном месте',
+      'Место работы, смена, остановки и довоз в одном месте',
       name: 'transportTripHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `Маршрут и смена`
+  /// `Рейс и смена`
   String get transportItinerary {
     return Intl.message(
-      'Маршрут и смена',
+      'Рейс и смена',
       name: 'transportItinerary',
       desc: '',
       args: [],
@@ -739,10 +874,10 @@ class S {
     );
   }
 
-  /// `Показаны активные водители выбранного маршрута.`
+  /// `Показаны активные водители.`
   String get transportDriversHint {
     return Intl.message(
-      'Показаны активные водители выбранного маршрута.',
+      'Показаны активные водители.',
       name: 'transportDriversHint',
       desc: '',
       args: [],
@@ -799,10 +934,10 @@ class S {
     );
   }
 
-  /// `По графику на выбранную дату. Список обновится при смене маршрута или смены.`
+  /// `По графику на выбранную дату.`
   String get transportPassengersHint {
     return Intl.message(
-      'По графику на выбранную дату. Список обновится при смене маршрута или смены.',
+      'По графику на выбранную дату.',
       name: 'transportPassengersHint',
       desc: '',
       args: [],
@@ -859,10 +994,10 @@ class S {
     );
   }
 
-  /// `У маршрута пока нет остановок.`
+  /// `У рейса пока нет остановок.`
   String get transportNoStops {
     return Intl.message(
-      'У маршрута пока нет остановок.',
+      'У рейса пока нет остановок.',
       name: 'transportNoStops',
       desc: '',
       args: [],
@@ -1764,30 +1899,30 @@ class S {
     );
   }
 
-  /// `Выберите дату и дополнительную смену`
+  /// `Выйти в выходной на свою обычную смену`
   String get newShiftHint {
     return Intl.message(
-      'Выберите дату и дополнительную смену',
+      'Выйти в выходной на свою обычную смену',
       name: 'newShiftHint',
       desc: '',
       args: [],
     );
   }
 
-  /// `Нет доступных доп. смен для вашего места работы`
+  /// `Доступно после назначения места работы`
   String get newShiftUnavailable {
     return Intl.message(
-      'Нет доступных доп. смен для вашего места работы',
+      'Доступно после назначения места работы',
       name: 'newShiftUnavailable',
       desc: '',
       args: [],
     );
   }
 
-  /// `Сообщите, во сколько закончили работу`
+  /// `Сообщите, когда начали раньше или закончили позже`
   String get newOvertimeHint {
     return Intl.message(
-      'Сообщите, во сколько закончили работу',
+      'Сообщите, когда начали раньше или закончили позже',
       name: 'newOvertimeHint',
       desc: '',
       args: [],
@@ -1814,11 +1949,21 @@ class S {
     );
   }
 
-  /// `Выберите дату начала смены и укажите, до скольких работали. Оплата — после одобрения администратора.`
+  /// `Выберите дату смены и укажите фактическое начало и/или окончание. Оплата — после одобрения администратора.`
   String get overtimeRequestHint {
     return Intl.message(
-      'Выберите дату начала смены и укажите, до скольких работали. Оплата — после одобрения администратора.',
+      'Выберите дату смены и укажите фактическое начало и/или окончание. Оплата — после одобрения администратора.',
       name: 'overtimeRequestHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Фактическое начало`
+  String get overtimeActualStart {
+    return Intl.message(
+      'Фактическое начало',
+      name: 'overtimeActualStart',
       desc: '',
       args: [],
     );
@@ -1832,6 +1977,11 @@ class S {
       desc: '',
       args: [],
     );
+  }
+
+  /// `ч`
+  String get overtimeHoursUnit {
+    return Intl.message('ч', name: 'overtimeHoursUnit', desc: '', args: []);
   }
 
   /// `+{p0} ч`
@@ -1889,10 +2039,10 @@ class S {
     );
   }
 
-  /// `Укажите уже отработанное время: от 1 минуты до 12 часов после окончания смены.`
+  /// `Укажите уже отработанные сверхчасы: от 1 минуты до 12 часов до начала или после окончания смены.`
   String get overtimeInvalidTime {
     return Intl.message(
-      'Укажите уже отработанное время: от 1 минуты до 12 часов после окончания смены.',
+      'Укажите уже отработанные сверхчасы: от 1 минуты до 12 часов до начала или после окончания смены.',
       name: 'overtimeInvalidTime',
       desc: '',
       args: [],
@@ -2024,6 +2174,1841 @@ class S {
     return Intl.message(
       'Нет заявок с такими фильтрами',
       name: 'requestsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Страница {p0} из {p1}`
+  String pagerPage(Object p0, Object p1) {
+    return Intl.message(
+      'Страница $p0 из $p1',
+      name: 'pagerPage',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Всего: {p0}`
+  String pagerTotal(Object p0) {
+    return Intl.message('Всего: $p0', name: 'pagerTotal', desc: '', args: [p0]);
+  }
+
+  /// `Предыдущая страница`
+  String get pagerPrevious {
+    return Intl.message(
+      'Предыдущая страница',
+      name: 'pagerPrevious',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Следующая страница`
+  String get pagerNext {
+    return Intl.message(
+      'Следующая страница',
+      name: 'pagerNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Первая страница`
+  String get pagerFirst {
+    return Intl.message(
+      'Первая страница',
+      name: 'pagerFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Последняя страница`
+  String get pagerLast {
+    return Intl.message(
+      'Последняя страница',
+      name: 'pagerLast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Повторить`
+  String get retryAction {
+    return Intl.message('Повторить', name: 'retryAction', desc: '', args: []);
+  }
+
+  /// `Остановки`
+  String get stopsTab {
+    return Intl.message('Остановки', name: 'stopsTab', desc: '', args: []);
+  }
+
+  /// `Общий справочник: одна остановка может входить в любое число рейсов. Время прибытия задаётся в рейсе.`
+  String get stopsHint {
+    return Intl.message(
+      'Общий справочник: одна остановка может входить в любое число рейсов. Время прибытия задаётся в рейсе.',
+      name: 'stopsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановок пока нет. Добавьте первую.`
+  String get stopsEmpty {
+    return Intl.message(
+      'Остановок пока нет. Добавьте первую.',
+      name: 'stopsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановки не найдены`
+  String get stopsNothingFound {
+    return Intl.message(
+      'Остановки не найдены',
+      name: 'stopsNothingFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось загрузить остановки`
+  String get stopsLoadFailed {
+    return Intl.message(
+      'Не удалось загрузить остановки',
+      name: 'stopsLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Название, адрес или город`
+  String get stopSearchHint {
+    return Intl.message(
+      'Название, адрес или город',
+      name: 'stopSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите остановку`
+  String get stopPickerTitle {
+    return Intl.message(
+      'Выберите остановку',
+      name: 'stopPickerTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `уже в рейсе`
+  String get stopAlreadyOnTrip {
+    return Intl.message(
+      'уже в рейсе',
+      name: 'stopAlreadyOnTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Новая остановка`
+  String get stopAdd {
+    return Intl.message('Новая остановка', name: 'stopAdd', desc: '', args: []);
+  }
+
+  /// `Остановка`
+  String get stopEdit {
+    return Intl.message('Остановка', name: 'stopEdit', desc: '', args: []);
+  }
+
+  /// `Название`
+  String get stopName {
+    return Intl.message('Название', name: 'stopName', desc: '', args: []);
+  }
+
+  /// `Адрес`
+  String get stopAddress {
+    return Intl.message('Адрес', name: 'stopAddress', desc: '', args: []);
+  }
+
+  /// `Город`
+  String get stopCity {
+    return Intl.message('Город', name: 'stopCity', desc: '', args: []);
+  }
+
+  /// `Укажите название, адрес и город (от 2 символов)`
+  String get stopFieldsRequired {
+    return Intl.message(
+      'Укажите название, адрес и город (от 2 символов)',
+      name: 'stopFieldsRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Используется`
+  String get stopInUseSwitch {
+    return Intl.message(
+      'Используется',
+      name: 'stopInUseSwitch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выключенную остановку нельзя выбрать для новых рейсов и сотрудников`
+  String get stopInUseSwitchHint {
+    return Intl.message(
+      'Выключенную остановку нельзя выбрать для новых рейсов и сотрудников',
+      name: 'stopInUseSwitchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `не используется`
+  String get stopOutOfUse {
+    return Intl.message(
+      'не используется',
+      name: 'stopOutOfUse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудников: {p0} · постоянных рейсов: {p1}`
+  String stopUsage(Object p0, Object p1) {
+    return Intl.message(
+      'Сотрудников: $p0 · постоянных рейсов: $p1',
+      name: 'stopUsage',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Остановка сохранена`
+  String get stopSaved {
+    return Intl.message(
+      'Остановка сохранена',
+      name: 'stopSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось сохранить остановку`
+  String get stopSaveFailed {
+    return Intl.message(
+      'Не удалось сохранить остановку',
+      name: 'stopSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Удалить остановку?`
+  String get stopDeleteTitle {
+    return Intl.message(
+      'Удалить остановку?',
+      name: 'stopDeleteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `«{p0}» будет удалена из справочника.`
+  String stopDeleteConfirm(Object p0) {
+    return Intl.message(
+      '«$p0» будет удалена из справочника.',
+      name: 'stopDeleteConfirm',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Остановка удалена`
+  String get stopDeleted {
+    return Intl.message(
+      'Остановка удалена',
+      name: 'stopDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось удалить остановку`
+  String get stopDeleteFailed {
+    return Intl.message(
+      'Не удалось удалить остановку',
+      name: 'stopDeleteFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановка назначена сотрудникам или входит в рейсы. Выключите её вместо удаления.`
+  String get stopInUse {
+    return Intl.message(
+      'Остановка назначена сотрудникам или входит в рейсы. Выключите её вместо удаления.',
+      name: 'stopInUse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Объединить с другой`
+  String get stopMerge {
+    return Intl.message(
+      'Объединить с другой',
+      name: 'stopMerge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Объединить остановки?`
+  String get stopMergeTitle {
+    return Intl.message(
+      'Объединить остановки?',
+      name: 'stopMergeTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Все сотрудники и рейсы остановки «{p0}» перейдут на «{p1}», а первая будет удалена. Отменить это нельзя.`
+  String stopMergeConfirm(Object p0, Object p1) {
+    return Intl.message(
+      'Все сотрудники и рейсы остановки «$p0» перейдут на «$p1», а первая будет удалена. Отменить это нельзя.',
+      name: 'stopMergeConfirm',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Остановки объединены`
+  String get stopMerged {
+    return Intl.message(
+      'Остановки объединены',
+      name: 'stopMerged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Обе остановки входят в один рейс. Сначала уберите одну из них из этого рейса.`
+  String get stopMergeConflict {
+    return Intl.message(
+      'Обе остановки входят в один рейс. Сначала уберите одну из них из этого рейса.',
+      name: 'stopMergeConflict',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановка выбирается из общего справочника и не зависит от места работы. Прошлые периоды сохраняются.`
+  String get userStopHint {
+    return Intl.message(
+      'Остановка выбирается из общего справочника и не зависит от места работы. Прошлые периоды сохраняются.',
+      name: 'userStopHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Действует с`
+  String get userStopFrom {
+    return Intl.message(
+      'Действует с',
+      name: 'userStopFrom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `История`
+  String get userStopHistory {
+    return Intl.message('История', name: 'userStopHistory', desc: '', args: []);
+  }
+
+  /// `по настоящее время`
+  String get userStopOpenEnd {
+    return Intl.message(
+      'по настоящее время',
+      name: 'userStopOpenEnd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановки по порядку`
+  String get tripStops {
+    return Intl.message(
+      'Остановки по порядку',
+      name: 'tripStops',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Нажмите на время, чтобы изменить прибытие на точку. (+1) — следующие сутки.`
+  String get tripStopsHint {
+    return Intl.message(
+      'Нажмите на время, чтобы изменить прибытие на точку. (+1) — следующие сутки.',
+      name: 'tripStopsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановок пока нет`
+  String get tripStopsEmpty {
+    return Intl.message(
+      'Остановок пока нет',
+      name: 'tripStopsEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить остановку`
+  String get tripStopAdd {
+    return Intl.message(
+      'Добавить остановку',
+      name: 'tripStopAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выше`
+  String get tripStopMoveUp {
+    return Intl.message('Выше', name: 'tripStopMoveUp', desc: '', args: []);
+  }
+
+  /// `Ниже`
+  String get tripStopMoveDown {
+    return Intl.message('Ниже', name: 'tripStopMoveDown', desc: '', args: []);
+  }
+
+  /// `Убрать из рейса`
+  String get tripStopRemove {
+    return Intl.message(
+      'Убрать из рейса',
+      name: 'tripStopRemove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Время должно идти по порядку: каждая следующая точка не раньше предыдущей.`
+  String get tripStopsOrderHint {
+    return Intl.message(
+      'Время должно идти по порядку: каждая следующая точка не раньше предыдущей.',
+      name: 'tripStopsOrderHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Изменить время остановок рейса`
+  String get tripDayTimesAction {
+    return Intl.message(
+      'Изменить время остановок рейса',
+      name: 'tripDayTimesAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите дату рейса`
+  String get tripDayTimesPickDate {
+    return Intl.message(
+      'Выберите дату рейса',
+      name: 'tripDayTimesPickDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `У этого рейса нет предстоящих дней`
+  String get tripDayTimesNoDays {
+    return Intl.message(
+      'У этого рейса нет предстоящих дней',
+      name: 'tripDayTimesNoDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Только для рейса этого дня. После сохранения день считается изменённым вручную: он виден в списке рейсов и больше не меняется вместе с постоянным рейсом. (+1) — следующие сутки.`
+  String get tripDayTimesHint {
+    return Intl.message(
+      'Только для рейса этого дня. После сохранения день считается изменённым вручную: он виден в списке рейсов и больше не меняется вместе с постоянным рейсом. (+1) — следующие сутки.',
+      name: 'tripDayTimesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Время остановок на {p0} сохранено`
+  String tripDayTimesSaved(Object p0) {
+    return Intl.message(
+      'Время остановок на $p0 сохранено',
+      name: 'tripDayTimesSaved',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Рейсы в этот день`
+  String get tripDayTimesChoose {
+    return Intl.message(
+      'Рейсы в этот день',
+      name: 'tripDayTimesChoose',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сейчас {p0}`
+  String tripsNow(Object p0) {
+    return Intl.message('Сейчас $p0', name: 'tripsNow', desc: '', args: [p0]);
+  }
+
+  /// `Разовый`
+  String get tripSingleBadge {
+    return Intl.message('Разовый', name: 'tripSingleBadge', desc: '', args: []);
+  }
+
+  /// `Изменён вручную`
+  String get tripChangedBadge {
+    return Intl.message(
+      'Изменён вручную',
+      name: 'tripChangedBadge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выезд`
+  String get tripColumnDeparture {
+    return Intl.message(
+      'Выезд',
+      name: 'tripColumnDeparture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейс и остановки`
+  String get tripColumnTrip {
+    return Intl.message(
+      'Рейс и остановки',
+      name: 'tripColumnTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Место работы и смена`
+  String get tripColumnPlace {
+    return Intl.message(
+      'Место работы и смена',
+      name: 'tripColumnPlace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дни и время выезда`
+  String get tripColumnDays {
+    return Intl.message(
+      'Дни и время выезда',
+      name: 'tripColumnDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Смена`
+  String get tripColumnShift {
+    return Intl.message('Смена', name: 'tripColumnShift', desc: '', args: []);
+  }
+
+  /// `Вид рейса`
+  String get tripKindFilter {
+    return Intl.message(
+      'Вид рейса',
+      name: 'tripKindFilter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Предыдущая неделя`
+  String get tripsPreviousWeek {
+    return Intl.message(
+      'Предыдущая неделя',
+      name: 'tripsPreviousWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Следующая неделя`
+  String get tripsNextWeek {
+    return Intl.message(
+      'Следующая неделя',
+      name: 'tripsNextWeek',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выбрать дату`
+  String get tripsPickDate {
+    return Intl.message(
+      'Выбрать дату',
+      name: 'tripsPickDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `есть проблемы довоза`
+  String get tripsDayHasIssues {
+    return Intl.message(
+      'есть проблемы довоза',
+      name: 'tripsDayHasIssues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Все проблемы`
+  String get transportAllIssues {
+    return Intl.message(
+      'Все проблемы',
+      name: 'transportAllIssues',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Другие действия`
+  String get transportMoreActions {
+    return Intl.message(
+      'Другие действия',
+      name: 'transportMoreActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Календарь рейсов`
+  String get tripCalendarAction {
+    return Intl.message(
+      'Календарь рейсов',
+      name: 'tripCalendarAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `рейса нет`
+  String get tripCalendarNoTrip {
+    return Intl.message(
+      'рейса нет',
+      name: 'tripCalendarNoTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Где используется`
+  String get stopColumnUsage {
+    return Intl.message(
+      'Где используется',
+      name: 'stopColumnUsage',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось загрузить рейсы. Попробуйте ещё раз.`
+  String get tripsLoadFailed {
+    return Intl.message(
+      'Не удалось загрузить рейсы. Попробуйте ещё раз.',
+      name: 'tripsLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Разовые и изменённые`
+  String get tripsSpecial {
+    return Intl.message(
+      'Разовые и изменённые',
+      name: 'tripsSpecial',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `На эту дату рейсов нет`
+  String get tripsDayEmpty {
+    return Intl.message(
+      'На эту дату рейсов нет',
+      name: 'tripsDayEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите другую дату или назначьте рейс.`
+  String get tripsDayEmptyHint {
+    return Intl.message(
+      'Выберите другую дату или назначьте рейс.',
+      name: 'tripsDayEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дни постоянных рейсов после {p0} создаются, когда их открывают в календаре постоянного рейса. Здесь показаны рейсы, которые уже созданы.`
+  String tripsBeyondHorizon(Object p0) {
+    return Intl.message(
+      'Дни постоянных рейсов после $p0 создаются, когда их открывают в календаре постоянного рейса. Здесь показаны рейсы, которые уже созданы.',
+      name: 'tripsBeyondHorizon',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `изменён вручную`
+  String get tripCalendarChanged {
+    return Intl.message(
+      'изменён вручную',
+      name: 'tripCalendarChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `отменён`
+  String get tripCalendarCancelled {
+    return Intl.message(
+      'отменён',
+      name: 'tripCalendarCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `В этом месяце нет дней, которые можно изменить`
+  String get tripCalendarNoDays {
+    return Intl.message(
+      'В этом месяце нет дней, которые можно изменить',
+      name: 'tripCalendarNoDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсов: {p0}`
+  String tripCalendarTrips(Object p0) {
+    return Intl.message(
+      'Рейсов: $p0',
+      name: 'tripCalendarTrips',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Изменено вручную дней: {p0}`
+  String tripSeriesChangedDays(Object p0) {
+    return Intl.message(
+      'Изменено вручную дней: $p0',
+      name: 'tripSeriesChangedDays',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Отменено дней: {p0}`
+  String tripSeriesCancelledDays(Object p0) {
+    return Intl.message(
+      'Отменено дней: $p0',
+      name: 'tripSeriesCancelledDays',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Настройки постоянного рейса`
+  String get tripSeriesSettings {
+    return Intl.message(
+      'Настройки постоянного рейса',
+      name: 'tripSeriesSettings',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Проверьте остановки: каждая один раз, время по порядку, остановка должна использоваться.`
+  String get tripStopsInvalid {
+    return Intl.message(
+      'Проверьте остановки: каждая один раз, время по порядку, остановка должна использоваться.',
+      name: 'tripStopsInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Место работы`
+  String get tripWorkplacePoint {
+    return Intl.message(
+      'Место работы',
+      name: 'tripWorkplacePoint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `конечная точка`
+  String get tripWorkplaceLast {
+    return Intl.message(
+      'конечная точка',
+      name: 'tripWorkplaceLast',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `начальная точка`
+  String get tripWorkplaceFirst {
+    return Intl.message(
+      'начальная точка',
+      name: 'tripWorkplaceFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Адрес не заполнен`
+  String get tripWorkplaceAddressMissing {
+    return Intl.message(
+      'Адрес не заполнен',
+      name: 'tripWorkplaceAddressMissing',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Заполните адрес и город места работы перед сохранением рейса.`
+  String get tripWorkplaceAddressRequired {
+    return Intl.message(
+      'Заполните адрес и город места работы перед сохранением рейса.',
+      name: 'tripWorkplaceAddressRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Место работы — последняя точка по пути на работу и первая по пути с работы.`
+  String get tripWorkplaceOffsetInvalid {
+    return Intl.message(
+      'Место работы — последняя точка по пути на работу и первая по пути с работы.',
+      name: 'tripWorkplaceOffsetInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Прибытие на работу`
+  String get tripWorkplaceArrival {
+    return Intl.message(
+      'Прибытие на работу',
+      name: 'tripWorkplaceArrival',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выезд с работы`
+  String get tripWorkplaceDeparture {
+    return Intl.message(
+      'Выезд с работы',
+      name: 'tripWorkplaceDeparture',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Название рейса`
+  String get tripName {
+    return Intl.message('Название рейса', name: 'tripName', desc: '', args: []);
+  }
+
+  /// `Например: Плзень → Завод`
+  String get tripNameHint {
+    return Intl.message(
+      'Например: Плзень → Завод',
+      name: 'tripNameHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Введите название`
+  String get tripNameRequired {
+    return Intl.message(
+      'Введите название',
+      name: 'tripNameRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Место работы`
+  String get tripWorkplace {
+    return Intl.message(
+      'Место работы',
+      name: 'tripWorkplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Название или город`
+  String get tripWorkplaceSearch {
+    return Intl.message(
+      'Название или город',
+      name: 'tripWorkplaceSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите место работы`
+  String get tripWorkplaceRequired {
+    return Intl.message(
+      'Выберите место работы',
+      name: 'tripWorkplaceRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Из маршрута: назначьте водителя и автобус`
+  String get tripSeriesDraft {
+    return Intl.message(
+      'Из маршрута: назначьте водителя и автобус',
+      name: 'tripSeriesDraft',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Пассажиров нет`
+  String get tripPassengersNone {
+    return Intl.message(
+      'Пассажиров нет',
+      name: 'tripPassengersNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Состав начатого или отменённого рейса изменить нельзя.`
+  String get tripPassengersFinal {
+    return Intl.message(
+      'Состав начатого или отменённого рейса изменить нельзя.',
+      name: 'tripPassengersFinal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить пассажира`
+  String get tripPassengerAdd {
+    return Intl.message(
+      'Добавить пассажира',
+      name: 'tripPassengerAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Убрать из рейса`
+  String get tripPassengerRemove {
+    return Intl.message(
+      'Убрать из рейса',
+      name: 'tripPassengerRemove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `добавлен вручную`
+  String get tripPassengerManual {
+    return Intl.message(
+      'добавлен вручную',
+      name: 'tripPassengerManual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `остановка «{p0}» не входит в рейс`
+  String tripPassengerStopElsewhere(Object p0) {
+    return Intl.message(
+      'остановка «$p0» не входит в рейс',
+      name: 'tripPassengerStopElsewhere',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `По дням недели`
+  String get tripModeWeekdays {
+    return Intl.message(
+      'По дням недели',
+      name: 'tripModeWeekdays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `По графику сотрудников`
+  String get tripModeSchedule {
+    return Intl.message(
+      'По графику сотрудников',
+      name: 'tripModeSchedule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Довоз по графику`
+  String get tripPlanNew {
+    return Intl.message(
+      'Довоз по графику',
+      name: 'tripPlanNew',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Изменить довоз по графику`
+  String get tripPlanEdit {
+    return Intl.message(
+      'Изменить довоз по графику',
+      name: 'tripPlanEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсы создаются на те дни, когда выбранные сотрудники работают смену.`
+  String get tripPlanHint {
+    return Intl.message(
+      'Рейсы создаются на те дни, когда выбранные сотрудники работают смену.',
+      name: 'tripPlanHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудники`
+  String get tripPlanPeople {
+    return Intl.message(
+      'Сотрудники',
+      name: 'tripPlanPeople',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Группа — сотрудники с общим графиком. Выберите группу целиком или отметьте отдельных людей.`
+  String get tripPlanPeopleHint {
+    return Intl.message(
+      'Группа — сотрудники с общим графиком. Выберите группу целиком или отметьте отдельных людей.',
+      name: 'tripPlanPeopleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Имя, логин или место работы`
+  String get tripPlanSearch {
+    return Intl.message(
+      'Имя, логин или место работы',
+      name: 'tripPlanSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Графики на дату`
+  String get tripPlanGroupsDate {
+    return Intl.message(
+      'Графики на дату',
+      name: 'tripPlanGroupsDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} чел.`
+  String tripPlanGroupCount(Object p0) {
+    return Intl.message(
+      '$p0 чел.',
+      name: 'tripPlanGroupCount',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `сейчас: {p0}`
+  String tripPlanGroupStage(Object p0) {
+    return Intl.message(
+      'сейчас: $p0',
+      name: 'tripPlanGroupStage',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Без цикла смен`
+  String get tripPlanNoCycle {
+    return Intl.message(
+      'Без цикла смен',
+      name: 'tripPlanNoCycle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `выбрано: {p0}`
+  String tripPlanSelected(Object p0) {
+    return Intl.message(
+      'выбрано: $p0',
+      name: 'tripPlanSelected',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Сотрудники не найдены`
+  String get tripPlanNoGroups {
+    return Intl.message(
+      'Сотрудники не найдены',
+      name: 'tripPlanNoGroups',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось загрузить графики`
+  String get tripPlanGroupsFailed {
+    return Intl.message(
+      'Не удалось загрузить графики',
+      name: 'tripPlanGroupsFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `нет остановки`
+  String get tripPlanNoStop {
+    return Intl.message(
+      'нет остановки',
+      name: 'tripPlanNoStop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Без остановки: {p0}. Назначьте остановку:`
+  String tripPlanWithoutStop(Object p0) {
+    return Intl.message(
+      'Без остановки: $p0. Назначьте остановку:',
+      name: 'tripPlanWithoutStop',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Смены`
+  String get tripPlanShifts {
+    return Intl.message('Смены', name: 'tripPlanShifts', desc: '', args: []);
+  }
+
+  /// `Для каждой смены настройте поездку на работу и с работы.`
+  String get tripPlanShiftsHint {
+    return Intl.message(
+      'Для каждой смены настройте поездку на работу и с работы.',
+      name: 'tripPlanShiftsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите сотрудников — появятся смены их графика.`
+  String get tripPlanChoosePeopleFirst {
+    return Intl.message(
+      'Выберите сотрудников — появятся смены их графика.',
+      name: 'tripPlanChoosePeopleFirst',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить смену`
+  String get tripPlanAddShift {
+    return Intl.message(
+      'Добавить смену',
+      name: 'tripPlanAddShift',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `День выезда`
+  String get tripPlanDepartureDay {
+    return Intl.message(
+      'День выезда',
+      name: 'tripPlanDepartureDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `накануне смены`
+  String get tripPlanDayBefore {
+    return Intl.message(
+      'накануне смены',
+      name: 'tripPlanDayBefore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `в день начала смены`
+  String get tripPlanDaySame {
+    return Intl.message(
+      'в день начала смены',
+      name: 'tripPlanDaySame',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `на следующий день`
+  String get tripPlanDayNext {
+    return Intl.message(
+      'на следующий день',
+      name: 'tripPlanDayNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `через день`
+  String get tripPlanDayAfterNext {
+    return Intl.message(
+      'через день',
+      name: 'tripPlanDayAfterNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Прибытие на работу {p0} · смена с {p1}`
+  String tripPlanArrival(Object p0, Object p1) {
+    return Intl.message(
+      'Прибытие на работу $p0 · смена с $p1',
+      name: 'tripPlanArrival',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Выезд с работы {p0} · смена до {p1}`
+  String tripPlanLeaving(Object p0, Object p1) {
+    return Intl.message(
+      'Выезд с работы $p0 · смена до $p1',
+      name: 'tripPlanLeaving',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Довоз не подходит ко времени смены`
+  String get tripPlanTimeMismatch {
+    return Intl.message(
+      'Довоз не подходит ко времени смены',
+      name: 'tripPlanTimeMismatch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Взять остановки обратного направления`
+  String get tripPlanCopyReversed {
+    return Intl.message(
+      'Взять остановки обратного направления',
+      name: 'tripPlanCopyReversed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановки сотрудников не входят в рейс: {p0}`
+  String tripPlanMissingStops(Object p0) {
+    return Intl.message(
+      'Остановки сотрудников не входят в рейс: $p0',
+      name: 'tripPlanMissingStops',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Выберите хотя бы одного сотрудника`
+  String get tripPlanMembersRequired {
+    return Intl.message(
+      'Выберите хотя бы одного сотрудника',
+      name: 'tripPlanMembersRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Включите хотя бы одну поездку`
+  String get tripPlanLegsRequired {
+    return Intl.message(
+      'Включите хотя бы одну поездку',
+      name: 'tripPlanLegsRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите водителя и автобус для каждой включённой поездки`
+  String get tripPlanLegIncomplete {
+    return Intl.message(
+      'Выберите водителя и автобус для каждой включённой поездки',
+      name: 'tripPlanLegIncomplete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Довоз сохранён`
+  String get tripPlanSaved {
+    return Intl.message(
+      'Довоз сохранён',
+      name: 'tripPlanSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось сохранить довоз`
+  String get tripPlanSaveFailed {
+    return Intl.message(
+      'Не удалось сохранить довоз',
+      name: 'tripPlanSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Довоз удалён`
+  String get tripPlanDeleted {
+    return Intl.message(
+      'Довоз удалён',
+      name: 'tripPlanDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Удалить довоз?`
+  String get tripPlanDeleteTitle {
+    return Intl.message(
+      'Удалить довоз?',
+      name: 'tripPlanDeleteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `«{p0}»: будущие рейсы будут удалены, уже выполненные останутся.`
+  String tripPlanDeleteConfirm(Object p0) {
+    return Intl.message(
+      '«$p0»: будущие рейсы будут удалены, уже выполненные останутся.',
+      name: 'tripPlanDeleteConfirm',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Довоз уже удалён`
+  String get tripPlanNotFound {
+    return Intl.message(
+      'Довоз уже удалён',
+      name: 'tripPlanNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Водитель уже занят в другом рейсе в это время`
+  String get tripDriverBusy {
+    return Intl.message(
+      'Водитель уже занят в другом рейсе в это время',
+      name: 'tripDriverBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Автобус уже занят в другом рейсе в это время`
+  String get tripVehicleBusy {
+    return Intl.message(
+      'Автобус уже занят в другом рейсе в это время',
+      name: 'tripVehicleBusy',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановка не найдена или не используется`
+  String get stopUnavailable {
+    return Intl.message(
+      'Остановка не найдена или не используется',
+      name: 'stopUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановку можно назначить только рабочему`
+  String get stopWorkerOnly {
+    return Intl.message(
+      'Остановку можно назначить только рабочему',
+      name: 'stopWorkerOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Пассажиром может быть только активный рабочий`
+  String get tripPassengerInvalid {
+    return Intl.message(
+      'Пассажиром может быть только активный рабочий',
+      name: 'tripPassengerInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Этого человека уже нет в рейсе`
+  String get tripPassengerNotFound {
+    return Intl.message(
+      'Этого человека уже нет в рейсе',
+      name: 'tripPassengerNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Довоз назначается только активным рабочим. Проверьте выбранных сотрудников.`
+  String get tripPlanMembersInvalid {
+    return Intl.message(
+      'Довоз назначается только активным рабочим. Проверьте выбранных сотрудников.',
+      name: 'tripPlanMembersInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Уже в другом довозе для той же смены: {p0}`
+  String tripPlanMemberConflict(Object p0) {
+    return Intl.message(
+      'Уже в другом довозе для той же смены: $p0',
+      name: 'tripPlanMemberConflict',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `сотрудников: {p0}`
+  String tripPlanMembers(Object p0) {
+    return Intl.message(
+      'сотрудников: $p0',
+      name: 'tripPlanMembers',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `отпуск до {p0}`
+  String scheduleExceptionVacation(Object p0) {
+    return Intl.message(
+      'отпуск до $p0',
+      name: 'scheduleExceptionVacation',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `больничный до {p0}`
+  String scheduleExceptionSick(Object p0) {
+    return Intl.message(
+      'больничный до $p0',
+      name: 'scheduleExceptionSick',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `уволен`
+  String get scheduleExceptionDismissal {
+    return Intl.message(
+      'уволен',
+      name: 'scheduleExceptionDismissal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `неявка`
+  String get scheduleExceptionNoShow {
+    return Intl.message(
+      'неявка',
+      name: 'scheduleExceptionNoShow',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `день изменён`
+  String get scheduleExceptionDayChanged {
+    return Intl.message(
+      'день изменён',
+      name: 'scheduleExceptionDayChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `доп. смена`
+  String get scheduleExceptionExtra {
+    return Intl.message(
+      'доп. смена',
+      name: 'scheduleExceptionExtra',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `сверхчасы`
+  String get scheduleExceptionOvertime {
+    return Intl.message(
+      'сверхчасы',
+      name: 'scheduleExceptionOvertime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `не работает`
+  String get scheduleExceptionAway {
+    return Intl.message(
+      'не работает',
+      name: 'scheduleExceptionAway',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Требует внимания`
+  String get transportIssuesTitle {
+    return Intl.message(
+      'Требует внимания',
+      name: 'transportIssuesTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Требует внимания: {p0}`
+  String transportIssuesCount(Object p0) {
+    return Intl.message(
+      'Требует внимания: $p0',
+      name: 'transportIssuesCount',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Проблем нет`
+  String get transportIssuesEmpty {
+    return Intl.message(
+      'Проблем нет',
+      name: 'transportIssuesEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0}: не назначена остановка`
+  String issueNoStop(Object p0) {
+    return Intl.message(
+      '$p0: не назначена остановка',
+      name: 'issueNoStop',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0}: остановка «{p1}» не входит в рейс`
+  String issueStopNotInTrip(Object p0, Object p1) {
+    return Intl.message(
+      '$p0: остановка «$p1» не входит в рейс',
+      name: 'issueStopNotInTrip',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Пассажиров {p0}, мест {p1}`
+  String issueOverCapacity(Object p0, Object p1) {
+    return Intl.message(
+      'Пассажиров $p0, мест $p1',
+      name: 'issueOverCapacity',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Водитель занят в другом рейсе: {p0}`
+  String issueCrewConflictDriver(Object p0) {
+    return Intl.message(
+      'Водитель занят в другом рейсе: $p0',
+      name: 'issueCrewConflictDriver',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Автобус занят в другом рейсе: {p0}`
+  String issueCrewConflictVehicle(Object p0) {
+    return Intl.message(
+      'Автобус занят в другом рейсе: $p0',
+      name: 'issueCrewConflictVehicle',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Рейс не создан: водитель или автобус выезжает в это же время`
+  String get issueTripNotCreated {
+    return Intl.message(
+      'Рейс не создан: водитель или автобус выезжает в это же время',
+      name: 'issueTripNotCreated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не подходит к смене: прибытие на работу {p0}, смена с {p1}`
+  String issueTimeMismatchIn(Object p0, Object p1) {
+    return Intl.message(
+      'Не подходит к смене: прибытие на работу $p0, смена с $p1',
+      name: 'issueTimeMismatchIn',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Не подходит к смене: выезд с работы {p0}, смена до {p1}`
+  String issueTimeMismatchOut(Object p0, Object p1) {
+    return Intl.message(
+      'Не подходит к смене: выезд с работы $p0, смена до $p1',
+      name: 'issueTimeMismatchOut',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `{p0}: нужен другой довоз {p1} к {p2} ({p3})`
+  String issueNeedsCommute(Object p0, Object p1, Object p2, Object p3) {
+    return Intl.message(
+      '$p0: нужен другой довоз $p1 к $p2 ($p3)',
+      name: 'issueNeedsCommute',
+      desc: '',
+      args: [p0, p1, p2, p3],
+    );
+  }
+
+  /// `сверхчасы до смены`
+  String get issueReasonOvertimeBefore {
+    return Intl.message(
+      'сверхчасы до смены',
+      name: 'issueReasonOvertimeBefore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `сверхчасы после смены`
+  String get issueReasonOvertimeAfter {
+    return Intl.message(
+      'сверхчасы после смены',
+      name: 'issueReasonOvertimeAfter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `своё время смены`
+  String get issueReasonIndividual {
+    return Intl.message(
+      'своё время смены',
+      name: 'issueReasonIndividual',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсы не создаются: водитель, автобус или место работы недоступны`
+  String get issueTemplateNotRunning {
+    return Intl.message(
+      'Рейсы не создаются: водитель, автобус или место работы недоступны',
+      name: 'issueTemplateNotRunning',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `У места работы «{p0}» не заполнен адрес`
+  String issueWorkplaceAddress(Object p0) {
+    return Intl.message(
+      'У места работы «$p0» не заполнен адрес',
+      name: 'issueWorkplaceAddress',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Даты: {p0}`
+  String issueDates(Object p0) {
+    return Intl.message('Даты: $p0', name: 'issueDates', desc: '', args: [p0]);
+  }
+
+  /// `Посадить на рейс {p0}`
+  String issueSeatOnTrip(Object p0) {
+    return Intl.message(
+      'Посадить на рейс $p0',
+      name: 'issueSeatOnTrip',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Создать рейс`
+  String get issueCreateTrip {
+    return Intl.message(
+      'Создать рейс',
+      name: 'issueCreateTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Назначить остановку`
+  String get issueAssignStop {
+    return Intl.message(
+      'Назначить остановку',
+      name: 'issueAssignStop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Пассажир добавлен в рейс`
+  String get issuePassengerAdded {
+    return Intl.message(
+      'Пассажир добавлен в рейс',
+      name: 'issuePassengerAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Посадка: {p0}`
+  String driverStopBoarding(Object p0) {
+    return Intl.message(
+      'Посадка: $p0',
+      name: 'driverStopBoarding',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Высадка: {p0}`
+  String driverStopAlighting(Object p0) {
+    return Intl.message(
+      'Высадка: $p0',
+      name: 'driverStopAlighting',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Ваша остановка не входит в этот рейс — уточните у администратора`
+  String get commuteNoStopOnTrip {
+    return Intl.message(
+      'Ваша остановка не входит в этот рейс — уточните у администратора',
+      name: 'commuteNoStopOnTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ожидают`
+  String get requestsTabWaiting {
+    return Intl.message(
+      'Ожидают',
+      name: 'requestsTabWaiting',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рассмотренные`
+  String get requestsTabReviewed {
+    return Intl.message(
+      'Рассмотренные',
+      name: 'requestsTabReviewed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Заявок пока нет`
+  String get requestsNone {
+    return Intl.message(
+      'Заявок пока нет',
+      name: 'requestsNone',
       desc: '',
       args: [],
     );
@@ -2814,6 +4799,391 @@ class S {
     );
   }
 
+  /// `Постоянные`
+  String get tripSeriesTab {
+    return Intl.message(
+      'Постоянные',
+      name: 'tripSeriesTab',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить постоянный рейс`
+  String get tripSeriesAdd {
+    return Intl.message(
+      'Добавить постоянный рейс',
+      name: 'tripSeriesAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Новый постоянный рейс`
+  String get tripSeriesNew {
+    return Intl.message(
+      'Новый постоянный рейс',
+      name: 'tripSeriesNew',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Изменить постоянный рейс`
+  String get tripSeriesEdit {
+    return Intl.message(
+      'Изменить постоянный рейс',
+      name: 'tripSeriesEdit',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Один рейс на все дни: название, место работы, остановки и время выезда.`
+  String get tripSeriesHint {
+    return Intl.message(
+      'Один рейс на все дни: название, место работы, остановки и время выезда.',
+      name: 'tripSeriesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дни рейса`
+  String get tripSeriesDays {
+    return Intl.message(
+      'Дни рейса',
+      name: 'tripSeriesDays',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `По умолчанию — рабочие дни выбранной смены.`
+  String get tripSeriesDaysHint {
+    return Intl.message(
+      'По умолчанию — рабочие дни выбранной смены.',
+      name: 'tripSeriesDaysHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Обычное время отправления`
+  String get tripSeriesUsualTime {
+    return Intl.message(
+      'Обычное время отправления',
+      name: 'tripSeriesUsualTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Время отправления по дням`
+  String get tripSeriesTimes {
+    return Intl.message(
+      'Время отправления по дням',
+      name: 'tripSeriesTimes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Нажмите на время дня, чтобы задать для него другое.`
+  String get tripSeriesTimesHint {
+    return Intl.message(
+      'Нажмите на время дня, чтобы задать для него другое.',
+      name: 'tripSeriesTimesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вернуть обычное время`
+  String get tripSeriesDayReset {
+    return Intl.message(
+      'Вернуть обычное время',
+      name: 'tripSeriesDayReset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Действует с`
+  String get tripSeriesValidFrom {
+    return Intl.message(
+      'Действует с',
+      name: 'tripSeriesValidFrom',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Действует по`
+  String get tripSeriesValidUntil {
+    return Intl.message(
+      'Действует по',
+      name: 'tripSeriesValidUntil',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Без срока`
+  String get tripSeriesNoEnd {
+    return Intl.message(
+      'Без срока',
+      name: 'tripSeriesNoEnd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Особые даты`
+  String get tripSeriesExceptions {
+    return Intl.message(
+      'Особые даты',
+      name: 'tripSeriesExceptions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Другое время или день без рейса на конкретную дату.`
+  String get tripSeriesExceptionsHint {
+    return Intl.message(
+      'Другое время или день без рейса на конкретную дату.',
+      name: 'tripSeriesExceptionsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить дату`
+  String get tripSeriesAddDate {
+    return Intl.message(
+      'Добавить дату',
+      name: 'tripSeriesAddDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Без рейса`
+  String get tripSeriesNoTrip {
+    return Intl.message(
+      'Без рейса',
+      name: 'tripSeriesNoTrip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Другое время`
+  String get tripSeriesOtherTime {
+    return Intl.message(
+      'Другое время',
+      name: 'tripSeriesOtherTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Смена заканчивается после полуночи: рейс уходит на следующий день.`
+  String get tripSeriesNextDay {
+    return Intl.message(
+      'Смена заканчивается после полуночи: рейс уходит на следующий день.',
+      name: 'tripSeriesNextDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Постоянных рейсов нет`
+  String get tripSeriesEmptyTitle {
+    return Intl.message(
+      'Постоянных рейсов нет',
+      name: 'tripSeriesEmptyTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Создайте один рейс на все дни смены вместо отдельных рейсов на каждую дату.`
+  String get tripSeriesEmptyHint {
+    return Intl.message(
+      'Создайте один рейс на все дни смены вместо отдельных рейсов на каждую дату.',
+      name: 'tripSeriesEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Постоянный рейс создан`
+  String get tripSeriesCreated {
+    return Intl.message(
+      'Постоянный рейс создан',
+      name: 'tripSeriesCreated',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Постоянный рейс сохранён`
+  String get tripSeriesSaved {
+    return Intl.message(
+      'Постоянный рейс сохранён',
+      name: 'tripSeriesSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Постоянный рейс удалён`
+  String get tripSeriesDeleted {
+    return Intl.message(
+      'Постоянный рейс удалён',
+      name: 'tripSeriesDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Удалить постоянный рейс?`
+  String get tripSeriesDeleteTitle {
+    return Intl.message(
+      'Удалить постоянный рейс?',
+      name: 'tripSeriesDeleteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсы «{p0}» на будущие дни будут убраны. Уже начатые и прошедшие останутся.`
+  String tripSeriesDeleteConfirm(Object p0) {
+    return Intl.message(
+      'Рейсы «$p0» на будущие дни будут убраны. Уже начатые и прошедшие останутся.',
+      name: 'tripSeriesDeleteConfirm',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Не удалось сохранить постоянный рейс`
+  String get tripSeriesSaveFailed {
+    return Intl.message(
+      'Не удалось сохранить постоянный рейс',
+      name: 'tripSeriesSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось удалить постоянный рейс`
+  String get tripSeriesDeleteFailed {
+    return Intl.message(
+      'Не удалось удалить постоянный рейс',
+      name: 'tripSeriesDeleteFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Постоянный рейс`
+  String get tripSeriesBadge {
+    return Intl.message(
+      'Постоянный рейс',
+      name: 'tripSeriesBadge',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `до {p0}`
+  String tripSeriesUntil(Object p0) {
+    return Intl.message(
+      'до $p0',
+      name: 'tripSeriesUntil',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Для всех дней рейса, от времени отправления. (+1) — следующие сутки.`
+  String get tripSeriesStopTimesHint {
+    return Intl.message(
+      'Для всех дней рейса, от времени отправления. (+1) — следующие сутки.',
+      name: 'tripSeriesStopTimesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Смена начинается вскоре после полуночи: рейс уходит накануне дня смены.`
+  String get tripSeriesPreviousDay {
+    return Intl.message(
+      'Смена начинается вскоре после полуночи: рейс уходит накануне дня смены.',
+      name: 'tripSeriesPreviousDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Постоянный рейс не найден`
+  String get tripSeriesNotFound {
+    return Intl.message(
+      'Постоянный рейс не найден',
+      name: 'tripSeriesNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дата окончания не может быть раньше даты начала`
+  String get tripSeriesRangeInvalid {
+    return Intl.message(
+      'Дата окончания не может быть раньше даты начала',
+      name: 'tripSeriesRangeInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите хотя бы один день рейса`
+  String get tripSeriesDaysRequired {
+    return Intl.message(
+      'Выберите хотя бы один день рейса',
+      name: 'tripSeriesDaysRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Особая дата`
+  String get tripSeriesSpecialDay {
+    return Intl.message(
+      'Особая дата',
+      name: 'tripSeriesSpecialDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `с {p0}`
+  String tripSeriesFrom(Object p0) {
+    return Intl.message('с $p0', name: 'tripSeriesFrom', desc: '', args: [p0]);
+  }
+
+  /// `Название, смена, водитель или автобус`
+  String get tripSeriesSearch {
+    return Intl.message(
+      'Название, смена, водитель или автобус',
+      name: 'tripSeriesSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
   /// `Прибытие должно быть после выезда и в пределах 48 часов.`
   String get tripStopTimeInvalid {
     return Intl.message(
@@ -2834,10 +5204,10 @@ class S {
     );
   }
 
-  /// `Выберите, где рабочему ждать автобус. Назначение действует с сегодняшнего дня.`
+  /// `Выберите остановку из общего справочника. Назначение действует с выбранной даты.`
   String get boardingStopHint {
     return Intl.message(
-      'Выберите, где рабочему ждать автобус. Назначение действует с сегодняшнего дня.',
+      'Выберите остановку из общего справочника. Назначение действует с выбранной даты.',
       name: 'boardingStopHint',
       desc: '',
       args: [],
@@ -3559,11 +5929,6 @@ class S {
     return Intl.message('Роли', name: 'm67', desc: '', args: []);
   }
 
-  /// `Новая роль`
-  String get m68 {
-    return Intl.message('Новая роль', name: 'm68', desc: '', args: []);
-  }
-
   /// `Системную роль удалить нельзя`
   String get m69 {
     return Intl.message(
@@ -4254,10 +6619,10 @@ class S {
     );
   }
 
-  /// `«{p0}» будет удалено полностью. Удаление доступно, только если с ним не связаны аккаунты, маршруты, смены и рабочие дни.`
+  /// `«{p0}» будет удалено полностью. Удаление доступно, только если с ним не связаны аккаунты, смены и рабочие дни.`
   String m166(Object p0) {
     return Intl.message(
-      '«$p0» будет удалено полностью. Удаление доступно, только если с ним не связаны аккаунты, маршруты, смены и рабочие дни.',
+      '«$p0» будет удалено полностью. Удаление доступно, только если с ним не связаны аккаунты, смены и рабочие дни.',
       name: 'm166',
       desc: '',
       args: [p0],
@@ -4282,11 +6647,6 @@ class S {
       desc: '',
       args: [],
     );
-  }
-
-  /// `Название роли`
-  String get m169 {
-    return Intl.message('Название роли', name: 'm169', desc: '', args: []);
   }
 
   /// `Введите минимум 2 символа`
@@ -4749,10 +7109,10 @@ class S {
     );
   }
 
-  /// `Имя, логин, работа, маршрут, город или телефон`
+  /// `Имя, логин, работа, город или телефон`
   String get m229 {
     return Intl.message(
-      'Имя, логин, работа, маршрут, город или телефон',
+      'Имя, логин, работа, город или телефон',
       name: 'm229',
       desc: '',
       args: [],
@@ -5879,9 +8239,9 @@ class S {
     return Intl.message('Обновить транспорт', name: 'm376', desc: '', args: []);
   }
 
-  /// `Активных автобусов`
+  /// `Автобусов`
   String get m377 {
-    return Intl.message('Активных автобусов', name: 'm377', desc: '', args: []);
+    return Intl.message('Автобусов', name: 'm377', desc: '', args: []);
   }
 
   /// `Рейсы`
@@ -5954,10 +8314,10 @@ class S {
     );
   }
 
-  /// `Выберите маршрут, водителя и автобус для создания рейса.`
+  /// `Выберите водителя и автобус для создания рейса.`
   String get m388 {
     return Intl.message(
-      'Выберите маршрут, водителя и автобус для создания рейса.',
+      'Выберите водителя и автобус для создания рейса.',
       name: 'm388',
       desc: '',
       args: [],
@@ -6084,20 +8444,15 @@ class S {
     return Intl.message('Выберите маршрут', name: 'm406', desc: '', args: []);
   }
 
-  /// `Для выбранного маршрута нет водителя`
+  /// `Выберите водителя`
   String get m407 {
-    return Intl.message(
-      'Для выбранного маршрута нет водителя',
-      name: 'm407',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Выберите водителя', name: 'm407', desc: '', args: []);
   }
 
-  /// `Сначала назначьте этому маршруту активный аккаунт с ролью «Водитель».`
+  /// `Сначала добавьте активный аккаунт с ролью «Водитель»`
   String get m408 {
     return Intl.message(
-      'Сначала назначьте этому маршруту активный аккаунт с ролью «Водитель».',
+      'Сначала добавьте активный аккаунт с ролью «Водитель»',
       name: 'm408',
       desc: '',
       args: [],
@@ -6929,11 +9284,6 @@ class S {
     return Intl.message('Ещё не назначена', name: 'm513', desc: '', args: []);
   }
 
-  /// `Автобус сегодня`
-  String get m514 {
-    return Intl.message('Автобус сегодня', name: 'm514', desc: '', args: []);
-  }
-
   /// `Ещё не назначен`
   String get m515 {
     return Intl.message('Ещё не назначен', name: 'm515', desc: '', args: []);
@@ -7424,10 +9774,10 @@ class S {
     );
   }
 
-  /// `Пассажиры на моём маршруте`
+  /// `Пассажиры на моём рейсе`
   String get m584 {
     return Intl.message(
-      'Пассажиры на моём маршруте',
+      'Пассажиры на моём рейсе',
       name: 'm584',
       desc: '',
       args: [],
@@ -7459,20 +9809,20 @@ class S {
     return Intl.message('Другие роли', name: 'm589', desc: '', args: []);
   }
 
-  /// `Пассажиры маршрута и контакты сотрудников`
+  /// `Пассажиры рейсов и контакты сотрудников`
   String get m590 {
     return Intl.message(
-      'Пассажиры маршрута и контакты сотрудников',
+      'Пассажиры рейсов и контакты сотрудников',
       name: 'm590',
       desc: '',
       args: [],
     );
   }
 
-  /// `Контакты коллег, сгруппированные по смене и месту работы`
+  /// `Контакты коллег: поиск и фильтр по смене, месту работы и роли`
   String get m591 {
     return Intl.message(
-      'Контакты коллег, сгруппированные по смене и месту работы',
+      'Контакты коллег: поиск и фильтр по смене, месту работы и роли',
       name: 'm591',
       desc: '',
       args: [],
@@ -7519,10 +9869,10 @@ class S {
     return Intl.message('Найти в команде', name: 'm596', desc: '', args: []);
   }
 
-  /// `Имя, работа, маршрут, роль, телефон или e-mail`
+  /// `Имя, работа, роль, телефон или e-mail`
   String get m597 {
     return Intl.message(
-      'Имя, работа, маршрут, роль, телефон или e-mail',
+      'Имя, работа, роль, телефон или e-mail',
       name: 'm597',
       desc: '',
       args: [],
@@ -7609,9 +9959,9 @@ class S {
     return Intl.message('$p0 Kč/ч', name: 'm610', desc: '', args: [p0]);
   }
 
-  /// `Маршрут не указан`
+  /// `Рейс не указан`
   String get m611 {
-    return Intl.message('Маршрут не указан', name: 'm611', desc: '', args: []);
+    return Intl.message('Рейс не указан', name: 'm611', desc: '', args: []);
   }
 
   /// `{p0} ч {p1} мин`
@@ -7904,10 +10254,10 @@ class S {
     );
   }
 
-  /// `Сначала удалите все связанные аккаунты, маршруты и смены`
+  /// `Сначала удалите все связанные аккаунты и смены`
   String get e16 {
     return Intl.message(
-      'Сначала удалите все связанные аккаунты, маршруты и смены',
+      'Сначала удалите все связанные аккаунты и смены',
       name: 'e16',
       desc: '',
       args: [],
@@ -8424,16 +10774,6 @@ class S {
     );
   }
 
-  /// `По расписанию маршрута`
-  String get mobileScheduledArrival {
-    return Intl.message(
-      'По расписанию маршрута',
-      name: 'mobileScheduledArrival',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Предыдущий день`
   String get mobilePreviousDay {
     return Intl.message(
@@ -8894,10 +11234,10 @@ class S {
     );
   }
 
-  /// `Маршрут, водитель, автобус или дата`
+  /// `Рейс, водитель, автобус или дата`
   String get adminTransportSearch {
     return Intl.message(
-      'Маршрут, водитель, автобус или дата',
+      'Рейс, водитель, автобус или дата',
       name: 'adminTransportSearch',
       desc: '',
       args: [],
@@ -9079,10 +11419,10 @@ class S {
     );
   }
 
-  /// `У рейса в пути нельзя менять маршрут, водителя, транспорт и время отправления.`
+  /// `У рейса в пути нельзя менять водителя, транспорт и время отправления.`
   String get errorTripInProgressLocked {
     return Intl.message(
-      'У рейса в пути нельзя менять маршрут, водителя, транспорт и время отправления.',
+      'У рейса в пути нельзя менять водителя, транспорт и время отправления.',
       name: 'errorTripInProgressLocked',
       desc: '',
       args: [],
@@ -9294,6 +11634,981 @@ class S {
     return Intl.message(
       'Не удалось удалить автобус',
       name: 'vehicleDeleteFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ожидают решения`
+  String get adminMoreRequestsPending {
+    return Intl.message(
+      'Ожидают решения',
+      name: 'adminMoreRequestsPending',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Новых заявок нет`
+  String get adminMoreRequestsNone {
+    return Intl.message(
+      'Новых заявок нет',
+      name: 'adminMoreRequestsNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Роли и предприятия`
+  String get adminMoreDirectoriesHint {
+    return Intl.message(
+      'Роли и предприятия',
+      name: 'adminMoreDirectoriesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановки и время прибытия`
+  String get adminMoreRoutesHint {
+    return Intl.message(
+      'Остановки и время прибытия',
+      name: 'adminMoreRoutesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсы и автобусы`
+  String get adminMoreTransportHint {
+    return Intl.message(
+      'Рейсы и автобусы',
+      name: 'adminMoreTransportHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Водители в реальном времени`
+  String get adminMoreMapHint {
+    return Intl.message(
+      'Водители в реальном времени',
+      name: 'adminMoreMapHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Тема, язык и аккаунт`
+  String get adminMoreSettingsHint {
+    return Intl.message(
+      'Тема, язык и аккаунт',
+      name: 'adminMoreSettingsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите выходной день. Доп. смена пройдёт как ваша обычная смена — отдельно выбирать её не нужно.`
+  String get extraShiftHint {
+    return Intl.message(
+      'Выберите выходной день. Доп. смена пройдёт как ваша обычная смена — отдельно выбирать её не нужно.',
+      name: 'extraShiftHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Как ваша смена {p0}`
+  String extraShiftAsRegular(Object p0) {
+    return Intl.message(
+      'Как ваша смена $p0',
+      name: 'extraShiftAsRegular',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `В этот день у вас уже есть смена. Выберите выходной.`
+  String get extraShiftOnWorkday {
+    return Intl.message(
+      'В этот день у вас уже есть смена. Выберите выходной.',
+      name: 'extraShiftOnWorkday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `В этот день вы отсутствуете — доп. смену взять нельзя.`
+  String get extraShiftUnavailable {
+    return Intl.message(
+      'В этот день вы отсутствуете — доп. смену взять нельзя.',
+      name: 'extraShiftUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доп. смена на эту дату уже есть или ждёт решения.`
+  String get extraShiftExists {
+    return Intl.message(
+      'Доп. смена на эту дату уже есть или ждёт решения.',
+      name: 'extraShiftExists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `У вас пока нет обычной смены, которую можно повторить.`
+  String get extraShiftNoSchedule {
+    return Intl.message(
+      'У вас пока нет обычной смены, которую можно повторить.',
+      name: 'extraShiftNoSchedule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось загрузить график. Попробуйте ещё раз.`
+  String get extraShiftScheduleFailed {
+    return Intl.message(
+      'Не удалось загрузить график. Попробуйте ещё раз.',
+      name: 'extraShiftScheduleFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Без смены в этот день`
+  String get adminDayOffHint {
+    return Intl.message(
+      'Без смены в этот день',
+      name: 'adminDayOffHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Общая`
+  String get adminShiftGlobal {
+    return Intl.message('Общая', name: 'adminShiftGlobal', desc: '', args: []);
+  }
+
+  /// `обычно {p0}`
+  String adminShiftUsually(Object p0) {
+    return Intl.message(
+      'обычно $p0',
+      name: 'adminShiftUsually',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Проверяем график…`
+  String get adminExtraShiftChecking {
+    return Intl.message(
+      'Проверяем график…',
+      name: 'adminExtraShiftChecking',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `В этот день у работника уже есть смена`
+  String get adminExtraShiftOnWorkday {
+    return Intl.message(
+      'В этот день у работника уже есть смена',
+      name: 'adminExtraShiftOnWorkday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Работник отсутствует в этот день`
+  String get adminExtraShiftUnavailable {
+    return Intl.message(
+      'Работник отсутствует в этот день',
+      name: 'adminExtraShiftUnavailable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доп. смена на эту дату уже есть или ждёт решения`
+  String get adminExtraShiftExists {
+    return Intl.message(
+      'Доп. смена на эту дату уже есть или ждёт решения',
+      name: 'adminExtraShiftExists',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `У работника нет обычной смены, которую можно повторить`
+  String get adminExtraShiftNoSchedule {
+    return Intl.message(
+      'У работника нет обычной смены, которую можно повторить',
+      name: 'adminExtraShiftNoSchedule',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Комментарий для работника (необязательно)`
+  String get adminExtraShiftNote {
+    return Intl.message(
+      'Комментарий для работника (необязательно)',
+      name: 'adminExtraShiftNote',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доп. смена назначена`
+  String get adminExtraShiftAssigned {
+    return Intl.message(
+      'Доп. смена назначена',
+      name: 'adminExtraShiftAssigned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Начните вводить имя, логин или предприятие`
+  String get adminWorkerSearchPrompt {
+    return Intl.message(
+      'Начните вводить имя, логин или предприятие',
+      name: 'adminWorkerSearchPrompt',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Как смена {p0}`
+  String adminExtraShiftAsRegular(Object p0) {
+    return Intl.message(
+      'Как смена $p0',
+      name: 'adminExtraShiftAsRegular',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Время`
+  String get shiftTypeSectionTime {
+    return Intl.message(
+      'Время',
+      name: 'shiftTypeSectionTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Начало`
+  String get shiftTypeStart {
+    return Intl.message('Начало', name: 'shiftTypeStart', desc: '', args: []);
+  }
+
+  /// `Конец`
+  String get shiftTypeEnd {
+    return Intl.message('Конец', name: 'shiftTypeEnd', desc: '', args: []);
+  }
+
+  /// `Перерыв, мин`
+  String get shiftTypeBreak {
+    return Intl.message(
+      'Перерыв, мин',
+      name: 'shiftTypeBreak',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Оплачивается {p0} — перерыв не оплачивается`
+  String shiftTypePaidSummary(Object p0) {
+    return Intl.message(
+      'Оплачивается $p0 — перерыв не оплачивается',
+      name: 'shiftTypePaidSummary',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Оплата`
+  String get shiftTypeSectionPay {
+    return Intl.message(
+      'Оплата',
+      name: 'shiftTypeSectionPay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Видно только администратору`
+  String get shiftTypeAdminOnly {
+    return Intl.message(
+      'Видно только администратору',
+      name: 'shiftTypeAdminOnly',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Агентурная ставка`
+  String get shiftTypeAgencyRate {
+    return Intl.message(
+      'Агентурная ставка',
+      name: 'shiftTypeAgencyRate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ставка сотрудника`
+  String get shiftTypeAgencyRateHint {
+    return Intl.message(
+      'Ставка сотрудника',
+      name: 'shiftTypeAgencyRateHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплата`
+  String get shiftTypeAgencyBonus {
+    return Intl.message(
+      'Доплата',
+      name: 'shiftTypeAgencyBonus',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Пустая ставка — берётся ставка сотрудника. Доплата добавляется за каждый оплачиваемый час.`
+  String get shiftTypePayHelp {
+    return Intl.message(
+      'Пустая ставка — берётся ставка сотрудника. Доплата добавляется за каждый оплачиваемый час.',
+      name: 'shiftTypePayHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Где действует`
+  String get shiftTypeSectionWhere {
+    return Intl.message(
+      'Где действует',
+      name: 'shiftTypeSectionWhere',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Его можно назначать работникам`
+  String get shiftTypeActiveHelp {
+    return Intl.message(
+      'Его можно назначать работникам',
+      name: 'shiftTypeActiveHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Задать порядок дней в цикле`
+  String get shiftTypePriorityOff {
+    return Intl.message(
+      'Задать порядок дней в цикле',
+      name: 'shiftTypePriorityOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Нажимайте дни по порядку: 1 — первый день этого типа в цикле`
+  String get shiftTypePriorityOn {
+    return Intl.message(
+      'Нажимайте дни по порядку: 1 — первый день этого типа в цикле',
+      name: 'shiftTypePriorityOn',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Общая смена для каждого предприятия`
+  String get shiftTypeAllWorkplacesHint {
+    return Intl.message(
+      'Общая смена для каждого предприятия',
+      name: 'shiftTypeAllWorkplacesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Действует там, где нет отдельной даты`
+  String get salaryPaymentGlobalHint {
+    return Intl.message(
+      'Действует там, где нет отдельной даты',
+      name: 'salaryPaymentGlobalHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Найти место работы`
+  String get workplaceSearchHint {
+    return Intl.message(
+      'Найти место работы',
+      name: 'workplaceSearchHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Место работы не найдено`
+  String get workplaceSearchEmpty {
+    return Intl.message(
+      'Место работы не найдено',
+      name: 'workplaceSearchEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Поиск`
+  String get pickerSearchHint {
+    return Intl.message('Поиск', name: 'pickerSearchHint', desc: '', args: []);
+  }
+
+  /// `Ничего не найдено`
+  String get pickerSearchEmpty {
+    return Intl.message(
+      'Ничего не найдено',
+      name: 'pickerSearchEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановку рабочего можно выбрать только в направлении «На работу»`
+  String get routeStopNotInbound {
+    return Intl.message(
+      'Остановку рабочего можно выбрать только в направлении «На работу»',
+      name: 'routeStopNotInbound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Его можно назначать на рейсы и рабочим`
+  String get routeActiveHelp {
+    return Intl.message(
+      'Его можно назначать на рейсы и рабочим',
+      name: 'routeActiveHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Направления`
+  String get routeDirections {
+    return Intl.message(
+      'Направления',
+      name: 'routeDirections',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Направление используется`
+  String get routeDirectionUsed {
+    return Intl.message(
+      'Направление используется',
+      name: 'routeDirectionUsed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `не используется`
+  String get routeDirectionOff {
+    return Intl.message(
+      'не используется',
+      name: 'routeDirectionOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} · остановок: {p1}`
+  String routeTabSummary(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 · остановок: $p1',
+      name: 'routeTabSummary',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `остановок: {p0}`
+  String routeStopsTotal(Object p0) {
+    return Intl.message(
+      'остановок: $p0',
+      name: 'routeStopsTotal',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Добавить остановку`
+  String get routeAddStop {
+    return Intl.message(
+      'Добавить остановку',
+      name: 'routeAddStop',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановка {p0}`
+  String routeStopNumber(Object p0) {
+    return Intl.message(
+      'Остановка $p0',
+      name: 'routeStopNumber',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Без названия`
+  String get routeStopUnnamed {
+    return Intl.message(
+      'Без названия',
+      name: 'routeStopUnnamed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Свернуть`
+  String get routeStopCollapse {
+    return Intl.message(
+      'Свернуть',
+      name: 'routeStopCollapse',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дата смены`
+  String get overtimeShiftDate {
+    return Intl.message(
+      'Дата смены',
+      name: 'overtimeShiftDate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `До смены`
+  String get overtimeBefore {
+    return Intl.message('До смены', name: 'overtimeBefore', desc: '', args: []);
+  }
+
+  /// `После смены`
+  String get overtimeAfter {
+    return Intl.message(
+      'После смены',
+      name: 'overtimeAfter',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Нет`
+  String get overtimeNone {
+    return Intl.message('Нет', name: 'overtimeNone', desc: '', args: []);
+  }
+
+  /// `Указать время`
+  String get overtimePickTime {
+    return Intl.message(
+      'Указать время',
+      name: 'overtimePickTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} — смена — {p1}`
+  String overtimeBarShift(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 — смена — $p1',
+      name: 'overtimeBarShift',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `На рассмотрение`
+  String get overtimeTotalLabel {
+    return Intl.message(
+      'На рассмотрение',
+      name: 'overtimeTotalLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} до смены`
+  String overtimeBreakdownBefore(Object p0) {
+    return Intl.message(
+      '$p0 до смены',
+      name: 'overtimeBreakdownBefore',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0} после`
+  String overtimeBreakdownAfter(Object p0) {
+    return Intl.message(
+      '$p0 после',
+      name: 'overtimeBreakdownAfter',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Укажите, сколько отработали до начала или после окончания смены`
+  String get overtimeEmptyHint {
+    return Intl.message(
+      'Укажите, сколько отработали до начала или после окончания смены',
+      name: 'overtimeEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аванс можно запросить от 2 000 Kč.`
+  String get advanceBelowMinimum {
+    return Intl.message(
+      'Аванс можно запросить от 2 000 Kč.',
+      name: 'advanceBelowMinimum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аванс доступен, когда за этот месяц заработано от 2 000 Kč.`
+  String get advanceNotEarned {
+    return Intl.message(
+      'Аванс доступен, когда за этот месяц заработано от 2 000 Kč.',
+      name: 'advanceNotEarned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аванс не может быть больше доступной суммы.`
+  String get advanceExceedsEarned {
+    return Intl.message(
+      'Аванс не может быть больше доступной суммы.',
+      name: 'advanceExceedsEarned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доступно для аванса`
+  String get advanceAvailableLabel {
+    return Intl.message(
+      'Доступно для аванса',
+      name: 'advanceAvailableLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `К выплате за {p0}: {p1} Kč`
+  String advanceAvailableHint(Object p0, Object p1) {
+    return Intl.message(
+      'К выплате за $p0: $p1 Kč',
+      name: 'advanceAvailableHint',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Сумма аванса`
+  String get advanceAmountLabel {
+    return Intl.message(
+      'Сумма аванса',
+      name: 'advanceAmountLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Всё`
+  String get advanceAll {
+    return Intl.message('Всё', name: 'advanceAll', desc: '', args: []);
+  }
+
+  /// `От {p0} до {p1} Kč`
+  String advanceRange(Object p0, Object p1) {
+    return Intl.message(
+      'От $p0 до $p1 Kč',
+      name: 'advanceRange',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Останется к выплате`
+  String get advanceRemaining {
+    return Intl.message(
+      'Останется к выплате',
+      name: 'advanceRemaining',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аванс пока недоступен`
+  String get advanceUnavailableTitle {
+    return Intl.message(
+      'Аванс пока недоступен',
+      name: 'advanceUnavailableTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Запросить можно от 2 000 Kč.`
+  String get advanceUnavailableBody {
+    return Intl.message(
+      'Запросить можно от 2 000 Kč.',
+      name: 'advanceUnavailableBody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аванс не может быть больше 10 000 Kč в месяц.`
+  String get advanceAboveMaximum {
+    return Intl.message(
+      'Аванс не может быть больше 10 000 Kč в месяц.',
+      name: 'advanceAboveMaximum',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Лимит авансов на этот месяц — 10 000 Kč — уже использован.`
+  String get advanceLimitReached {
+    return Intl.message(
+      'Лимит авансов на этот месяц — 10 000 Kč — уже использован.',
+      name: 'advanceLimitReached',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сумма аванса должна быть кратна 1 000 Kč.`
+  String get advanceNotRound {
+    return Intl.message(
+      'Сумма аванса должна быть кратна 1 000 Kč.',
+      name: 'advanceNotRound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Из зарплаты за {p0}`
+  String advanceSalaryMonth(Object p0) {
+    return Intl.message(
+      'Из зарплаты за $p0',
+      name: 'advanceSalaryMonth',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Зарплата за {p0} выплачивается {p1}. До этого дня аванс берётся из неё.`
+  String advancePaidOnHint(Object p0, Object p1) {
+    return Intl.message(
+      'Зарплата за $p0 выплачивается $p1. До этого дня аванс берётся из неё.',
+      name: 'advancePaidOnHint',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Смена сегодня`
+  String get homeShiftToday {
+    return Intl.message(
+      'Смена сегодня',
+      name: 'homeShiftToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Автобус в {p0}`
+  String homeBusAt(Object p0) {
+    return Intl.message(
+      'Автобус в $p0',
+      name: 'homeBusAt',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Время довоза ещё не назначено`
+  String get homeBusNotAssigned {
+    return Intl.message(
+      'Время довоза ещё не назначено',
+      name: 'homeBusNotAssigned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `через {p0} мин`
+  String homeInMinutes(Object p0) {
+    return Intl.message(
+      'через $p0 мин',
+      name: 'homeInMinutes',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `через {p0} ч`
+  String homeInHours(Object p0) {
+    return Intl.message(
+      'через $p0 ч',
+      name: 'homeInHours',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `К выплате за {p0}`
+  String homePayableFor(Object p0) {
+    return Intl.message(
+      'К выплате за $p0',
+      name: 'homePayableFor',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Смен: {p0} · {p1}`
+  String homeShiftsHours(Object p0, Object p1) {
+    return Intl.message(
+      'Смен: $p0 · $p1',
+      name: 'homeShiftsHours',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Следующая смена`
+  String get homeNextShift {
+    return Intl.message(
+      'Следующая смена',
+      name: 'homeNextShift',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Завтра`
+  String get homeTomorrow {
+    return Intl.message('Завтра', name: 'homeTomorrow', desc: '', args: []);
+  }
+
+  /// `Не назначена`
+  String get homeNotAssigned {
+    return Intl.message(
+      'Не назначена',
+      name: 'homeNotAssigned',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Оформление`
+  String get settingsAppearance {
+    return Intl.message(
+      'Оформление',
+      name: 'settingsAppearance',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Уведомления на телефон`
+  String get settingsDeviceNotifications {
+    return Intl.message(
+      'Уведомления на телефон',
+      name: 'settingsDeviceNotifications',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Смены, заявки и автобус`
+  String get settingsNotificationsHint {
+    return Intl.message(
+      'Смены, заявки и автобус',
+      name: 'settingsNotificationsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выключены`
+  String get settingsNotificationsOff {
+    return Intl.message(
+      'Выключены',
+      name: 'settingsNotificationsOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Аккаунт`
+  String get settingsAccount {
+    return Intl.message('Аккаунт', name: 'settingsAccount', desc: '', args: []);
+  }
+
+  /// `Загрузить новое фото`
+  String get avatarUploadNew {
+    return Intl.message(
+      'Загрузить новое фото',
+      name: 'avatarUploadNew',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Удалить фото`
+  String get avatarDelete {
+    return Intl.message(
+      'Удалить фото',
+      name: 'avatarDelete',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Время приезда приблизительное, приходите на остановки заранее`
+  String get relativeArrival {
+    return Intl.message(
+      'Время приезда приблизительное, приходите на остановки заранее',
+      name: 'relativeArrival',
       desc: '',
       args: [],
     );

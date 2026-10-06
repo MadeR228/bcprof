@@ -20,235 +20,371 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'en';
 
-  static String m0(p0) => "Paid time: ${p0}";
+  static String m0(p0) => "Same as the shift on ${p0}";
 
-  static String m1(p0) => "Requests to review: ${p0}";
+  static String m1(p0) => "Paid time: ${p0}";
 
-  static String m2(p0) => "Results: ${p0}";
+  static String m2(p0) => "Requests to review: ${p0}";
 
-  static String m3(p0) =>
+  static String m3(p0) => "Results: ${p0}";
+
+  static String m4(p0) =>
       "Remove “${p0}” from active routes? Trip and stop history will be kept.";
 
-  static String m4(p0) => "Active routes: ${p0}";
+  static String m5(p0) => "Active routes: ${p0}";
 
-  static String m5(p0) => "Stops · ${p0}";
+  static String m6(p0) => "usually ${p0}";
 
-  static String m6(p0) => "Recipients: ${p0}";
+  static String m7(p0) => "Stops · ${p0}";
 
-  static String m7(p0) => "Selected: ${p0}";
+  static String m8(p0, p1) => "Payable for ${p0}: ${p1} Kč";
 
-  static String m8(p0) => "Send (${p0})";
+  static String m9(p0, p1) =>
+      "The salary for ${p0} is paid on ${p1}. Until then an advance is taken from it.";
 
-  static String m9(p0) => "Announcement sent to ${p0} recipients";
+  static String m10(p0, p1) => "From ${p0} to ${p1} Kč";
 
-  static String m10(p0) => "Could not complete request (${p0}).";
+  static String m11(p0) => "From the salary for ${p0}";
 
-  static String m11(p0) => "Priority ${p0}";
+  static String m12(p0) => "Recipients: ${p0}";
 
-  static String m12(p0) => "${p0} min delay";
+  static String m13(p0) => "Selected: ${p0}";
 
-  static String m13(p0) => "Show passengers · ${p0}";
+  static String m14(p0) => "Send (${p0})";
 
-  static String m14(p0, p1) => "${p0} · passengers: ${p1}";
+  static String m15(p0) => "Announcement sent to ${p0} recipients";
 
-  static String m15(p0, p1) => "Trip ${p0} of ${p1}";
+  static String m16(p0) => "Could not complete request (${p0}).";
 
-  static String m16(p0, p1) => "Trips completed: ${p0} of ${p1}";
+  static String m17(p0) => "Priority ${p0}";
 
-  static String m17(p0) => "Good afternoon, ${p0}";
+  static String m18(p0) => "${p0} min delay";
 
-  static String m18(p0) => "First working day: ${p0}";
+  static String m19(p0) => "Show passengers · ${p0}";
 
-  static String m19(p0) =>
+  static String m20(p0) => "Getting off: ${p0}";
+
+  static String m21(p0) => "Boarding: ${p0}";
+
+  static String m22(p0, p1) => "${p0} · passengers: ${p1}";
+
+  static String m23(p0, p1) => "Trip ${p0} of ${p1}";
+
+  static String m24(p0, p1) => "Trips completed: ${p0} of ${p1}";
+
+  static String m25(p0) => "Same as your shift on ${p0}";
+
+  static String m26(p0) => "Answered: ${p0}";
+
+  static String m27(p0) => "From: ${p0}";
+
+  static String m28(p0) => "To: ${p0}";
+
+  static String m29(p0) => "Bus at ${p0}";
+
+  static String m30(p0) => "in ${p0} h";
+
+  static String m31(p0) => "in ${p0} min";
+
+  static String m32(p0) => "Payable for ${p0}";
+
+  static String m33(p0, p1) => "Shifts: ${p0} · ${p1}";
+
+  static String m34(p0) => "The driver is on another trip: ${p0}";
+
+  static String m35(p0) => "The bus is on another trip: ${p0}";
+
+  static String m36(p0) => "Days: ${p0}";
+
+  static String m37(p0, p1, p2, p3) =>
+      "${p0}: needs another commute ${p1} at ${p2} (${p3})";
+
+  static String m38(p0) => "${p0}: no stop assigned";
+
+  static String m39(p0, p1) => "${p0} passengers, ${p1} seats";
+
+  static String m40(p0) => "Put on the trip ${p0}";
+
+  static String m41(p0, p1) => "${p0}: the stop \"${p1}\" is not on the trip";
+
+  static String m42(p0, p1) =>
+      "Does not fit the shift: at work at ${p0}, the shift starts at ${p1}";
+
+  static String m43(p0, p1) =>
+      "Does not fit the shift: leaving work at ${p0}, the shift ends at ${p1}";
+
+  static String m44(p0) => "The workplace \"${p0}\" has no address";
+
+  static String m45(p0) => "Good afternoon, ${p0}";
+
+  static String m46(p0) => "First working day: ${p0}";
+
+  static String m47(p0) =>
       "The role “${p0}” will be permanently deleted. Remove it from assigned accounts first.";
 
-  static String m20(p0) =>
-      "“${p0}” will be permanently deleted. Deletion is available only when no accounts, routes, shifts or workdays are linked to it.";
+  static String m48(p0) =>
+      "“${p0}” will be permanently deleted. Deletion is available only when no accounts, shifts or workdays are linked to it.";
 
-  static String m21(p0) => "${p0} stops";
+  static String m49(p0) => "${p0} stops";
 
-  static String m22(p0) => "Report ${p0} saved";
+  static String m50(p0) => "Report ${p0} saved";
 
-  static String m23(p0) =>
+  static String m51(p0) =>
       "“${p0}” will be removed from cycles and individual assignments. This cannot be undone.";
 
-  static String m24(p0) => "Departure ${p0}";
+  static String m52(p0) => "Departure ${p0}";
 
-  static String m25(p0) => "${p0} for weekly cycles";
+  static String m53(p0) => "${p0} for weekly cycles";
 
-  static String m26(p0) => "${p0} Kč housing";
+  static String m54(p0) => "${p0} Kč housing";
 
-  static String m27(p0) => "Payable: ${p0} Kč";
+  static String m55(p0) => "Payable: ${p0} Kč";
 
-  static String m28(p0, p1) => "${p0} entries · ${p1}";
+  static String m56(p0, p1) => "${p0} entries · ${p1}";
 
-  static String m29(p0) => "First working day: ${p0}";
+  static String m57(p0) => "First working day: ${p0}";
 
-  static String m30(p0) => "Individual shift · ${p0}";
+  static String m58(p0) => "Individual shift · ${p0}";
 
-  static String m31(p0) => "Date: ${p0}";
+  static String m59(p0) => "Date: ${p0}";
 
-  static String m32(p0, p1) =>
+  static String m60(p0, p1) =>
       "${p0} will be a day off for ${p1}. The weekly cycle for other dates will not change.";
 
-  static String m33(p0) => "Shift completely removed from schedule on ${p0}";
+  static String m61(p0) => "Shift completely removed from schedule on ${p0}";
 
-  static String m34(p0, p1, p2) =>
+  static String m62(p0, p1, p2) =>
       "${p0} on ${p1} will be completely removed from ${p2}’s schedule and PDF.";
 
-  static String m35(p0) => "Shift cycle · ${p0}";
+  static String m63(p0) => "Shift cycle · ${p0}";
 
-  static String m36(p0) => "Cycle start date: ${p0}";
+  static String m64(p0) => "Cycle start date: ${p0}";
 
-  static String m37(p0) => "Week ${p0}";
+  static String m65(p0) => "Week ${p0}";
 
-  static String m38(p0, p1, p2, p3, p4) =>
+  static String m66(p0, p1, p2, p3, p4) =>
       "${p0} · break ${p1} min · paid ${p2} · ${p3} · ${p4}";
 
-  static String m39(p0, p1) =>
+  static String m67(p0, p1) =>
       "Effective from ${p0} · working days: ${p1} · repeats continuously";
 
-  static String m40(p0, p1) => "${p0} shifts · ${p1} days off · tap to expand";
+  static String m68(p0, p1) => "${p0} shifts · ${p1} days off · tap to expand";
 
-  static String m41(p0) => "Extra: ${p0}";
+  static String m69(p0) => "Extra: ${p0}";
 
-  static String m42(p0) => "Delete: ${p0}";
+  static String m70(p0) => "Delete: ${p0}";
 
-  static String m43(p0) => "Driver · fixed salary ${p0} Kč/month";
+  static String m71(p0) => "Driver · fixed salary ${p0} Kč/month";
 
-  static String m44(p0) => "Worker rate · ${p0} Kč/hour";
+  static String m72(p0) => "Worker rate · ${p0} Kč/hour";
 
-  static String m45(p0, p1) =>
+  static String m73(p0, p1) =>
       "Worker · ${p0} Kč/hour  •  Agency · ${p1} Kč/hour";
 
-  static String m46(p0) => "${p0} Kč to worker";
+  static String m74(p0) => "${p0} Kč to worker";
 
-  static String m47(p0, p1) => "${p0} shifts · ${p1}";
+  static String m75(p0, p1) => "${p0} shifts · ${p1}";
 
-  static String m48(p0, p1) => "${p0} completed shifts · ${p1}";
+  static String m76(p0, p1) => "${p0} completed shifts · ${p1}";
 
-  static String m49(p0, p1) => "Accrued ${p0} Kč · overtime ${p1} Kč";
+  static String m77(p0, p1) => "Accrued ${p0} Kč · overtime ${p1} Kč";
 
-  static String m50(p0, p1) => "${p0} Kč/hour · ${p1}";
+  static String m78(p0, p1) => "${p0} Kč/hour · ${p1}";
 
-  static String m51(p0) => "${p0} Kč/hour · administrator only";
+  static String m79(p0) => "${p0} Kč/hour · administrator only";
 
-  static String m52(p0, p1) => "Import complete: ${p0} created, ${p1} updated";
+  static String m80(p0, p1) => "Import complete: ${p0} created, ${p1} updated";
 
-  static String m53(p0) => "${p0} accounts in the system";
-
-  static String m54(p0) =>
-      "${p0} will no longer be available for new assignments. Trip history will remain.";
-
-  static String m55(p0, p1) =>
-      "${p0} · ${p1}. The trip will remain in history as Cancelled.";
-
-  static String m56(p0, p1, p2) => "${p0} · ${p1} · ${p2} seats";
-
-  static String m57(p0) => "Housing · ${p0} Kč/month";
-
-  static String m58(p0) => "Shift start date: ${p0}";
-
-  static String m59(p0) => "Since ${p0}";
-
-  static String m60(p0) => "${p0} sec ago";
-
-  static String m61(p0) => "${p0} min ago";
-
-  static String m62(p0, p1, p2) => "${p0} · ${p1} — Passengers: ${p2}";
-
-  static String m63(p0) => "Welcome, ${p0}";
-
-  static String m64(p0) => "Approved: ${p0}";
-
-  static String m65(p0, p1, p2) => "${p0} · ${p1} completed shifts · ${p2}";
-
-  static String m66(p0) => "Request awaiting decision: ${p0}";
-
-  static String m67(p0) => "${p0} total";
-
-  static String m68(p0) => "Starts in ${p0} h";
-
-  static String m69(p0, p1) => "Next: ${p0} · ${p1}";
-
-  static String m70(p0, p1) => "Lunch ${p0} min · paid ${p1}";
-
-  static String m71(p0) => "Fixed ${p0}";
-
-  static String m72(p0, p1) => "${p0} · scheduled departure ${p1}";
-
-  static String m73(p0) => "Your stop: ${p0}";
-
-  static String m74(p0) => "${p0} Kč/month";
-
-  static String m75(p0) => "Stops on route ${p0}";
-
-  static String m76(p0) => "Bus: ${p0}";
-
-  static String m77(p0, p1) => "Driver: ${p0} · departure ${p1}";
-
-  static String m78(p0) => "Route ${p0}";
-
-  static String m79(p0) => "Last stop ${p0}";
-
-  static String m80(p0) => "Workers · ${p0}";
-
-  static String m81(p0) => "${p0} people";
+  static String m81(p0) => "${p0} accounts in the system";
 
   static String m82(p0) =>
+      "${p0} will no longer be available for new assignments. Trip history will remain.";
+
+  static String m83(p0, p1) =>
+      "${p0} · ${p1}. The trip will remain in history as Cancelled.";
+
+  static String m84(p0, p1, p2) => "${p0} · ${p1} · ${p2} seats";
+
+  static String m85(p0) => "Housing · ${p0} Kč/month";
+
+  static String m86(p0) => "Shift start date: ${p0}";
+
+  static String m87(p0) => "Since ${p0}";
+
+  static String m88(p0) => "${p0} sec ago";
+
+  static String m89(p0) => "${p0} min ago";
+
+  static String m90(p0, p1, p2) => "${p0} · ${p1} — Passengers: ${p2}";
+
+  static String m91(p0) => "Welcome, ${p0}";
+
+  static String m92(p0) => "Approved: ${p0}";
+
+  static String m93(p0, p1, p2) => "${p0} · ${p1} completed shifts · ${p2}";
+
+  static String m94(p0) => "Request awaiting decision: ${p0}";
+
+  static String m95(p0) => "${p0} total";
+
+  static String m96(p0) => "Starts in ${p0} h";
+
+  static String m97(p0, p1) => "Next: ${p0} · ${p1}";
+
+  static String m98(p0, p1) => "Lunch ${p0} min · paid ${p1}";
+
+  static String m99(p0) => "Fixed ${p0}";
+
+  static String m100(p0, p1) => "${p0} · scheduled departure ${p1}";
+
+  static String m101(p0) => "Your stop: ${p0}";
+
+  static String m102(p0) => "${p0} Kč/month";
+
+  static String m103(p0) => "Stops on route ${p0}";
+
+  static String m104(p0) => "Bus: ${p0}";
+
+  static String m105(p0, p1) => "Driver: ${p0} · departure ${p1}";
+
+  static String m106(p0) => "Route ${p0}";
+
+  static String m107(p0) => "Last stop ${p0}";
+
+  static String m108(p0) => "Workers · ${p0}";
+
+  static String m109(p0) => "${p0} people";
+
+  static String m110(p0) =>
       "${p0}: profile, photo, sessions, shifts, overtime, locations and payroll data will be permanently deleted. Other employees’ data will remain without a link to this account.";
 
-  static String m83(p0) => "${p0} Kč/hour";
+  static String m111(p0) => "${p0} Kč/hour";
 
-  static String m84(p0, p1) => "${p0} h ${p1} min";
+  static String m112(p0, p1) => "${p0} h ${p1} min";
 
-  static String m85(p0, p1) => "${p0} · departure ${p1}";
+  static String m113(p0, p1) => "${p0} · departure ${p1}";
 
-  static String m86(p0) => "Hello, ${p0}";
+  static String m114(p0) => "Hello, ${p0}";
 
-  static String m87(p0) => "Payment: ${p0}";
+  static String m115(p0, p1) => "${p0} — shift — ${p1}";
 
-  static String m88(p0) => "+${p0} h";
+  static String m116(p0) => "${p0} after";
 
-  static String m89(p0) => "For review: ${p0}";
+  static String m117(p0) => "${p0} before the shift";
 
-  static String m90(p0, p1) => "${p0} shifts · ${p1}";
+  static String m118(p0) => "Payment: ${p0}";
 
-  static String m91(p0) => "Day ${p0}";
+  static String m119(p0) => "+${p0} h";
 
-  static String m92(p0) => "Submitted: ${p0}";
+  static String m120(p0) => "For review: ${p0}";
 
-  static String m93(p0) => "Reviewed: ${p0}";
+  static String m121(p0, p1) => "Page ${p0} of ${p1}";
 
-  static String m94(p0) => "Shift date: ${p0}";
+  static String m122(p0) => "Total: ${p0}";
 
-  static String m95(p0) => "Not working from: ${p0}";
+  static String m123(p0, p1) => "${p0} shifts · ${p1}";
 
-  static String m96(p0) => "Effective from ${p0}";
+  static String m124(p0) => "Day ${p0}";
 
-  static String m97(p0, p1) => "From ${p0} until ${p1} (exclusive)";
+  static String m125(p0) => "Submitted: ${p0}";
 
-  static String m98(p0) => "Resumes: ${p0}";
+  static String m126(p0) => "Reviewed: ${p0}";
 
-  static String m99(p0) => "Last day of leave: ${p0}";
+  static String m127(p0) => "Shift date: ${p0}";
 
-  static String m100(p0) => "Salary for ${p0}";
+  static String m128(p0) => "Not working from: ${p0}";
 
-  static String m101(p0) => "Default date applies: ${p0}";
+  static String m129(p0) => "Effective from ${p0}";
 
-  static String m102(p0) => "Extra shift · ${p0}";
+  static String m130(p0, p1) => "From ${p0} until ${p1} (exclusive)";
 
-  static String m103(p0) => "+${p0} overtime · paid separately";
+  static String m131(p0) => "Resumes: ${p0}";
 
-  static String m104(p0, p1) =>
+  static String m132(p0) => "Last day of leave: ${p0}";
+
+  static String m133(p0) => "Stop ${p0}";
+
+  static String m134(p0) => "stops: ${p0}";
+
+  static String m135(p0, p1) => "${p0} · stops: ${p1}";
+
+  static String m136(p0) => "Salary for ${p0}";
+
+  static String m137(p0) => "Default date applies: ${p0}";
+
+  static String m138(p0) => "sick until ${p0}";
+
+  static String m139(p0) => "on leave until ${p0}";
+
+  static String m140(p0) => "Extra shift · ${p0}";
+
+  static String m141(p0) => "+${p0} overtime · paid separately";
+
+  static String m142(p0) => "${p0} paid — the break is unpaid";
+
+  static String m143(p0) => "\"${p0}\" will be removed from the list.";
+
+  static String m144(p0, p1) =>
+      "Everybody and every trip of \"${p0}\" moves to \"${p1}\", and the first one is deleted. This cannot be undone.";
+
+  static String m145(p0, p1) => "People: ${p0} · standing trips: ${p1}";
+
+  static String m146(p0, p1) =>
       "${p0} passengers, ${p1} seats. Check bus capacity.";
 
-  static String m105(p0) => "Passengers · ${p0}";
+  static String m147(p0) => "Needs a look: ${p0}";
 
-  static String m106(p0) =>
+  static String m148(p0) => "Passengers · ${p0}";
+
+  static String m149(p0) => "Trips: ${p0}";
+
+  static String m150(p0) => "Stop times for ${p0} saved";
+
+  static String m151(p0) => "the stop \"${p0}\" is not on the trip";
+
+  static String m152(p0, p1) => "At work at ${p0} · the shift starts at ${p1}";
+
+  static String m153(p0) =>
+      "\"${p0}\": its coming trips are removed, the ones already driven stay.";
+
+  static String m154(p0) => "${p0} people";
+
+  static String m155(p0) => "now: ${p0}";
+
+  static String m156(p0, p1) =>
+      "Leaving work at ${p0} · the shift ends at ${p1}";
+
+  static String m157(p0) =>
+      "Already in another commute for the same shift: ${p0}";
+
+  static String m158(p0) => "people: ${p0}";
+
+  static String m159(p0) => "People\'s stops that are not on the trip: ${p0}";
+
+  static String m160(p0) => "chosen: ${p0}";
+
+  static String m161(p0) => "Without a stop: ${p0}. Assign one:";
+
+  static String m162(p0) => "Cancelled days: ${p0}";
+
+  static String m163(p0) => "Days changed by hand: ${p0}";
+
+  static String m164(p0) =>
+      "Trips of “${p0}” on coming days will be removed. Started and past ones stay.";
+
+  static String m165(p0) => "from ${p0}";
+
+  static String m166(p0) => "until ${p0}";
+
+  static String m167(p0) =>
+      "Days of standing trips after ${p0} are made when they are opened in the calendar of a standing trip. The trips shown here are those that exist already.";
+
+  static String m168(p0) => "Now ${p0}";
+
+  static String m169(p0) =>
       "${p0} will disappear from the vehicle list. If trip history still uses it, the bus stays archived and is deleted together with those trips.";
 
-  static String m107(p0, p1) => "${p0} · ${p1} seats";
+  static String m170(p0, p1) => "${p0} · ${p1} seats";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -263,8 +399,33 @@ class MessageLookup extends MessageLookupByLibrary {
     "adminClearSearch": MessageLookupByLibrary.simpleMessage("Clear search"),
     "adminCycle": MessageLookupByLibrary.simpleMessage("Cycle"),
     "adminDay": MessageLookupByLibrary.simpleMessage("Day"),
+    "adminDayOffHint": MessageLookupByLibrary.simpleMessage(
+      "No shift on this date",
+    ),
     "adminDirectorySearch": MessageLookupByLibrary.simpleMessage(
       "Search roles or workplaces",
+    ),
+    "adminExtraShiftAsRegular": m0,
+    "adminExtraShiftAssigned": MessageLookupByLibrary.simpleMessage(
+      "Extra shift assigned",
+    ),
+    "adminExtraShiftChecking": MessageLookupByLibrary.simpleMessage(
+      "Checking the schedule…",
+    ),
+    "adminExtraShiftExists": MessageLookupByLibrary.simpleMessage(
+      "An extra shift for this date already exists or awaits a decision",
+    ),
+    "adminExtraShiftNoSchedule": MessageLookupByLibrary.simpleMessage(
+      "The worker has no regular shift to repeat",
+    ),
+    "adminExtraShiftNote": MessageLookupByLibrary.simpleMessage(
+      "Note for the worker (optional)",
+    ),
+    "adminExtraShiftOnWorkday": MessageLookupByLibrary.simpleMessage(
+      "The worker already has a shift on this date",
+    ),
+    "adminExtraShiftUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The worker is absent on this date",
     ),
     "adminFiles": MessageLookupByLibrary.simpleMessage("Import and export"),
     "adminImportForbidden": MessageLookupByLibrary.simpleMessage(
@@ -275,45 +436,85 @@ class MessageLookup extends MessageLookupByLibrary {
     "adminManagementForbidden": MessageLookupByLibrary.simpleMessage(
       "Only a chief administrator can manage administrator accounts.",
     ),
+    "adminMoreDirectoriesHint": MessageLookupByLibrary.simpleMessage(
+      "Roles and workplaces",
+    ),
+    "adminMoreMapHint": MessageLookupByLibrary.simpleMessage(
+      "Drivers in real time",
+    ),
+    "adminMoreRequestsNone": MessageLookupByLibrary.simpleMessage(
+      "No new requests",
+    ),
+    "adminMoreRequestsPending": MessageLookupByLibrary.simpleMessage(
+      "Awaiting a decision",
+    ),
+    "adminMoreRoutesHint": MessageLookupByLibrary.simpleMessage(
+      "Stops and arrival times",
+    ),
+    "adminMoreSettingsHint": MessageLookupByLibrary.simpleMessage(
+      "Theme, language and account",
+    ),
+    "adminMoreTransportHint": MessageLookupByLibrary.simpleMessage(
+      "Trips and buses",
+    ),
     "adminOvertime": MessageLookupByLibrary.simpleMessage("Overtime"),
-    "adminPaidTime": m0,
+    "adminPaidTime": m1,
     "adminPayrollSummary": MessageLookupByLibrary.simpleMessage(
       "Monthly summary",
     ),
-    "adminPendingCount": m1,
+    "adminPendingCount": m2,
     "adminQuickActions": MessageLookupByLibrary.simpleMessage("Quick actions"),
     "adminReports": MessageLookupByLibrary.simpleMessage("Reports"),
     "adminRequests": MessageLookupByLibrary.simpleMessage("Requests"),
-    "adminResultsCount": m2,
+    "adminResultsCount": m3,
     "adminRouteDelete": MessageLookupByLibrary.simpleMessage("Delete route"),
     "adminRouteDeleteBlocked": MessageLookupByLibrary.simpleMessage(
       "Cancel scheduled or active trips on this route first",
     ),
-    "adminRouteDeleteConfirm": m3,
+    "adminRouteDeleteConfirm": m4,
     "adminRouteDeleted": MessageLookupByLibrary.simpleMessage(
       "Route removed from active lists",
     ),
     "adminRouteSearch": MessageLookupByLibrary.simpleMessage(
       "Route, workplace or stop",
     ),
-    "adminRoutesCount": m4,
+    "adminRoutesCount": m5,
     "adminSchedule": MessageLookupByLibrary.simpleMessage("Schedule"),
+    "adminShiftGlobal": MessageLookupByLibrary.simpleMessage("Shared"),
     "adminShiftSearch": MessageLookupByLibrary.simpleMessage(
       "Find a shift type or workplace",
     ),
     "adminShiftTypes": MessageLookupByLibrary.simpleMessage("Shift types"),
-    "adminStopsCount": m5,
+    "adminShiftUsually": m6,
+    "adminStopsCount": m7,
     "adminTransportSearch": MessageLookupByLibrary.simpleMessage(
-      "Route, driver, bus or date",
+      "Trips, driver, bus or date",
     ),
     "adminTrips": MessageLookupByLibrary.simpleMessage("Trips"),
+    "adminWorkerSearchPrompt": MessageLookupByLibrary.simpleMessage(
+      "Start typing a name, login or workplace",
+    ),
     "administrator": MessageLookupByLibrary.simpleMessage("Administrator"),
     "advance": MessageLookupByLibrary.simpleMessage("Advance"),
+    "advanceAboveMaximum": MessageLookupByLibrary.simpleMessage(
+      "An advance cannot exceed 10,000 Kč a month.",
+    ),
+    "advanceAll": MessageLookupByLibrary.simpleMessage("All"),
     "advanceAmount": MessageLookupByLibrary.simpleMessage("Advance amount, Kč"),
     "advanceAmountInvalid": MessageLookupByLibrary.simpleMessage(
       "Enter an amount between 0.01 and 1,000,000 Kč.",
     ),
+    "advanceAmountLabel": MessageLookupByLibrary.simpleMessage(
+      "Advance amount",
+    ),
     "advanceApproved": MessageLookupByLibrary.simpleMessage("Approved"),
+    "advanceAvailableHint": m8,
+    "advanceAvailableLabel": MessageLookupByLibrary.simpleMessage(
+      "Available for an advance",
+    ),
+    "advanceBelowMinimum": MessageLookupByLibrary.simpleMessage(
+      "An advance starts at 2,000 Kč.",
+    ),
     "advanceDecisionSaved": MessageLookupByLibrary.simpleMessage(
       "Advance decision saved",
     ),
@@ -323,9 +524,24 @@ class MessageLookup extends MessageLookupByLibrary {
     "advanceEmpty": MessageLookupByLibrary.simpleMessage(
       "There are no advance requests",
     ),
+    "advanceExceedsEarned": MessageLookupByLibrary.simpleMessage(
+      "An advance cannot exceed the available amount.",
+    ),
+    "advanceLimitReached": MessageLookupByLibrary.simpleMessage(
+      "The monthly advance limit of 10,000 Kč is already used.",
+    ),
+    "advanceNotEarned": MessageLookupByLibrary.simpleMessage(
+      "An advance is available once at least 2,000 Kč is earned this month.",
+    ),
+    "advanceNotRound": MessageLookupByLibrary.simpleMessage(
+      "An advance must be a multiple of 1,000 Kč.",
+    ),
     "advanceNote": MessageLookupByLibrary.simpleMessage("Note (optional)"),
+    "advancePaidOnHint": m9,
     "advancePending": MessageLookupByLibrary.simpleMessage("Pending review"),
+    "advanceRange": m10,
     "advanceRejected": MessageLookupByLibrary.simpleMessage("Rejected"),
+    "advanceRemaining": MessageLookupByLibrary.simpleMessage("Left to be paid"),
     "advanceRequestHint": MessageLookupByLibrary.simpleMessage(
       "An administrator will review your request. An approved advance will appear in your payroll report and be deducted from your payable amount.",
     ),
@@ -333,8 +549,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "Advance request sent",
     ),
     "advanceRequests": MessageLookupByLibrary.simpleMessage("Advance requests"),
+    "advanceSalaryMonth": m11,
     "advanceTaken": MessageLookupByLibrary.simpleMessage(
       "Advances in this period",
+    ),
+    "advanceUnavailableBody": MessageLookupByLibrary.simpleMessage(
+      "You can ask from 2,000 Kč.",
+    ),
+    "advanceUnavailableTitle": MessageLookupByLibrary.simpleMessage(
+      "An advance is not available yet",
     ),
     "announcementAll": MessageLookupByLibrary.simpleMessage("All users"),
     "announcementAllHint": MessageLookupByLibrary.simpleMessage(
@@ -380,7 +603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementPreview": MessageLookupByLibrary.simpleMessage(
       "Preview recipients",
     ),
-    "announcementRecipients": m6,
+    "announcementRecipients": m12,
     "announcementRecipientsChanged": MessageLookupByLibrary.simpleMessage(
       "Recipients changed. Preview them again before sending.",
     ),
@@ -391,19 +614,23 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementSearch": MessageLookupByLibrary.simpleMessage(
       "Name, login or workplace",
     ),
-    "announcementSelected": m7,
-    "announcementSend": m8,
-    "announcementSent": m9,
+    "announcementSelected": m13,
+    "announcementSend": m14,
+    "announcementSent": m15,
     "announcementShift": MessageLookupByLibrary.simpleMessage("Shift type"),
     "announcementTitle": MessageLookupByLibrary.simpleMessage("Announcements"),
     "announcementUsers": MessageLookupByLibrary.simpleMessage("Selected users"),
     "announcementWorkplace": MessageLookupByLibrary.simpleMessage("Workplace"),
-    "apiRequestFailed": m10,
+    "apiRequestFailed": m16,
     "appTheme": MessageLookupByLibrary.simpleMessage("App theme"),
     "approve": MessageLookupByLibrary.simpleMessage("Approve"),
+    "avatarDelete": MessageLookupByLibrary.simpleMessage("Delete the photo"),
+    "avatarUploadNew": MessageLookupByLibrary.simpleMessage(
+      "Upload a new photo",
+    ),
     "boardingStop": MessageLookupByLibrary.simpleMessage("Boarding stop"),
     "boardingStopHint": MessageLookupByLibrary.simpleMessage(
-      "Choose where the worker should wait for the bus. The assignment starts today.",
+      "Choose a stop of the shared list. It applies from the chosen date.",
     ),
     "boardingStopNoRoutes": MessageLookupByLibrary.simpleMessage(
       "First assign a workplace to the worker and create a route with stops for it.",
@@ -425,12 +652,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "collapseSidebar": MessageLookupByLibrary.simpleMessage("Collapse menu"),
     "commute": MessageLookupByLibrary.simpleMessage("Transport"),
+    "commuteNoStopOnTrip": MessageLookupByLibrary.simpleMessage(
+      "Your stop is not on this trip: ask an administrator",
+    ),
     "contactInformation": MessageLookupByLibrary.simpleMessage(
       "Contact information",
     ),
     "czech": MessageLookupByLibrary.simpleMessage("Čeština"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Dark"),
-    "dayPriority": m11,
+    "dayPriority": m17,
     "directories": MessageLookupByLibrary.simpleMessage("Directories"),
     "driver": MessageLookupByLibrary.simpleMessage("Driver"),
     "driverAllPeople": MessageLookupByLibrary.simpleMessage("All people"),
@@ -441,7 +671,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverDelayMessage": MessageLookupByLibrary.simpleMessage(
       "Message to passengers",
     ),
-    "driverDelayMinutes": m12,
+    "driverDelayMinutes": m18,
     "driverDelayNotification": MessageLookupByLibrary.simpleMessage(
       "Transport delay",
     ),
@@ -488,8 +718,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverReplacement": MessageLookupByLibrary.simpleMessage(
       "Replacement driver",
     ),
-    "driverShowPassengers": m13,
+    "driverShowPassengers": m19,
     "driverStartTrip": MessageLookupByLibrary.simpleMessage("Start trip"),
+    "driverStopAlighting": m20,
+    "driverStopBoarding": m21,
     "driverTodayOnly": MessageLookupByLibrary.simpleMessage(
       "This action is only available for your unfinished trips today",
     ),
@@ -499,15 +731,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverTripNotStarted": MessageLookupByLibrary.simpleMessage(
       "Start this trip first",
     ),
-    "driverTripPassengerSubtitle": m14,
+    "driverTripPassengerSubtitle": m22,
     "driverTripPassengers": MessageLookupByLibrary.simpleMessage(
       "Trip passengers",
     ),
-    "driverTripSlidePosition": m15,
+    "driverTripSlidePosition": m23,
     "driverTripTooEarly": MessageLookupByLibrary.simpleMessage(
       "The trip departure time has not arrived yet",
     ),
-    "driverTripsProgress": m16,
+    "driverTripsProgress": m24,
     "driverTripsSequentialHint": MessageLookupByLibrary.simpleMessage(
       "The new trip must start after the previous trip\'s last stop.",
     ),
@@ -533,7 +765,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Remove this role from all accounts first",
     ),
     "e16": MessageLookupByLibrary.simpleMessage(
-      "Remove all linked accounts, routes and shifts first",
+      "Remove all linked accounts and shifts first",
     ),
     "e17": MessageLookupByLibrary.simpleMessage("Workplace not found"),
     "e18": MessageLookupByLibrary.simpleMessage(
@@ -707,7 +939,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Use stops of this route with 0–2879 minutes after departure.",
     ),
     "errorTripInProgressLocked": MessageLookupByLibrary.simpleMessage(
-      "Route, driver, vehicle and departure cannot change while the trip is in progress.",
+      "Driver, vehicle and departure cannot change while the trip is in progress.",
     ),
     "errorTripStatusTransition": MessageLookupByLibrary.simpleMessage(
       "This trip status change is not allowed.",
@@ -731,10 +963,97 @@ class MessageLookup extends MessageLookupByLibrary {
       "A formula has no saved result. Recalculate and save the file in Excel before importing.",
     ),
     "expandSidebar": MessageLookupByLibrary.simpleMessage("Expand menu"),
+    "extraShiftAsRegular": m25,
+    "extraShiftExists": MessageLookupByLibrary.simpleMessage(
+      "An extra shift for this date already exists or awaits a decision.",
+    ),
+    "extraShiftHint": MessageLookupByLibrary.simpleMessage(
+      "Choose a day off. The extra shift repeats your regular shift, so there is nothing else to pick.",
+    ),
+    "extraShiftNoSchedule": MessageLookupByLibrary.simpleMessage(
+      "You have no regular shift to repeat yet.",
+    ),
+    "extraShiftOnWorkday": MessageLookupByLibrary.simpleMessage(
+      "You already work on this date. Choose a day off.",
+    ),
+    "extraShiftScheduleFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not load the schedule. Try again.",
+    ),
+    "extraShiftUnavailable": MessageLookupByLibrary.simpleMessage(
+      "You are absent on this date, so an extra shift cannot be taken.",
+    ),
     "filtersApply": MessageLookupByLibrary.simpleMessage("Apply"),
     "filtersLabel": MessageLookupByLibrary.simpleMessage("Filters"),
     "filtersReset": MessageLookupByLibrary.simpleMessage("Reset"),
+    "handoverAlreadyAsked": MessageLookupByLibrary.simpleMessage(
+      "Request already sent",
+    ),
+    "handoverAnsweredOn": m26,
+    "handoverFrom": m27,
+    "handoverNoTrips": MessageLookupByLibrary.simpleMessage(
+      "You have no scheduled trips in the coming weeks",
+    ),
+    "handoverReceived": MessageLookupByLibrary.simpleMessage("Received"),
+    "handoverSearch": MessageLookupByLibrary.simpleMessage("Trip or driver"),
+    "handoverSent": MessageLookupByLibrary.simpleMessage("Sent"),
+    "handoverStatusAccepted": MessageLookupByLibrary.simpleMessage("Accepted"),
+    "handoverStatusExpired": MessageLookupByLibrary.simpleMessage("Expired"),
+    "handoverStatusPending": MessageLookupByLibrary.simpleMessage(
+      "Awaiting reply",
+    ),
+    "handoverStatusRejected": MessageLookupByLibrary.simpleMessage("Declined"),
+    "handoverTo": m28,
+    "handoverTrip": MessageLookupByLibrary.simpleMessage("Trip"),
+    "handoverTripSearch": MessageLookupByLibrary.simpleMessage(
+      "Date or trip name",
+    ),
+    "handoverTripsNotFound": MessageLookupByLibrary.simpleMessage(
+      "No trips found",
+    ),
     "home": MessageLookupByLibrary.simpleMessage("Home"),
+    "homeBusAt": m29,
+    "homeBusNotAssigned": MessageLookupByLibrary.simpleMessage(
+      "Bus time not assigned yet",
+    ),
+    "homeInHours": m30,
+    "homeInMinutes": m31,
+    "homeNextShift": MessageLookupByLibrary.simpleMessage("Next shift"),
+    "homeNotAssigned": MessageLookupByLibrary.simpleMessage("Not assigned"),
+    "homePayableFor": m32,
+    "homeShiftToday": MessageLookupByLibrary.simpleMessage("Shift today"),
+    "homeShiftsHours": m33,
+    "homeTomorrow": MessageLookupByLibrary.simpleMessage("Tomorrow"),
+    "issueAssignStop": MessageLookupByLibrary.simpleMessage("Assign a stop"),
+    "issueCreateTrip": MessageLookupByLibrary.simpleMessage("Create a trip"),
+    "issueCrewConflictDriver": m34,
+    "issueCrewConflictVehicle": m35,
+    "issueDates": m36,
+    "issueNeedsCommute": m37,
+    "issueNoStop": m38,
+    "issueOverCapacity": m39,
+    "issuePassengerAdded": MessageLookupByLibrary.simpleMessage(
+      "The passenger is on the trip",
+    ),
+    "issueReasonIndividual": MessageLookupByLibrary.simpleMessage(
+      "hours of their own",
+    ),
+    "issueReasonOvertimeAfter": MessageLookupByLibrary.simpleMessage(
+      "overtime after the shift",
+    ),
+    "issueReasonOvertimeBefore": MessageLookupByLibrary.simpleMessage(
+      "overtime before the shift",
+    ),
+    "issueSeatOnTrip": m40,
+    "issueStopNotInTrip": m41,
+    "issueTemplateNotRunning": MessageLookupByLibrary.simpleMessage(
+      "No trips are made: the driver, the bus or the workplace is out of service",
+    ),
+    "issueTimeMismatchIn": m42,
+    "issueTimeMismatchOut": m43,
+    "issueTripNotCreated": MessageLookupByLibrary.simpleMessage(
+      "The trip was not made: the driver or the bus leaves at that very minute",
+    ),
+    "issueWorkplaceAddress": m44,
     "language": MessageLookupByLibrary.simpleMessage("Language"),
     "lastChiefAdministrator": MessageLookupByLibrary.simpleMessage(
       "The last active chief administrator cannot be deleted, deactivated or demoted.",
@@ -746,7 +1065,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Sign out of account",
     ),
     "m0": MessageLookupByLibrary.simpleMessage("Driver not assigned"),
-    "m1": m17,
+    "m1": m45,
     "m10": MessageLookupByLibrary.simpleMessage("Awaiting decision"),
     "m100": MessageLookupByLibrary.simpleMessage("From work"),
     "m101": MessageLookupByLibrary.simpleMessage("Route is active"),
@@ -843,21 +1162,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "m155": MessageLookupByLibrary.simpleMessage(
       "First working day: not specified",
     ),
-    "m156": m18,
+    "m156": m46,
     "m157": MessageLookupByLibrary.simpleMessage("Clear date"),
     "m158": MessageLookupByLibrary.simpleMessage("Phone"),
     "m159": MessageLookupByLibrary.simpleMessage("Address"),
     "m16": MessageLookupByLibrary.simpleMessage("No active routes"),
     "m160": MessageLookupByLibrary.simpleMessage("Account is active"),
     "m161": MessageLookupByLibrary.simpleMessage("Delete role?"),
-    "m162": m19,
+    "m162": m47,
     "m163": MessageLookupByLibrary.simpleMessage("Role deleted"),
     "m164": MessageLookupByLibrary.simpleMessage("Could not delete role"),
     "m165": MessageLookupByLibrary.simpleMessage("Delete workplace?"),
-    "m166": m20,
+    "m166": m48,
     "m167": MessageLookupByLibrary.simpleMessage("Workplace deleted"),
     "m168": MessageLookupByLibrary.simpleMessage("Could not delete workplace"),
-    "m169": MessageLookupByLibrary.simpleMessage("Role name"),
     "m17": MessageLookupByLibrary.simpleMessage(
       "Create a route in the Routes section.",
     ),
@@ -873,9 +1191,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "m179": MessageLookupByLibrary.simpleMessage(
       "Could not prepare payroll file",
     ),
-    "m18": m21,
+    "m18": m49,
     "m180": MessageLookupByLibrary.simpleMessage("Save payroll report"),
-    "m181": m22,
+    "m181": m50,
     "m182": MessageLookupByLibrary.simpleMessage(
       "Could not prepare personal report",
     ),
@@ -890,9 +1208,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Czech shift schedule PDF saved",
     ),
     "m187": MessageLookupByLibrary.simpleMessage("Delete shift type?"),
-    "m188": m23,
+    "m188": m51,
     "m189": MessageLookupByLibrary.simpleMessage("Shift type deleted"),
-    "m19": m24,
+    "m19": m52,
     "m190": MessageLookupByLibrary.simpleMessage("Could not delete shift type"),
     "m191": MessageLookupByLibrary.simpleMessage("Shifts and payroll"),
     "m192": MessageLookupByLibrary.simpleMessage(
@@ -902,7 +1220,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m194": MessageLookupByLibrary.simpleMessage("Payroll PDF"),
     "m195": MessageLookupByLibrary.simpleMessage("New shift type"),
     "m196": MessageLookupByLibrary.simpleMessage("Active shift types"),
-    "m197": m25,
+    "m197": m53,
     "m198": MessageLookupByLibrary.simpleMessage("Workers to schedule"),
     "m199": MessageLookupByLibrary.simpleMessage(
       "Working days are configurable",
@@ -912,13 +1230,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m20": MessageLookupByLibrary.simpleMessage("Shift approved"),
     "m200": MessageLookupByLibrary.simpleMessage("Planned employee income"),
-    "m201": m26,
-    "m202": m27,
+    "m201": m54,
+    "m202": m55,
     "m203": MessageLookupByLibrary.simpleMessage(
       "Accrued pay and overtime less housing",
     ),
     "m204": MessageLookupByLibrary.simpleMessage("Assigned overtime"),
-    "m205": m28,
+    "m205": m56,
     "m206": MessageLookupByLibrary.simpleMessage("Shift types"),
     "m207": MessageLookupByLibrary.simpleMessage(
       "Administrator sets shift start, end and purpose",
@@ -941,7 +1259,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m216": MessageLookupByLibrary.simpleMessage(
       "First working day is missing — regular shifts are not calculated yet.",
     ),
-    "m217": m29,
+    "m217": m57,
     "m218": MessageLookupByLibrary.simpleMessage("Overtime"),
     "m219": MessageLookupByLibrary.simpleMessage(
       "Separate assignments with worker and agency rates fixed on the assignment date",
@@ -965,7 +1283,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Find an employee in the report",
     ),
     "m229": MessageLookupByLibrary.simpleMessage(
-      "Name, login, workplace, route, city or phone",
+      "Name, login, workplace, city or phone",
     ),
     "m23": MessageLookupByLibrary.simpleMessage("Decline"),
     "m230": MessageLookupByLibrary.simpleMessage("Clear search"),
@@ -976,8 +1294,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "The list appears after entering a name, login or other details",
     ),
     "m233": MessageLookupByLibrary.simpleMessage("Change or clear the search"),
-    "m234": m30,
-    "m235": m31,
+    "m234": m58,
+    "m235": m59,
     "m236": MessageLookupByLibrary.simpleMessage("Assignment for this day"),
     "m237": MessageLookupByLibrary.simpleMessage("Day off — remove shift"),
     "m238": MessageLookupByLibrary.simpleMessage("Employee’s start time"),
@@ -997,33 +1315,33 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m244": MessageLookupByLibrary.simpleMessage("Could not restore cycle"),
     "m245": MessageLookupByLibrary.simpleMessage("Delete shift from schedule?"),
-    "m246": m32,
+    "m246": m60,
     "m247": MessageLookupByLibrary.simpleMessage("Delete shift"),
-    "m248": m33,
+    "m248": m61,
     "m249": MessageLookupByLibrary.simpleMessage("Could not delete shift"),
     "m25": MessageLookupByLibrary.simpleMessage("Could not export XLSX"),
     "m250": MessageLookupByLibrary.simpleMessage("Delete extra shift?"),
-    "m251": m34,
+    "m251": m62,
     "m252": MessageLookupByLibrary.simpleMessage(
       "Extra shift removed from schedule and PDF",
     ),
     "m253": MessageLookupByLibrary.simpleMessage(
       "Could not delete extra shift",
     ),
-    "m254": m35,
-    "m255": m36,
+    "m254": m63,
+    "m255": m64,
     "m256": MessageLookupByLibrary.simpleMessage("From first working day"),
     "m257": MessageLookupByLibrary.simpleMessage("Working days of the week"),
     "m258": MessageLookupByLibrary.simpleMessage(
       "Unselected days are automatically days off.",
     ),
-    "m259": m37,
+    "m259": m65,
     "m26": MessageLookupByLibrary.simpleMessage("Save employee list"),
     "m260": MessageLookupByLibrary.simpleMessage("Remove week"),
     "m261": MessageLookupByLibrary.simpleMessage("Add week"),
     "m262": MessageLookupByLibrary.simpleMessage("Save cycle"),
     "m263": MessageLookupByLibrary.simpleMessage("Weekly cycle saved"),
-    "m264": m38,
+    "m264": m66,
     "m265": MessageLookupByLibrary.simpleMessage("Extra"),
     "m266": MessageLookupByLibrary.simpleMessage("Active"),
     "m267": MessageLookupByLibrary.simpleMessage("Disabled"),
@@ -1031,10 +1349,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "m269": MessageLookupByLibrary.simpleMessage("Delete shift type"),
     "m27": MessageLookupByLibrary.simpleMessage("Employee list saved"),
     "m270": MessageLookupByLibrary.simpleMessage("No cycle assigned yet"),
-    "m271": m39,
+    "m271": m67,
     "m272": MessageLookupByLibrary.simpleMessage("Schedule preview"),
     "m273": MessageLookupByLibrary.simpleMessage("Schedule not loaded yet"),
-    "m274": m40,
+    "m274": m68,
     "m275": MessageLookupByLibrary.simpleMessage(
       "No shifts for the selected month.",
     ),
@@ -1045,30 +1363,30 @@ class MessageLookup extends MessageLookupByLibrary {
     "m278": MessageLookupByLibrary.simpleMessage(
       "Assigned individually by administrator",
     ),
-    "m279": m41,
+    "m279": m69,
     "m28": MessageLookupByLibrary.simpleMessage("Select one XLSX file"),
     "m280": MessageLookupByLibrary.simpleMessage("Delete extra shift"),
-    "m281": m42,
+    "m281": m70,
     "m282": MessageLookupByLibrary.simpleMessage("Assign shift"),
     "m283": MessageLookupByLibrary.simpleMessage("Edit or remove shift"),
     "m284": MessageLookupByLibrary.simpleMessage(
       "Completely remove shift from schedule",
     ),
     "m285": MessageLookupByLibrary.simpleMessage("Restore weekly cycle"),
-    "m286": m43,
-    "m287": m44,
-    "m288": m45,
-    "m289": m46,
+    "m286": m71,
+    "m287": m72,
+    "m288": m73,
+    "m289": m74,
     "m29": MessageLookupByLibrary.simpleMessage("Select an XLSX file"),
     "m290": MessageLookupByLibrary.simpleMessage("Planned income"),
-    "m291": m47,
+    "m291": m75,
     "m292": MessageLookupByLibrary.simpleMessage(
       "Fixed amount for the selected period",
     ),
-    "m293": m48,
+    "m293": m76,
     "m294": MessageLookupByLibrary.simpleMessage("Worker overtime pay"),
     "m295": MessageLookupByLibrary.simpleMessage("Agency income"),
-    "m296": m49,
+    "m296": m77,
     "m297": MessageLookupByLibrary.simpleMessage("Payroll report PDF"),
     "m298": MessageLookupByLibrary.simpleMessage("Shift schedule PDF"),
     "m299": MessageLookupByLibrary.simpleMessage("No comment"),
@@ -1084,8 +1402,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "m303": MessageLookupByLibrary.simpleMessage("Back"),
     "m304": MessageLookupByLibrary.simpleMessage("Cancel"),
     "m305": MessageLookupByLibrary.simpleMessage("Worker overtime pay"),
-    "m306": m50,
-    "m307": m51,
+    "m306": m78,
+    "m307": m79,
     "m308": MessageLookupByLibrary.simpleMessage(
       "Create an active worker first",
     ),
@@ -1105,7 +1423,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m317": MessageLookupByLibrary.simpleMessage("Enter a name"),
     "m318": MessageLookupByLibrary.simpleMessage("Code (Latin letters)"),
     "m319": MessageLookupByLibrary.simpleMessage("For example: morning_a"),
-    "m32": m52,
+    "m32": m80,
     "m320": MessageLookupByLibrary.simpleMessage("Start HH:MM"),
     "m321": MessageLookupByLibrary.simpleMessage("Invalid time"),
     "m322": MessageLookupByLibrary.simpleMessage("End HH:MM"),
@@ -1141,7 +1459,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m338": MessageLookupByLibrary.simpleMessage("Type is active"),
     "m339": MessageLookupByLibrary.simpleMessage("January"),
-    "m34": m53,
+    "m34": m81,
     "m340": MessageLookupByLibrary.simpleMessage("February"),
     "m341": MessageLookupByLibrary.simpleMessage("March"),
     "m342": MessageLookupByLibrary.simpleMessage("April"),
@@ -1169,7 +1487,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m360": MessageLookupByLibrary.simpleMessage("Bus added"),
     "m361": MessageLookupByLibrary.simpleMessage("Bus updated"),
     "m362": MessageLookupByLibrary.simpleMessage("Deactivate bus?"),
-    "m363": m54,
+    "m363": m82,
     "m364": MessageLookupByLibrary.simpleMessage("Deactivate"),
     "m365": MessageLookupByLibrary.simpleMessage("Bus deactivated"),
     "m366": MessageLookupByLibrary.simpleMessage("Could not deactivate bus"),
@@ -1177,7 +1495,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m368": MessageLookupByLibrary.simpleMessage("Trip updated"),
     "m369": MessageLookupByLibrary.simpleMessage("Cancel trip?"),
     "m37": MessageLookupByLibrary.simpleMessage("Create"),
-    "m370": m55,
+    "m370": m83,
     "m371": MessageLookupByLibrary.simpleMessage("Cancel trip"),
     "m372": MessageLookupByLibrary.simpleMessage("Trip cancelled"),
     "m373": MessageLookupByLibrary.simpleMessage("Could not cancel trip"),
@@ -1186,7 +1504,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Buses, drivers and scheduled departures",
     ),
     "m376": MessageLookupByLibrary.simpleMessage("Refresh transport"),
-    "m377": MessageLookupByLibrary.simpleMessage("Active buses"),
+    "m377": MessageLookupByLibrary.simpleMessage("Buses"),
     "m378": MessageLookupByLibrary.simpleMessage("Scheduled trips"),
     "m379": MessageLookupByLibrary.simpleMessage("Buses"),
     "m38": MessageLookupByLibrary.simpleMessage(
@@ -1207,9 +1525,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "m386": MessageLookupByLibrary.simpleMessage("Assign trip"),
     "m387": MessageLookupByLibrary.simpleMessage("No upcoming trips"),
     "m388": MessageLookupByLibrary.simpleMessage(
-      "Select a route, driver and bus to create a trip.",
+      "Select a driver and bus to create a trip.",
     ),
-    "m389": m56,
+    "m389": m84,
     "m39": MessageLookupByLibrary.simpleMessage("No employees found"),
     "m390": MessageLookupByLibrary.simpleMessage("Inactive"),
     "m391": MessageLookupByLibrary.simpleMessage("Edit bus"),
@@ -1232,19 +1550,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "m404": MessageLookupByLibrary.simpleMessage("Active for new assignments"),
     "m405": MessageLookupByLibrary.simpleMessage("Could not save trip"),
     "m406": MessageLookupByLibrary.simpleMessage("Select a route"),
-    "m407": MessageLookupByLibrary.simpleMessage("No driver for this route"),
+    "m407": MessageLookupByLibrary.simpleMessage("Choose a driver"),
     "m408": MessageLookupByLibrary.simpleMessage(
-      "Assign an active Driver account to this route first.",
+      "Add an active account with the Driver role first",
     ),
     "m409": MessageLookupByLibrary.simpleMessage("Bus"),
-    "m41": m57,
+    "m41": m85,
     "m410": MessageLookupByLibrary.simpleMessage("Select a bus"),
     "m411": MessageLookupByLibrary.simpleMessage("Passengers’ shift"),
     "m412": MessageLookupByLibrary.simpleMessage("Not linked to a shift"),
     "m413": MessageLookupByLibrary.simpleMessage("Driver task"),
     "m414": MessageLookupByLibrary.simpleMessage("Bring to shift start"),
     "m415": MessageLookupByLibrary.simpleMessage("Pick up after shift"),
-    "m416": m58,
+    "m416": m86,
     "m417": MessageLookupByLibrary.simpleMessage(
       "Passengers are determined from worker schedules. Adjust departure date and time below.",
     ),
@@ -1265,7 +1583,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m428": MessageLookupByLibrary.simpleMessage("Could not delete photo"),
     "m429": MessageLookupByLibrary.simpleMessage("Profile photo deleted"),
-    "m43": m59,
+    "m43": m87,
     "m430": MessageLookupByLibrary.simpleMessage(
       "JPEG, PNG or WebP · up to 5 MB",
     ),
@@ -1287,8 +1605,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m442": MessageLookupByLibrary.simpleMessage("time unknown"),
     "m443": MessageLookupByLibrary.simpleMessage("now"),
-    "m444": m60,
-    "m445": m61,
+    "m444": m88,
+    "m445": m89,
     "m446": MessageLookupByLibrary.simpleMessage(
       "BC Profession — location sharing enabled",
     ),
@@ -1337,7 +1655,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m466": MessageLookupByLibrary.simpleMessage("Pick up"),
     "m467": MessageLookupByLibrary.simpleMessage("Bring"),
-    "m468": m62,
+    "m468": m90,
     "m469": MessageLookupByLibrary.simpleMessage(
       "No workers with this shift on the selected date",
     ),
@@ -1362,12 +1680,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "m479": MessageLookupByLibrary.simpleMessage("Light theme"),
     "m48": MessageLookupByLibrary.simpleMessage("Agency rate"),
     "m480": MessageLookupByLibrary.simpleMessage("Dark theme"),
-    "m481": m63,
+    "m481": m91,
     "m482": MessageLookupByLibrary.simpleMessage(
       "Administrator must assign a workplace before you can request shifts",
     ),
     "m483": MessageLookupByLibrary.simpleMessage("Extra shift"),
-    "m484": m64,
+    "m484": m92,
     "m485": MessageLookupByLibrary.simpleMessage("Approved"),
     "m486": MessageLookupByLibrary.simpleMessage(
       "Accrued for completed shifts",
@@ -1375,7 +1693,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m487": MessageLookupByLibrary.simpleMessage(
       "Administrator has not set the first working day",
     ),
-    "m488": m65,
+    "m488": m93,
     "m489": MessageLookupByLibrary.simpleMessage("Monthly overtime"),
     "m49": MessageLookupByLibrary.simpleMessage("Housing"),
     "m490": MessageLookupByLibrary.simpleMessage("Monthly housing"),
@@ -1390,26 +1708,25 @@ class MessageLookup extends MessageLookupByLibrary {
       "Colleague contacts are in the Team section",
     ),
     "m497": MessageLookupByLibrary.simpleMessage("Today"),
-    "m498": m66,
+    "m498": m94,
     "m499": MessageLookupByLibrary.simpleMessage("Pending review"),
-    "m5": m67,
+    "m5": m95,
     "m50": MessageLookupByLibrary.simpleMessage("First working day"),
     "m500": MessageLookupByLibrary.simpleMessage("Day off today"),
     "m501": MessageLookupByLibrary.simpleMessage("Shift completed"),
     "m502": MessageLookupByLibrary.simpleMessage("Shift in progress"),
-    "m503": m68,
+    "m503": m96,
     "m504": MessageLookupByLibrary.simpleMessage("Next shift not assigned yet"),
-    "m505": m69,
+    "m505": m97,
     "m506": MessageLookupByLibrary.simpleMessage("Shift not assigned"),
     "m507": MessageLookupByLibrary.simpleMessage("Workplace not assigned"),
-    "m508": m70,
+    "m508": m98,
     "m509": MessageLookupByLibrary.simpleMessage("Your transport"),
     "m51": MessageLookupByLibrary.simpleMessage("Status"),
     "m510": MessageLookupByLibrary.simpleMessage("On schedule"),
     "m511": MessageLookupByLibrary.simpleMessage("Not assigned"),
     "m512": MessageLookupByLibrary.simpleMessage("Your stop"),
     "m513": MessageLookupByLibrary.simpleMessage("To be assigned"),
-    "m514": MessageLookupByLibrary.simpleMessage("Today’s bus"),
     "m515": MessageLookupByLibrary.simpleMessage("Not assigned yet"),
     "m516": MessageLookupByLibrary.simpleMessage("Colleagues on your shift"),
     "m517": MessageLookupByLibrary.simpleMessage(
@@ -1417,11 +1734,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m518": MessageLookupByLibrary.simpleMessage("Transport and drivers"),
     "m519": MessageLookupByLibrary.simpleMessage("Route to be assigned"),
-    "m52": m71,
+    "m52": m99,
     "m520": MessageLookupByLibrary.simpleMessage(
       "Assigned stop is not yet available in published routes",
     ),
-    "m521": m72,
+    "m521": m100,
     "m522": MessageLookupByLibrary.simpleMessage("No schedule"),
     "m523": MessageLookupByLibrary.simpleMessage("Transport schedule"),
     "m524": MessageLookupByLibrary.simpleMessage(
@@ -1435,12 +1752,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m527": MessageLookupByLibrary.simpleMessage("Scheduled departure"),
     "m528": MessageLookupByLibrary.simpleMessage("Not assigned"),
-    "m529": m73,
-    "m53": m74,
-    "m530": m75,
+    "m529": m101,
+    "m53": m102,
+    "m530": m103,
     "m531": MessageLookupByLibrary.simpleMessage("No stops added yet"),
-    "m532": m76,
-    "m533": m77,
+    "m532": m104,
+    "m533": m105,
     "m534": MessageLookupByLibrary.simpleMessage("Yours"),
     "m535": MessageLookupByLibrary.simpleMessage(
       "Could not update location session",
@@ -1450,7 +1767,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Location sharing can now be enabled",
     ),
     "m538": MessageLookupByLibrary.simpleMessage("Route not assigned"),
-    "m539": m78,
+    "m539": m106,
     "m54": MessageLookupByLibrary.simpleMessage("Not provided"),
     "m541": MessageLookupByLibrary.simpleMessage("workplace not specified"),
     "m542": MessageLookupByLibrary.simpleMessage("Location available"),
@@ -1461,7 +1778,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "On Android and iOS, sharing continues in the background and with the screen locked. Force-closing the app stops it; ending the workday disables it automatically.",
     ),
     "m547": MessageLookupByLibrary.simpleMessage("Stops"),
-    "m548": m79,
+    "m548": m107,
     "m549": MessageLookupByLibrary.simpleMessage(
       "Administrator has not assigned a trip yet",
     ),
@@ -1514,15 +1831,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "m584": MessageLookupByLibrary.simpleMessage("Passengers on my route"),
     "m585": MessageLookupByLibrary.simpleMessage("Drivers"),
     "m586": MessageLookupByLibrary.simpleMessage("Workers"),
-    "m587": m80,
+    "m587": m108,
     "m588": MessageLookupByLibrary.simpleMessage("Administrators"),
     "m589": MessageLookupByLibrary.simpleMessage("Other roles"),
     "m59": MessageLookupByLibrary.simpleMessage("Delete"),
     "m590": MessageLookupByLibrary.simpleMessage(
-      "Route passengers and employee contacts",
+      "Trip passengers and employee contacts",
     ),
     "m591": MessageLookupByLibrary.simpleMessage(
-      "Colleague contacts grouped by shift and workplace",
+      "Colleague contacts: search and filter by shift, workplace and role",
     ),
     "m592": MessageLookupByLibrary.simpleMessage("Passengers and contacts"),
     "m593": MessageLookupByLibrary.simpleMessage("Team"),
@@ -1532,7 +1849,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m596": MessageLookupByLibrary.simpleMessage("Search team"),
     "m597": MessageLookupByLibrary.simpleMessage(
-      "Name, workplace, route, role, phone or email",
+      "Name, workplace, role, phone or email",
     ),
     "m598": MessageLookupByLibrary.simpleMessage("Passengers"),
     "m599": MessageLookupByLibrary.simpleMessage("All"),
@@ -1544,16 +1861,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "m603": MessageLookupByLibrary.simpleMessage(
       "Change the search or category.",
     ),
-    "m604": m81,
+    "m604": m109,
     "m605": MessageLookupByLibrary.simpleMessage("Directory not available yet"),
     "m606": MessageLookupByLibrary.simpleMessage("Retry"),
     "m607": MessageLookupByLibrary.simpleMessage("Could not open application"),
     "m608": MessageLookupByLibrary.simpleMessage("Call"),
     "m609": MessageLookupByLibrary.simpleMessage("Send email"),
-    "m61": m82,
-    "m610": m83,
-    "m611": MessageLookupByLibrary.simpleMessage("Route not specified"),
-    "m612": m84,
+    "m61": m110,
+    "m610": m111,
+    "m611": MessageLookupByLibrary.simpleMessage("Trip is not specified"),
+    "m612": m112,
     "m613": MessageLookupByLibrary.simpleMessage("Scheduled"),
     "m614": MessageLookupByLibrary.simpleMessage("In progress"),
     "m615": MessageLookupByLibrary.simpleMessage("Completed"),
@@ -1592,7 +1909,6 @@ class MessageLookup extends MessageLookupByLibrary {
       "Roles and workplaces available in the system",
     ),
     "m67": MessageLookupByLibrary.simpleMessage("Roles"),
-    "m68": MessageLookupByLibrary.simpleMessage("New role"),
     "m69": MessageLookupByLibrary.simpleMessage(
       "System roles cannot be deleted",
     ),
@@ -1612,7 +1928,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Create a route to assign it to a driver.",
     ),
     "m8": MessageLookupByLibrary.simpleMessage("Shift requests"),
-    "m80": m85,
+    "m80": m113,
     "m81": MessageLookupByLibrary.simpleMessage("Edit route"),
     "m82": MessageLookupByLibrary.simpleMessage("No stops added"),
     "m83": MessageLookupByLibrary.simpleMessage("Scheduled arrival"),
@@ -1643,7 +1959,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobileDriverHint": MessageLookupByLibrary.simpleMessage(
       "Start your day and share your location so passengers can find your bus on the map.",
     ),
-    "mobileGreeting": m86,
+    "mobileGreeting": m114,
     "mobileIncome": MessageLookupByLibrary.simpleMessage(
       "This month’s earnings",
     ),
@@ -1653,9 +1969,6 @@ class MessageLookup extends MessageLookupByLibrary {
     "mobileNextDay": MessageLookupByLibrary.simpleMessage("Next day"),
     "mobilePreviousDay": MessageLookupByLibrary.simpleMessage("Previous day"),
     "mobileRouteDetails": MessageLookupByLibrary.simpleMessage("Route stops"),
-    "mobileScheduledArrival": MessageLookupByLibrary.simpleMessage(
-      "Scheduled route arrival",
-    ),
     "mobileTrips": MessageLookupByLibrary.simpleMessage("My trips"),
     "myRequests": MessageLookupByLibrary.simpleMessage("My requests"),
     "myRequestsHint": MessageLookupByLibrary.simpleMessage(
@@ -1665,14 +1978,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Choose an amount and send it for approval",
     ),
     "newOvertimeHint": MessageLookupByLibrary.simpleMessage(
-      "Report the time you finished work",
+      "Report an early start or a late finish",
     ),
     "newRequest": MessageLookupByLibrary.simpleMessage("New request"),
     "newShiftHint": MessageLookupByLibrary.simpleMessage(
-      "Choose a date and an extra shift",
+      "Work your regular shift on a day off",
     ),
     "newShiftUnavailable": MessageLookupByLibrary.simpleMessage(
-      "No extra shifts are available for your workplace",
+      "Available once a workplace is assigned",
     ),
     "noPhone": MessageLookupByLibrary.simpleMessage(
       "Phone number is not specified",
@@ -1816,37 +2129,51 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeActualEnd": MessageLookupByLibrary.simpleMessage(
       "Actual finish time",
     ),
+    "overtimeActualStart": MessageLookupByLibrary.simpleMessage(
+      "Actual start time",
+    ),
+    "overtimeAfter": MessageLookupByLibrary.simpleMessage("After the shift"),
     "overtimeAlreadyAssigned": MessageLookupByLibrary.simpleMessage(
       "Overtime is already assigned for this date. Check existing entries to avoid double payment.",
     ),
+    "overtimeBarShift": m115,
+    "overtimeBefore": MessageLookupByLibrary.simpleMessage("Before the shift"),
+    "overtimeBreakdownAfter": m116,
+    "overtimeBreakdownBefore": m117,
     "overtimeDecisionSaved": MessageLookupByLibrary.simpleMessage(
       "Overtime decision saved",
     ),
     "overtimeDeferredHint": MessageLookupByLibrary.simpleMessage(
-      "Already earned, not included in the current amount payable.",
+      "Already earned, not included in the current salary.",
     ),
     "overtimeDeferredTitle": MessageLookupByLibrary.simpleMessage(
       "Overtime for future payment",
     ),
+    "overtimeEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Say how long you worked before the shift started or after it ended",
+    ),
+    "overtimeHoursUnit": MessageLookupByLibrary.simpleMessage("h"),
     "overtimeInvalidTime": MessageLookupByLibrary.simpleMessage(
-      "Enter time already worked: 1 minute to 12 hours after the scheduled finish.",
+      "Enter overtime already worked: 1 minute to 12 hours before the start or after the finish.",
     ),
     "overtimeNoShift": MessageLookupByLibrary.simpleMessage(
       "No shift on this date. Choose the date the shift started.",
     ),
+    "overtimeNone": MessageLookupByLibrary.simpleMessage("None"),
     "overtimePaymentHint": MessageLookupByLibrary.simpleMessage(
       "Overtime stays on the day worked in the schedule. It is included in pay only in the selected month.",
     ),
-    "overtimePaymentLabel": m87,
+    "overtimePaymentLabel": m118,
     "overtimePaymentMonth": MessageLookupByLibrary.simpleMessage(
       "Overtime payment month",
     ),
-    "overtimePlusHours": m88,
+    "overtimePickTime": MessageLookupByLibrary.simpleMessage("Set time"),
+    "overtimePlusHours": m119,
     "overtimeRequestExists": MessageLookupByLibrary.simpleMessage(
       "An overtime request for this shift is already pending or approved.",
     ),
     "overtimeRequestHint": MessageLookupByLibrary.simpleMessage(
-      "Choose the shift start date and your actual finish time. Overtime is paid only after administrator approval.",
+      "Choose the shift date and your actual start and/or finish time. Overtime is paid only after administrator approval.",
     ),
     "overtimeRequestReviewed": MessageLookupByLibrary.simpleMessage(
       "This request has already been reviewed. Refresh the list.",
@@ -1854,7 +2181,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeRequestSent": MessageLookupByLibrary.simpleMessage(
       "Overtime request sent",
     ),
-    "overtimeRequestedMinutes": m89,
+    "overtimeRequestedMinutes": m120,
     "overtimeRequests": MessageLookupByLibrary.simpleMessage("Overtime"),
     "overtimeScheduleFailed": MessageLookupByLibrary.simpleMessage(
       "Could not load the shift. Select the date again.",
@@ -1862,10 +2189,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeSelectWorker": MessageLookupByLibrary.simpleMessage(
       "Select an employee from the search results",
     ),
+    "overtimeShiftDate": MessageLookupByLibrary.simpleMessage("Shift date"),
+    "overtimeTotalLabel": MessageLookupByLibrary.simpleMessage("For review"),
     "overtimeWorkerOnly": MessageLookupByLibrary.simpleMessage(
       "Only workers can request overtime.",
     ),
     "overview": MessageLookupByLibrary.simpleMessage("Overview"),
+    "pagerFirst": MessageLookupByLibrary.simpleMessage("First page"),
+    "pagerLast": MessageLookupByLibrary.simpleMessage("Last page"),
+    "pagerNext": MessageLookupByLibrary.simpleMessage("Next page"),
+    "pagerPage": m121,
+    "pagerPrevious": MessageLookupByLibrary.simpleMessage("Previous page"),
+    "pagerTotal": m122,
     "password": MessageLookupByLibrary.simpleMessage("Password"),
     "payrollHistory": MessageLookupByLibrary.simpleMessage("Salary history"),
     "payrollHistoryHint": MessageLookupByLibrary.simpleMessage(
@@ -1874,24 +2209,29 @@ class MessageLookup extends MessageLookupByLibrary {
     "payrollHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Could not load the report. Please try again.",
     ),
-    "payrollHistoryShifts": m90,
+    "payrollHistoryShifts": m123,
     "payrollReportMonth": MessageLookupByLibrary.simpleMessage("Report month"),
     "payrollShiftEarnings": MessageLookupByLibrary.simpleMessage(
       "Shift earnings",
     ),
     "people": MessageLookupByLibrary.simpleMessage("People"),
-    "priorityCalendarDay": m91,
+    "pickerSearchEmpty": MessageLookupByLibrary.simpleMessage("Nothing found"),
+    "pickerSearchHint": MessageLookupByLibrary.simpleMessage("Search"),
+    "priorityCalendarDay": m124,
     "profile": MessageLookupByLibrary.simpleMessage("Profile"),
     "profileTransport": MessageLookupByLibrary.simpleMessage(
       "Transport and address",
     ),
     "refresh": MessageLookupByLibrary.simpleMessage("Refresh"),
     "reject": MessageLookupByLibrary.simpleMessage("Reject"),
+    "relativeArrival": MessageLookupByLibrary.simpleMessage(
+      "The arrival time is estimated, so make sure to get to the stop early.",
+    ),
     "reports": MessageLookupByLibrary.simpleMessage("Reports"),
     "requestAdvance": MessageLookupByLibrary.simpleMessage(
       "Request an advance",
     ),
-    "requestCreatedOn": m92,
+    "requestCreatedOn": m125,
     "requestDecisionChanged": MessageLookupByLibrary.simpleMessage(
       "The decision has already changed. Refresh requests and try again.",
     ),
@@ -1926,12 +2266,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "requestReviewFailed": MessageLookupByLibrary.simpleMessage(
       "Could not save the decision. Please try again.",
     ),
-    "requestReviewedOn": m93,
+    "requestReviewedOn": m126,
     "requestSearch": MessageLookupByLibrary.simpleMessage(
       "Name, request or comment",
     ),
     "requestSend": MessageLookupByLibrary.simpleMessage("Send"),
-    "requestShiftDate": m94,
+    "requestShiftDate": m127,
     "requestStatusApproved": MessageLookupByLibrary.simpleMessage("Approved"),
     "requestStatusFilter": MessageLookupByLibrary.simpleMessage("Status"),
     "requestStatusPending": MessageLookupByLibrary.simpleMessage("Pending"),
@@ -1944,10 +2284,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Could not refresh requests. Please try again.",
     ),
     "requestsNav": MessageLookupByLibrary.simpleMessage("Requests"),
+    "requestsNone": MessageLookupByLibrary.simpleMessage("No requests yet"),
     "requestsRefresh": MessageLookupByLibrary.simpleMessage("Refresh requests"),
     "requestsReviewed": MessageLookupByLibrary.simpleMessage(
       "Reviewed requests",
     ),
+    "requestsTabReviewed": MessageLookupByLibrary.simpleMessage("Reviewed"),
+    "requestsTabWaiting": MessageLookupByLibrary.simpleMessage("Waiting"),
+    "retryAction": MessageLookupByLibrary.simpleMessage("Try again"),
     "rotationAlreadyStopped": MessageLookupByLibrary.simpleMessage(
       "This cycle is already stopped. Assign a new cycle to resume work.",
     ),
@@ -1990,38 +2334,58 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotationNotFound": MessageLookupByLibrary.simpleMessage(
       "Assign a shift cycle to the worker first.",
     ),
-    "rotationNotWorkingFrom": m95,
-    "rotationOpenFrom": m96,
+    "rotationNotWorkingFrom": m128,
+    "rotationOpenFrom": m129,
     "rotationPauseInvalid": MessageLookupByLibrary.simpleMessage(
       "Check the dates: an interruption cannot precede the cycle, and leave cannot end before it starts.",
     ),
-    "rotationPeriod": m97,
+    "rotationPeriod": m130,
     "rotationReplaceHint": MessageLookupByLibrary.simpleMessage(
       "The new cycle replaces the schedule from this date. Earlier days and workplaces remain in history.",
     ),
-    "rotationResumes": m98,
+    "rotationResumes": m131,
     "rotationVacation": MessageLookupByLibrary.simpleMessage("Leave"),
     "rotationVacationHint": MessageLookupByLibrary.simpleMessage(
       "No shifts during leave. After its last day, the next shift in the cycle starts, not the previous one.",
     ),
-    "rotationVacationThrough": m99,
+    "rotationVacationThrough": m132,
     "route": MessageLookupByLibrary.simpleMessage("Route"),
+    "routeActiveHelp": MessageLookupByLibrary.simpleMessage(
+      "It can be assigned to trips and workers",
+    ),
+    "routeAddStop": MessageLookupByLibrary.simpleMessage("Add a stop"),
     "routeAllShifts": MessageLookupByLibrary.simpleMessage(
       "All shifts (optional)",
     ),
+    "routeDirectionOff": MessageLookupByLibrary.simpleMessage("not in use"),
+    "routeDirectionUsed": MessageLookupByLibrary.simpleMessage(
+      "Direction in use",
+    ),
+    "routeDirections": MessageLookupByLibrary.simpleMessage("Directions"),
+    "routeStopCollapse": MessageLookupByLibrary.simpleMessage("Collapse"),
+    "routeStopNotInbound": MessageLookupByLibrary.simpleMessage(
+      "A worker stop can only be chosen in the direction to work",
+    ),
+    "routeStopNumber": m133,
+    "routeStopUnnamed": MessageLookupByLibrary.simpleMessage("Unnamed"),
+    "routeStopsTotal": m134,
+    "routeTabSummary": m135,
     "routes": MessageLookupByLibrary.simpleMessage("Routes"),
     "russian": MessageLookupByLibrary.simpleMessage("Русский"),
     "salaryPaymentClear": MessageLookupByLibrary.simpleMessage(
       "Clear payment date",
     ),
-    "salaryPaymentFor": m100,
+    "salaryPaymentFor": m136,
     "salaryPaymentGlobal": MessageLookupByLibrary.simpleMessage(
       "Default date — all workplaces",
+    ),
+    "salaryPaymentGlobalHint": MessageLookupByLibrary.simpleMessage(
+      "Applies wherever no separate date is set",
     ),
     "salaryPaymentHint": MessageLookupByLibrary.simpleMessage(
       "A workplace date overrides the default. Clearing it restores the default date. This schedules payment; it does not confirm that money was paid.",
     ),
-    "salaryPaymentInherited": m101,
+    "salaryPaymentInherited": m137,
     "salaryPaymentScope": MessageLookupByLibrary.simpleMessage(
       "Payment date for",
     ),
@@ -2037,6 +2401,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleBeforeEmployment": MessageLookupByLibrary.simpleMessage(
       "Before employment started",
     ),
+    "scheduleExceptionAway": MessageLookupByLibrary.simpleMessage("away"),
+    "scheduleExceptionDayChanged": MessageLookupByLibrary.simpleMessage(
+      "day changed",
+    ),
+    "scheduleExceptionDismissal": MessageLookupByLibrary.simpleMessage(
+      "dismissed",
+    ),
+    "scheduleExceptionExtra": MessageLookupByLibrary.simpleMessage(
+      "extra shift",
+    ),
+    "scheduleExceptionNoShow": MessageLookupByLibrary.simpleMessage("no-show"),
+    "scheduleExceptionOvertime": MessageLookupByLibrary.simpleMessage(
+      "overtime",
+    ),
+    "scheduleExceptionSick": m138,
+    "scheduleExceptionVacation": m139,
     "scheduleExport": MessageLookupByLibrary.simpleMessage(
       "Download schedule PDF",
     ),
@@ -2044,7 +2424,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryEmpty": MessageLookupByLibrary.simpleMessage(
       "No shifts are scheduled for this month.",
     ),
-    "scheduleHistoryExtra": m102,
+    "scheduleHistoryExtra": m140,
     "scheduleHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Could not load the schedule. Please try again.",
     ),
@@ -2057,14 +2437,57 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryPlanned": MessageLookupByLibrary.simpleMessage(
       "Planned schedule",
     ),
-    "scheduleOvertime": m103,
+    "scheduleOvertime": m141,
     "serviceUnavailable": MessageLookupByLibrary.simpleMessage(
       "Service temporarily unavailable",
     ),
     "settings": MessageLookupByLibrary.simpleMessage("Settings"),
+    "settingsAccount": MessageLookupByLibrary.simpleMessage("Account"),
+    "settingsAppearance": MessageLookupByLibrary.simpleMessage("Appearance"),
+    "settingsDeviceNotifications": MessageLookupByLibrary.simpleMessage(
+      "Notifications on the phone",
+    ),
+    "settingsNotificationsHint": MessageLookupByLibrary.simpleMessage(
+      "Shifts, requests and the bus",
+    ),
+    "settingsNotificationsOff": MessageLookupByLibrary.simpleMessage(
+      "Turned off",
+    ),
     "settingsSubtitle": MessageLookupByLibrary.simpleMessage(
       "App preferences and account details",
     ),
+    "shiftTypeActiveHelp": MessageLookupByLibrary.simpleMessage(
+      "It can be assigned to workers",
+    ),
+    "shiftTypeAdminOnly": MessageLookupByLibrary.simpleMessage(
+      "Visible to administrators only",
+    ),
+    "shiftTypeAgencyBonus": MessageLookupByLibrary.simpleMessage("Bonus"),
+    "shiftTypeAgencyRate": MessageLookupByLibrary.simpleMessage("Agency rate"),
+    "shiftTypeAgencyRateHint": MessageLookupByLibrary.simpleMessage(
+      "Employee rate",
+    ),
+    "shiftTypeAllWorkplacesHint": MessageLookupByLibrary.simpleMessage(
+      "A shared shift for every workplace",
+    ),
+    "shiftTypeBreak": MessageLookupByLibrary.simpleMessage("Break, min"),
+    "shiftTypeEnd": MessageLookupByLibrary.simpleMessage("End"),
+    "shiftTypePaidSummary": m142,
+    "shiftTypePayHelp": MessageLookupByLibrary.simpleMessage(
+      "An empty rate uses the employee rate. The bonus is added for every paid hour.",
+    ),
+    "shiftTypePriorityOff": MessageLookupByLibrary.simpleMessage(
+      "Set the order of days in the cycle",
+    ),
+    "shiftTypePriorityOn": MessageLookupByLibrary.simpleMessage(
+      "Tap the days in order: 1 is the first day of this type in the cycle",
+    ),
+    "shiftTypeSectionPay": MessageLookupByLibrary.simpleMessage("Pay"),
+    "shiftTypeSectionTime": MessageLookupByLibrary.simpleMessage("Time"),
+    "shiftTypeSectionWhere": MessageLookupByLibrary.simpleMessage(
+      "Where it applies",
+    ),
+    "shiftTypeStart": MessageLookupByLibrary.simpleMessage("Start"),
     "shifts": MessageLookupByLibrary.simpleMessage("Shifts"),
     "sickLeave": MessageLookupByLibrary.simpleMessage("Sick leave"),
     "sickLeaveAttach": MessageLookupByLibrary.simpleMessage(
@@ -2107,14 +2530,74 @@ class MessageLookup extends MessageLookupByLibrary {
       "This request has already been reviewed. Refresh the list.",
     ),
     "signIn": MessageLookupByLibrary.simpleMessage("Sign in"),
+    "stopAdd": MessageLookupByLibrary.simpleMessage("New stop"),
+    "stopAddress": MessageLookupByLibrary.simpleMessage("Address"),
+    "stopAlreadyOnTrip": MessageLookupByLibrary.simpleMessage(
+      "already on the trip",
+    ),
+    "stopCity": MessageLookupByLibrary.simpleMessage("City"),
+    "stopColumnUsage": MessageLookupByLibrary.simpleMessage("Where it is used"),
+    "stopDeleteConfirm": m143,
+    "stopDeleteFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not delete the stop",
+    ),
+    "stopDeleteTitle": MessageLookupByLibrary.simpleMessage("Delete the stop?"),
+    "stopDeleted": MessageLookupByLibrary.simpleMessage("Stop deleted"),
+    "stopEdit": MessageLookupByLibrary.simpleMessage("Stop"),
+    "stopFieldsRequired": MessageLookupByLibrary.simpleMessage(
+      "Enter a name, an address and a city (2 characters or more)",
+    ),
+    "stopInUse": MessageLookupByLibrary.simpleMessage(
+      "The stop is assigned to people or used by trips. Take it out of use instead of deleting it.",
+    ),
+    "stopInUseSwitch": MessageLookupByLibrary.simpleMessage("In use"),
+    "stopInUseSwitchHint": MessageLookupByLibrary.simpleMessage(
+      "A stop out of use cannot be chosen for new trips or people",
+    ),
+    "stopMerge": MessageLookupByLibrary.simpleMessage("Merge into another"),
+    "stopMergeConfirm": m144,
+    "stopMergeConflict": MessageLookupByLibrary.simpleMessage(
+      "Both stops are on one trip. Take one of them off that trip first.",
+    ),
+    "stopMergeTitle": MessageLookupByLibrary.simpleMessage("Merge the stops?"),
+    "stopMerged": MessageLookupByLibrary.simpleMessage("Stops merged"),
+    "stopName": MessageLookupByLibrary.simpleMessage("Name"),
+    "stopOutOfUse": MessageLookupByLibrary.simpleMessage("out of use"),
+    "stopPickerTitle": MessageLookupByLibrary.simpleMessage("Choose a stop"),
+    "stopSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not save the stop",
+    ),
+    "stopSaved": MessageLookupByLibrary.simpleMessage("Stop saved"),
+    "stopSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Name, address or city",
+    ),
+    "stopUnavailable": MessageLookupByLibrary.simpleMessage(
+      "The stop was not found or is out of use",
+    ),
+    "stopUsage": m145,
+    "stopWorkerOnly": MessageLookupByLibrary.simpleMessage(
+      "A stop can only be assigned to a worker",
+    ),
+    "stopsEmpty": MessageLookupByLibrary.simpleMessage(
+      "No stops yet. Add the first one.",
+    ),
+    "stopsHint": MessageLookupByLibrary.simpleMessage(
+      "A shared list: one stop may be on any number of trips. Arrival times are set in each trip.",
+    ),
+    "stopsLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not load stops",
+    ),
+    "stopsNothingFound": MessageLookupByLibrary.simpleMessage("No stops found"),
+    "stopsTab": MessageLookupByLibrary.simpleMessage("Stops"),
     "systemTheme": MessageLookupByLibrary.simpleMessage("System"),
     "team": MessageLookupByLibrary.simpleMessage("Team"),
     "transport": MessageLookupByLibrary.simpleMessage("Transport"),
+    "transportAllIssues": MessageLookupByLibrary.simpleMessage("All issues"),
     "transportAllTrips": MessageLookupByLibrary.simpleMessage("All trips"),
     "transportAnyWorkplace": MessageLookupByLibrary.simpleMessage(
       "All workplaces",
     ),
-    "transportCapacityWarning": m104,
+    "transportCapacityWarning": m146,
     "transportCar": MessageLookupByLibrary.simpleMessage("Car"),
     "transportCrew": MessageLookupByLibrary.simpleMessage("Driver and bus"),
     "transportCustomType": MessageLookupByLibrary.simpleMessage("Other"),
@@ -2128,30 +2611,40 @@ class MessageLookup extends MessageLookupByLibrary {
       "Driver name, username or phone",
     ),
     "transportDriversHint": MessageLookupByLibrary.simpleMessage(
-      "Active drivers assigned to the selected route.",
+      "Active drivers.",
     ),
     "transportInbound": MessageLookupByLibrary.simpleMessage("To work"),
+    "transportIssuesCount": m147,
+    "transportIssuesEmpty": MessageLookupByLibrary.simpleMessage(
+      "Nothing needs a look",
+    ),
+    "transportIssuesTitle": MessageLookupByLibrary.simpleMessage(
+      "Needs a look",
+    ),
     "transportItinerary": MessageLookupByLibrary.simpleMessage(
-      "Route and shift",
+      "Trip and shift",
     ),
     "transportMinibus": MessageLookupByLibrary.simpleMessage("Minibus"),
+    "transportMoreActions": MessageLookupByLibrary.simpleMessage(
+      "More actions",
+    ),
     "transportNextTrip": MessageLookupByLibrary.simpleMessage("Next trip"),
     "transportNoPassengers": MessageLookupByLibrary.simpleMessage(
       "No passengers for the selected date and shift.",
     ),
     "transportNoStops": MessageLookupByLibrary.simpleMessage(
-      "This route has no stops yet.",
+      "The trip has no stops yet.",
     ),
     "transportOutbound": MessageLookupByLibrary.simpleMessage("From work"),
     "transportPassengerSearch": MessageLookupByLibrary.simpleMessage(
       "Name, username, phone or address",
     ),
-    "transportPassengersCount": m105,
+    "transportPassengersCount": m148,
     "transportPassengersError": MessageLookupByLibrary.simpleMessage(
       "Could not load passengers. Please try again.",
     ),
     "transportPassengersHint": MessageLookupByLibrary.simpleMessage(
-      "Based on the schedule for the selected date. Updates when the route or shift changes.",
+      "Based on the schedule for the selected date.",
     ),
     "transportPreviousTrip": MessageLookupByLibrary.simpleMessage(
       "Previous trip",
@@ -2167,7 +2660,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Shift start date",
     ),
     "transportTripHint": MessageLookupByLibrary.simpleMessage(
-      "Route, shift and transport in one place",
+      "Workplace, shift, stops and commute in one place",
     ),
     "transportVehicleAvailability": MessageLookupByLibrary.simpleMessage(
       "Turn off to hide this bus from new assignments.",
@@ -2184,12 +2677,264 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripArchived": MessageLookupByLibrary.simpleMessage(
       "Trip deleted. It will be removed from the archive in 3 days.",
     ),
+    "tripCalendarAction": MessageLookupByLibrary.simpleMessage("Trip calendar"),
+    "tripCalendarCancelled": MessageLookupByLibrary.simpleMessage("cancelled"),
+    "tripCalendarChanged": MessageLookupByLibrary.simpleMessage(
+      "changed by hand",
+    ),
+    "tripCalendarNoDays": MessageLookupByLibrary.simpleMessage(
+      "No days to change in this month",
+    ),
+    "tripCalendarNoTrip": MessageLookupByLibrary.simpleMessage("no trip"),
+    "tripCalendarTrips": m149,
+    "tripChangedBadge": MessageLookupByLibrary.simpleMessage("Changed by hand"),
+    "tripColumnDays": MessageLookupByLibrary.simpleMessage(
+      "Days and departure time",
+    ),
+    "tripColumnDeparture": MessageLookupByLibrary.simpleMessage("Departure"),
+    "tripColumnPlace": MessageLookupByLibrary.simpleMessage(
+      "Workplace and shift",
+    ),
+    "tripColumnShift": MessageLookupByLibrary.simpleMessage("Shift"),
+    "tripColumnTrip": MessageLookupByLibrary.simpleMessage("Trip and stops"),
+    "tripDayTimesAction": MessageLookupByLibrary.simpleMessage(
+      "Change the stop times of a trip",
+    ),
+    "tripDayTimesChoose": MessageLookupByLibrary.simpleMessage(
+      "Trips on this day",
+    ),
+    "tripDayTimesHint": MessageLookupByLibrary.simpleMessage(
+      "For the trip of this day only. Once saved, the day counts as changed by hand: it is listed among the trips and no longer follows the standing trip. (+1) is the next day.",
+    ),
+    "tripDayTimesNoDays": MessageLookupByLibrary.simpleMessage(
+      "This trip has no coming days",
+    ),
+    "tripDayTimesPickDate": MessageLookupByLibrary.simpleMessage(
+      "Choose the date of the trip",
+    ),
+    "tripDayTimesSaved": m150,
+    "tripDriverBusy": MessageLookupByLibrary.simpleMessage(
+      "The driver is already on another trip at this time",
+    ),
+    "tripKindFilter": MessageLookupByLibrary.simpleMessage("Kind of trip"),
+    "tripModeSchedule": MessageLookupByLibrary.simpleMessage(
+      "By the employees\' schedule",
+    ),
+    "tripModeWeekdays": MessageLookupByLibrary.simpleMessage(
+      "By days of the week",
+    ),
+    "tripName": MessageLookupByLibrary.simpleMessage("Trip name"),
+    "tripNameHint": MessageLookupByLibrary.simpleMessage(
+      "For example: Plzeň → Plant",
+    ),
+    "tripNameRequired": MessageLookupByLibrary.simpleMessage("Enter a name"),
+    "tripPassengerAdd": MessageLookupByLibrary.simpleMessage("Add a passenger"),
+    "tripPassengerInvalid": MessageLookupByLibrary.simpleMessage(
+      "Only an active worker can be a passenger",
+    ),
+    "tripPassengerManual": MessageLookupByLibrary.simpleMessage(
+      "added by hand",
+    ),
+    "tripPassengerNotFound": MessageLookupByLibrary.simpleMessage(
+      "This person is no longer on the trip",
+    ),
+    "tripPassengerRemove": MessageLookupByLibrary.simpleMessage(
+      "Take off the trip",
+    ),
+    "tripPassengerStopElsewhere": m151,
+    "tripPassengersFinal": MessageLookupByLibrary.simpleMessage(
+      "The passengers of a trip that has started or was cancelled cannot be changed.",
+    ),
+    "tripPassengersNone": MessageLookupByLibrary.simpleMessage("No passengers"),
+    "tripPlanAddShift": MessageLookupByLibrary.simpleMessage("Add a shift"),
+    "tripPlanArrival": m152,
+    "tripPlanChoosePeopleFirst": MessageLookupByLibrary.simpleMessage(
+      "Choose people first: the shifts of their schedule appear here.",
+    ),
+    "tripPlanCopyReversed": MessageLookupByLibrary.simpleMessage(
+      "Take the stops of the other direction",
+    ),
+    "tripPlanDayAfterNext": MessageLookupByLibrary.simpleMessage(
+      "two days later",
+    ),
+    "tripPlanDayBefore": MessageLookupByLibrary.simpleMessage(
+      "the day before the shift",
+    ),
+    "tripPlanDayNext": MessageLookupByLibrary.simpleMessage("the next day"),
+    "tripPlanDaySame": MessageLookupByLibrary.simpleMessage(
+      "the day the shift starts",
+    ),
+    "tripPlanDeleteConfirm": m153,
+    "tripPlanDeleteTitle": MessageLookupByLibrary.simpleMessage(
+      "Delete the commute?",
+    ),
+    "tripPlanDeleted": MessageLookupByLibrary.simpleMessage("Commute deleted"),
+    "tripPlanDepartureDay": MessageLookupByLibrary.simpleMessage(
+      "Day of departure",
+    ),
+    "tripPlanEdit": MessageLookupByLibrary.simpleMessage(
+      "Edit the commute by schedule",
+    ),
+    "tripPlanGroupCount": m154,
+    "tripPlanGroupStage": m155,
+    "tripPlanGroupsDate": MessageLookupByLibrary.simpleMessage("Schedules on"),
+    "tripPlanGroupsFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not load the schedules",
+    ),
+    "tripPlanHint": MessageLookupByLibrary.simpleMessage(
+      "Trips are made for the days the chosen people work the shift.",
+    ),
+    "tripPlanLeaving": m156,
+    "tripPlanLegIncomplete": MessageLookupByLibrary.simpleMessage(
+      "Choose a driver and a bus for every trip that is switched on",
+    ),
+    "tripPlanLegsRequired": MessageLookupByLibrary.simpleMessage(
+      "Switch on at least one trip",
+    ),
+    "tripPlanMemberConflict": m157,
+    "tripPlanMembers": m158,
+    "tripPlanMembersInvalid": MessageLookupByLibrary.simpleMessage(
+      "A commute is set up for active workers only. Check the chosen people.",
+    ),
+    "tripPlanMembersRequired": MessageLookupByLibrary.simpleMessage(
+      "Choose at least one person",
+    ),
+    "tripPlanMissingStops": m159,
+    "tripPlanNew": MessageLookupByLibrary.simpleMessage("Commute by schedule"),
+    "tripPlanNoCycle": MessageLookupByLibrary.simpleMessage("No shift cycle"),
+    "tripPlanNoGroups": MessageLookupByLibrary.simpleMessage("Nobody found"),
+    "tripPlanNoStop": MessageLookupByLibrary.simpleMessage("no stop"),
+    "tripPlanNotFound": MessageLookupByLibrary.simpleMessage(
+      "The commute no longer exists",
+    ),
+    "tripPlanPeople": MessageLookupByLibrary.simpleMessage("People"),
+    "tripPlanPeopleHint": MessageLookupByLibrary.simpleMessage(
+      "A group is people with a common schedule. Choose a whole group or single people.",
+    ),
+    "tripPlanSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not save the commute",
+    ),
+    "tripPlanSaved": MessageLookupByLibrary.simpleMessage("Commute saved"),
+    "tripPlanSearch": MessageLookupByLibrary.simpleMessage(
+      "Name, login or workplace",
+    ),
+    "tripPlanSelected": m160,
+    "tripPlanShifts": MessageLookupByLibrary.simpleMessage("Shifts"),
+    "tripPlanShiftsHint": MessageLookupByLibrary.simpleMessage(
+      "For every shift, set up the trip to work and the trip back.",
+    ),
+    "tripPlanTimeMismatch": MessageLookupByLibrary.simpleMessage(
+      "The commute does not fit the hours of the shift",
+    ),
+    "tripPlanWithoutStop": m161,
     "tripRepeat": MessageLookupByLibrary.simpleMessage("Repeat trip"),
     "tripRepeatUntil": MessageLookupByLibrary.simpleMessage("Repeat until"),
     "tripRepeatWeekdays": MessageLookupByLibrary.simpleMessage("Trip weekdays"),
     "tripSelection": MessageLookupByLibrary.simpleMessage(
       "Trip · date and shift",
     ),
+    "tripSeriesAdd": MessageLookupByLibrary.simpleMessage("Add standing trip"),
+    "tripSeriesAddDate": MessageLookupByLibrary.simpleMessage("Add a date"),
+    "tripSeriesBadge": MessageLookupByLibrary.simpleMessage("Standing trip"),
+    "tripSeriesCancelledDays": m162,
+    "tripSeriesChangedDays": m163,
+    "tripSeriesCreated": MessageLookupByLibrary.simpleMessage(
+      "Standing trip created",
+    ),
+    "tripSeriesDayReset": MessageLookupByLibrary.simpleMessage(
+      "Back to the usual time",
+    ),
+    "tripSeriesDays": MessageLookupByLibrary.simpleMessage("Days of the trip"),
+    "tripSeriesDaysHint": MessageLookupByLibrary.simpleMessage(
+      "By default, the working days of the chosen shift.",
+    ),
+    "tripSeriesDaysRequired": MessageLookupByLibrary.simpleMessage(
+      "Choose at least one day of the trip",
+    ),
+    "tripSeriesDeleteConfirm": m164,
+    "tripSeriesDeleteFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not delete the standing trip",
+    ),
+    "tripSeriesDeleteTitle": MessageLookupByLibrary.simpleMessage(
+      "Delete the standing trip?",
+    ),
+    "tripSeriesDeleted": MessageLookupByLibrary.simpleMessage(
+      "Standing trip deleted",
+    ),
+    "tripSeriesDraft": MessageLookupByLibrary.simpleMessage(
+      "From a route: choose a driver and a bus",
+    ),
+    "tripSeriesEdit": MessageLookupByLibrary.simpleMessage(
+      "Edit standing trip",
+    ),
+    "tripSeriesEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Create one trip for all the days of a shift instead of a separate trip for every date.",
+    ),
+    "tripSeriesEmptyTitle": MessageLookupByLibrary.simpleMessage(
+      "No standing trips",
+    ),
+    "tripSeriesExceptions": MessageLookupByLibrary.simpleMessage(
+      "Special dates",
+    ),
+    "tripSeriesExceptionsHint": MessageLookupByLibrary.simpleMessage(
+      "Another time, or no trip, on a single date.",
+    ),
+    "tripSeriesFrom": m165,
+    "tripSeriesHint": MessageLookupByLibrary.simpleMessage(
+      "One trip for all its days: a name, a workplace, stops and a departure time.",
+    ),
+    "tripSeriesNew": MessageLookupByLibrary.simpleMessage("New standing trip"),
+    "tripSeriesNextDay": MessageLookupByLibrary.simpleMessage(
+      "The shift ends after midnight: the trip leaves on the following day.",
+    ),
+    "tripSeriesNoEnd": MessageLookupByLibrary.simpleMessage("No end date"),
+    "tripSeriesNoTrip": MessageLookupByLibrary.simpleMessage("No trip"),
+    "tripSeriesNotFound": MessageLookupByLibrary.simpleMessage(
+      "Standing trip not found",
+    ),
+    "tripSeriesOtherTime": MessageLookupByLibrary.simpleMessage("Another time"),
+    "tripSeriesPreviousDay": MessageLookupByLibrary.simpleMessage(
+      "The shift starts soon after midnight: the trip leaves on the day before it.",
+    ),
+    "tripSeriesRangeInvalid": MessageLookupByLibrary.simpleMessage(
+      "The end date cannot be before the start date",
+    ),
+    "tripSeriesSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not save the standing trip",
+    ),
+    "tripSeriesSaved": MessageLookupByLibrary.simpleMessage(
+      "Standing trip saved",
+    ),
+    "tripSeriesSearch": MessageLookupByLibrary.simpleMessage(
+      "Name, shift, driver or bus",
+    ),
+    "tripSeriesSettings": MessageLookupByLibrary.simpleMessage(
+      "Standing trip settings",
+    ),
+    "tripSeriesSpecialDay": MessageLookupByLibrary.simpleMessage(
+      "Special date",
+    ),
+    "tripSeriesStopTimesHint": MessageLookupByLibrary.simpleMessage(
+      "For every day of the trip, counted from its departure. (+1) is the next day.",
+    ),
+    "tripSeriesTab": MessageLookupByLibrary.simpleMessage("Standing"),
+    "tripSeriesTimes": MessageLookupByLibrary.simpleMessage(
+      "Departure time by day",
+    ),
+    "tripSeriesTimesHint": MessageLookupByLibrary.simpleMessage(
+      "Tap a day’s time to give that day another one.",
+    ),
+    "tripSeriesUntil": m166,
+    "tripSeriesUsualTime": MessageLookupByLibrary.simpleMessage(
+      "Usual departure time",
+    ),
+    "tripSeriesValidFrom": MessageLookupByLibrary.simpleMessage("Runs from"),
+    "tripSeriesValidUntil": MessageLookupByLibrary.simpleMessage("Runs until"),
+    "tripSingleBadge": MessageLookupByLibrary.simpleMessage("One-off"),
+    "tripStopAdd": MessageLookupByLibrary.simpleMessage("Add a stop"),
+    "tripStopMoveDown": MessageLookupByLibrary.simpleMessage("Move down"),
+    "tripStopMoveUp": MessageLookupByLibrary.simpleMessage("Move up"),
+    "tripStopRemove": MessageLookupByLibrary.simpleMessage("Take off the trip"),
     "tripStopReset": MessageLookupByLibrary.simpleMessage(
       "Use route timetable",
     ),
@@ -2200,11 +2945,70 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripStopTimesHint": MessageLookupByLibrary.simpleMessage(
       "Only for this trip date and shift. (+1) means the next day.",
     ),
+    "tripStops": MessageLookupByLibrary.simpleMessage("Stops in order"),
+    "tripStopsEmpty": MessageLookupByLibrary.simpleMessage("No stops yet"),
+    "tripStopsHint": MessageLookupByLibrary.simpleMessage(
+      "Press a time to change when the bus is at that point. (+1) is the next day.",
+    ),
+    "tripStopsInvalid": MessageLookupByLibrary.simpleMessage(
+      "Check the stops: each once, times in order, and every stop in use.",
+    ),
+    "tripStopsOrderHint": MessageLookupByLibrary.simpleMessage(
+      "Times must run in order: every next point no earlier than the one before.",
+    ),
+    "tripVehicleBusy": MessageLookupByLibrary.simpleMessage(
+      "The bus is already on another trip at this time",
+    ),
+    "tripWorkplace": MessageLookupByLibrary.simpleMessage("Workplace"),
+    "tripWorkplaceAddressMissing": MessageLookupByLibrary.simpleMessage(
+      "No address filled in",
+    ),
+    "tripWorkplaceAddressRequired": MessageLookupByLibrary.simpleMessage(
+      "Fill in the address and city of the workplace before saving the trip.",
+    ),
+    "tripWorkplaceArrival": MessageLookupByLibrary.simpleMessage(
+      "Arrival at work",
+    ),
+    "tripWorkplaceDeparture": MessageLookupByLibrary.simpleMessage(
+      "Leaving work",
+    ),
+    "tripWorkplaceFirst": MessageLookupByLibrary.simpleMessage("first point"),
+    "tripWorkplaceLast": MessageLookupByLibrary.simpleMessage("last point"),
+    "tripWorkplaceOffsetInvalid": MessageLookupByLibrary.simpleMessage(
+      "The workplace is the last point on the way to work and the first on the way back.",
+    ),
+    "tripWorkplacePoint": MessageLookupByLibrary.simpleMessage("Workplace"),
+    "tripWorkplaceRequired": MessageLookupByLibrary.simpleMessage(
+      "Choose a workplace",
+    ),
+    "tripWorkplaceSearch": MessageLookupByLibrary.simpleMessage("Name or city"),
+    "tripsBeyondHorizon": m167,
+    "tripsDayEmpty": MessageLookupByLibrary.simpleMessage(
+      "No trips on this date",
+    ),
+    "tripsDayEmptyHint": MessageLookupByLibrary.simpleMessage(
+      "Choose another date or add a trip.",
+    ),
+    "tripsDayHasIssues": MessageLookupByLibrary.simpleMessage("commute issues"),
+    "tripsLoadFailed": MessageLookupByLibrary.simpleMessage(
+      "Could not load trips. Try again.",
+    ),
+    "tripsNextWeek": MessageLookupByLibrary.simpleMessage("Next week"),
+    "tripsNow": m168,
+    "tripsPickDate": MessageLookupByLibrary.simpleMessage("Pick a date"),
+    "tripsPreviousWeek": MessageLookupByLibrary.simpleMessage("Previous week"),
+    "tripsSpecial": MessageLookupByLibrary.simpleMessage("One-off and changed"),
     "ukrainian": MessageLookupByLibrary.simpleMessage("Українська"),
+    "userStopFrom": MessageLookupByLibrary.simpleMessage("Valid from"),
+    "userStopHint": MessageLookupByLibrary.simpleMessage(
+      "The stop comes from the shared list and does not depend on the workplace. Earlier periods are kept.",
+    ),
+    "userStopHistory": MessageLookupByLibrary.simpleMessage("History"),
+    "userStopOpenEnd": MessageLookupByLibrary.simpleMessage("until now"),
     "vehicleArchived": MessageLookupByLibrary.simpleMessage(
       "Bus removed from the list and archived until its trips are deleted",
     ),
-    "vehicleDeleteConfirm": m106,
+    "vehicleDeleteConfirm": m169,
     "vehicleDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Could not delete the bus",
     ),
@@ -2212,7 +3016,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Delete this bus?",
     ),
     "vehicleDeleted": MessageLookupByLibrary.simpleMessage("Bus deleted"),
-    "vehicleDetails": m107,
+    "vehicleDetails": m170,
     "weekdayPriorities": MessageLookupByLibrary.simpleMessage("Day priorities"),
     "weekdayPrioritiesHelp": MessageLookupByLibrary.simpleMessage(
       "Choose the order 1…N. Priority 1 is the first day of this shift type in the cycle.",
@@ -2222,6 +3026,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "welcome": MessageLookupByLibrary.simpleMessage("Welcome"),
     "workplaceEdit": MessageLookupByLibrary.simpleMessage("Edit workplace"),
+    "workplaceSearchEmpty": MessageLookupByLibrary.simpleMessage(
+      "No workplace found",
+    ),
+    "workplaceSearchHint": MessageLookupByLibrary.simpleMessage(
+      "Find a workplace",
+    ),
     "workplaceUpdated": MessageLookupByLibrary.simpleMessage(
       "Workplace updated",
     ),

@@ -119,44 +119,121 @@ class AdminRecordTile extends StatelessWidget {
   );
 }
 
-class AdminSectionTabs extends StatelessWidget {
-  const AdminSectionTabs({
+/// The sections of a page under one line: the one on screen is underlined.
+/// A section may say how much it holds, and what the section on screen lets
+/// one add may stand beside them.
+class AdminUnderlineTabs extends StatelessWidget {
+  const AdminUnderlineTabs({
     super.key,
     required this.labels,
     required this.selected,
     required this.onSelected,
     required this.keyPrefix,
+    this.counts = const [],
+    this.action,
   });
+
   final List<String> labels;
   final int selected;
   final ValueChanged<int> onSelected;
   final String keyPrefix;
 
+  /// How much each section holds, where it is worth saying: a section
+  /// without a count, or with none of it, shows no number.
+  final List<int?> counts;
+  final Widget? action;
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    width: double.infinity,
-    child: SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      child: Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(
-          children: [
-            for (var index = 0; index < labels.length; index++)
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  key: ValueKey('$keyPrefix-$index'),
-                  label: Text(labels[index]),
-                  selected: selected == index,
-                  showCheckmark: false,
-                  onSelected: (_) => onSelected(index),
-                ),
-              ),
-          ],
-        ),
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(bottom: BorderSide(color: colors.outlineVariant)),
       ),
-    ),
-  );
+      child: Row(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (index, label) in labels.indexed)
+                    Semantics(
+                      selected: selected == index,
+                      button: true,
+                      child: InkWell(
+                        key: ValueKey('$keyPrefix-$index'),
+                        onTap: () => onSelected(index),
+                        child: Container(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          padding: const EdgeInsets.symmetric(horizontal: 14),
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                width: 3,
+                                color: selected == index
+                                    ? colors.primary
+                                    : Colors.transparent,
+                              ),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                label,
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  fontWeight: selected == index
+                                      ? FontWeight.w700
+                                      : FontWeight.w600,
+                                  color: selected == index
+                                      ? colors.onSurface
+                                      : colors.onSurfaceVariant,
+                                ),
+                              ),
+                              if ((index < counts.length ? counts[index] : null)
+                                  case final count? when count > 0) ...[
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 7,
+                                    vertical: 1,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: selected == index
+                                        ? colors.primaryContainer
+                                        : colors.surfaceContainerHigh,
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '$count',
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                      fontWeight: FontWeight.w700,
+                                      color: selected == index
+                                          ? colors.onPrimaryContainer
+                                          : colors.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          if (action case final action?) ...[
+            const SizedBox(width: 12),
+            Padding(padding: const EdgeInsets.only(bottom: 6), child: action),
+          ],
+        ],
+      ),
+    );
+  }
 }
 
 class AdminEmptyState extends StatelessWidget {

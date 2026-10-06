@@ -4,9 +4,15 @@ import 'package:flutter/material.dart';
 import '../../api/api_repository.dart';
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
+import '../../models/extra_shift.dart';
 import '../../models/models.dart';
+import '../../widgets/admin/account_matcher.dart';
 import '../../widgets/admin/admin_components.dart';
 import '../../widgets/admin/admin_mobile.dart';
+import '../../widgets/admin/shift_day_choice.dart';
+import '../../widgets/admin/worker_search_options.dart';
+import '../../widgets/admin/workplace_picker.dart';
+import '../../widgets/app_dialog.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/payment_timing.dart';
 
@@ -29,6 +35,10 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   String _overtimeQuery = '';
   String? _salaryWorkplaceId;
   String? _workerId;
+  // The text last searched for, so the options panel can emphasise it.
+  String _workerQueryText = '';
+  // How many workers that search matches; the panel lists the first ones.
+  int _workerMatches = 0;
   ShiftSchedule? _preview;
   int _requestDecisionsRevision = 0;
 
@@ -43,54 +53,72 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       if (!mounted) return;
       await _reloadPayroll();
       if (!mounted) return;
-      final worker = _workers.where((user) => user.id == _workerId).firstOrNull;
+      final worker = _worker;
       if (worker != null) await _reloadSelectedSchedule(worker);
     });
   }
 
-  List<AppUser> get _workers => widget.controller.users
-      .where(
-        (user) => user.active && !user.isAdmin && user.roles.contains('worker'),
-      )
-      .toList(growable: false);
+  /// The chosen worker as the app last saw the account, or nobody once
+  /// shifts can no longer be planned for it.
+  AppUser? get _worker {
+    final user = widget.controller.knownUser(_workerId);
+    return user != null &&
+            user.active &&
+            !user.isAdmin &&
+            user.roles.contains('worker')
+        ? user
+        : null;
+  }
 
-  Iterable<AppUser> _searchWorkers(TextEditingValue value) {
-    final query = value.text.trim().toLowerCase();
-    if (query.isEmpty) return _workers;
-    return _workers.where(
-      (worker) => <String?>[
-        worker.displayName,
-        worker.login,
-        worker.workplaceName,
-        worker.city,
-        worker.phone,
-        worker.email,
-        worker.address,
-      ].whereType<String>().any((field) => field.toLowerCase().contains(query)),
+  /// The staff is not held in memory: the server finds the workers a typed
+  /// text refers to, by name, login, workplace, city, phone or address.
+  Future<Iterable<AppUser>> _searchWorkers(TextEditingValue value) async {
+    final query = value.text.trim();
+    _workerQueryText = value.text;
+    // Nobody is listed until the first character is typed.
+    if (query.isEmpty) return const [];
+    final found = await widget.controller.findUsers(
+      query,
+      role: 'worker',
+      admins: false,
     );
+    _workerMatches = found.total;
+    return found.items;
+  }
+
+  // The people a report search refers to, found by the server.
+  late final _payrollPeople = AccountMatcher(
+    widget.controller,
+    onChanged: _refreshFilters,
+  );
+  late final _overtimePeople = AccountMatcher(
+    widget.controller,
+    onChanged: _refreshFilters,
+  );
+
+  void _refreshFilters() {
+    if (mounted) setState(() {});
+  }
+
+  void _setPayrollQuery(String value) {
+    setState(() => _payrollQuery = value);
+    _payrollPeople.search(value);
+  }
+
+  void _setOvertimeQuery(String value) {
+    setState(() => _overtimeQuery = value);
+    _overtimePeople.search(value);
   }
 
   List<PayrollRow> _filteredPayrollRows(PayrollReport report) {
     final query = _payrollQuery.trim().toLowerCase();
     if (query.isEmpty) return const [];
     return report.items
-        .where((row) {
-          final user = widget.controller.users
-              .where((item) => item.id == row.userId)
-              .firstOrNull;
-          return <String?>[
-            row.userName,
-            user?.login,
-            user?.workplaceName,
-            user?.routeName,
-            user?.city,
-            user?.phone,
-            user?.email,
-            user?.address,
-          ].whereType<String>().any(
-            (field) => field.toLowerCase().contains(query),
-          );
-        })
+        .where(
+          (row) =>
+              row.userName.toLowerCase().contains(query) ||
+              _payrollPeople.ids.contains(row.userId),
+        )
         .toList(growable: false);
   }
 
@@ -101,10 +129,11 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     widget.controller.addListener(_onRequestDecisionChanged);
     final now = DateTime.now();
     _month = DateTime(now.year, now.month);
+    // Nobody is preselected: the administrator picks the worker to plan.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _reloadPayroll();
-      if (!mounted || _workers.isEmpty) return;
-      await _selectWorker(_workers.first.id);
+      // Replaces the report's loading state even without a listening parent.
+      if (mounted) setState(() {});
     });
   }
 
@@ -121,6 +150,8 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   @override
   void dispose() {
     widget.controller.removeListener(_onRequestDecisionChanged);
+    _payrollPeople.dispose();
+    _overtimePeople.dispose();
     _payrollSearchController.dispose();
     _overtimeSearchController.dispose();
     super.dispose();
@@ -167,14 +198,14 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   Future<void> _reloadOvertimeAndSchedule() async {
     await _reloadPayroll();
     if (!mounted) return;
-    final worker = _workers.where((u) => u.id == _workerId).firstOrNull;
+    final worker = _worker;
     if (worker != null) await _reloadSelectedSchedule(worker);
   }
 
   Future<void> _changeMonth(int delta) async {
     setState(() => _month = DateTime(_month.year, _month.month + delta));
     await _reloadPayroll();
-    final worker = _workers.where((item) => item.id == _workerId).firstOrNull;
+    final worker = _worker;
     if (worker != null) await _reloadSelectedSchedule(worker);
   }
 
@@ -224,9 +255,9 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       );
       return;
     }
-    final user = widget.controller.users
-        .where((item) => item.id == row.userId)
-        .firstOrNull;
+    // The file is named after the login, which the report does not carry.
+    final user = await widget.controller.userById(row.userId);
+    if (!mounted) return;
     final fileLogin = user?.login ?? row.userId;
     final saved = await FilePicker.saveFile(
       dialogTitle: S.of(context).m183,
@@ -242,7 +273,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
 
   Future<void> _selectWorker(String userId) async {
     setState(() => _workerId = userId);
-    final user = _workers.where((item) => item.id == userId).firstOrNull;
+    final user = _worker;
     if (user == null) return;
     await widget.controller.loadShiftRotations(user);
     await _reloadSelectedSchedule(user);
@@ -304,7 +335,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     final deleted = await widget.controller.deleteShiftType(type);
     if (!mounted) return;
     if (deleted) {
-      final worker = _workers.where((item) => item.id == _workerId).firstOrNull;
+      final worker = _worker;
       if (worker != null) {
         await widget.controller.loadShiftRotations(worker);
         await _reloadSelectedSchedule(worker);
@@ -333,11 +364,23 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
               .contains(_typeQuery),
         )
         .toList();
-    final selectedWorker = _workers
-        .where((user) => user.id == _workerId)
-        .firstOrNull;
-    final regularTypes = controller.shiftTypes
+    final selectedWorker = _worker;
+    // Counted by the server; the page holds no list of the staff.
+    final workerCount = controller.userCounts.assignableWorkers;
+    final regularTypeCount = controller.shiftTypes
         .where((type) => !type.isExtra)
+        .length;
+    // A day can only be replaced by an active shift of the worker's own
+    // workplace or a global one, never by a shift made for another workplace.
+    final regularTypes = controller.shiftTypes
+        .where(
+          (type) =>
+              type.active &&
+              !type.isExtra &&
+              (selectedWorker == null ||
+                  type.workplaceId == null ||
+                  type.workplaceId == selectedWorker.workplaceId),
+        )
         .toList(growable: false);
     final report = controller.payrollReport;
     final selectedSalaryDate = report?.paymentDates
@@ -358,20 +401,14 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
         ? const <PayrollRow>[]
         : _filteredPayrollRows(report);
     final overtimeQuery = _overtimeQuery.trim().toLowerCase();
-    final filteredOvertime = controller.overtimeAssignments.where((assignment) {
-      if (overtimeQuery.isEmpty) return false;
-      final user = controller.users
-          .where((u) => u.id == assignment.userId)
-          .firstOrNull;
-      return [
-        assignment.userName,
-        user?.login,
-        user?.workplaceName,
-        user?.phone,
-      ].whereType<String>().any(
-        (field) => field.toLowerCase().contains(overtimeQuery),
-      );
-    }).toList();
+    final filteredOvertime = controller.overtimeAssignments
+        .where(
+          (assignment) =>
+              overtimeQuery.isNotEmpty &&
+              (assignment.userName.toLowerCase().contains(overtimeQuery) ||
+                  _overtimePeople.ids.contains(assignment.userId)),
+        )
+        .toList();
     final totalPlanned =
         report?.items.fold<int>(
           0,
@@ -408,11 +445,11 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           icon: Icons.schedule_rounded,
           value: '${controller.shiftTypes.where((type) => type.active).length}',
           label: S.of(context).m196,
-          note: S.of(context).m197(regularTypes.length),
+          note: S.of(context).m197(regularTypeCount),
         ),
         MetricCard(
           icon: Icons.event_repeat_rounded,
-          value: '${_workers.length}',
+          value: '$workerCount',
           label: S.of(context).m198,
           note: S.of(context).m199,
           iconColor: const Color(0xFF2563EB),
@@ -489,7 +526,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       ],
       children: [
         if (mobile) ...[
-          AdminSectionTabs(
+          AdminUnderlineTabs(
             keyPrefix: 'admin-shifts-section',
             labels: [
               S.of(context).adminShiftTypes,
@@ -500,6 +537,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
             selected: _section,
             onSelected: (value) => setState(() => _section = value),
           ),
+          const SizedBox(height: 10),
           if (_section != 0) ...[
             Card(
               child: Padding(
@@ -615,7 +653,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (_workers.isEmpty)
+                  if (workerCount == 0)
                     Text(S.of(context).m211)
                   else
                     Wrap(
@@ -627,55 +665,38 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                           width: mobile ? double.infinity : 320,
                           child: Autocomplete<AppUser>(
                             key: ValueKey('worker-search-${_workerId ?? ''}'),
+                            // Empty until a worker is chosen: nobody is
+                            // preselected and no earlier search is kept.
                             initialValue: TextEditingValue(
-                              text:
-                                  selectedWorker?.displayName ??
-                                  _workers.first.displayName,
+                              text: selectedWorker?.displayName ?? '',
                             ),
+                            // Opens upward when the field sits low on the screen.
+                            optionsViewOpenDirection:
+                                OptionsViewOpenDirection.mostSpace,
                             displayStringForOption: (worker) =>
                                 worker.displayName,
                             optionsBuilder: _searchWorkers,
                             optionsViewBuilder: (context, onSelected, options) {
-                              final workers = options.toList(growable: false);
-                              return Align(
-                                alignment: Alignment.topLeft,
-                                child: Material(
-                                  elevation: 6,
-                                  borderRadius: BorderRadius.circular(12),
-                                  clipBehavior: Clip.antiAlias,
-                                  child: ConstrainedBox(
-                                    constraints: BoxConstraints(
-                                      maxWidth: mobile
-                                          ? MediaQuery.sizeOf(context).width -
-                                                72
-                                          : 320,
-                                      maxHeight: 280,
-                                    ),
-                                    child: ListView.builder(
-                                      padding: EdgeInsets.zero,
-                                      shrinkWrap: true,
-                                      itemCount: workers.length,
-                                      itemBuilder: (context, index) {
-                                        final worker = workers[index];
-                                        final details = [
-                                          '@${worker.login}',
-                                          worker.workplaceName,
-                                          worker.city,
-                                        ].whereType<String>().join(' · ');
-                                        return ListTile(
-                                          key: ValueKey(
-                                            'rotation-worker-option-${worker.id}',
-                                          ),
-                                          title: Text(worker.displayName),
-                                          subtitle: details.isEmpty
-                                              ? null
-                                              : Text(details),
-                                          onTap: () => onSelected(worker),
-                                        );
-                                      },
-                                    ),
-                                  ),
-                                ),
+                              final field = _workerQueryText;
+                              return WorkerSearchOptions(
+                                users: options.toList(growable: false),
+                                total: _workerMatches,
+                                // Reopened with the chosen name shown: that
+                                // name is not a search to emphasise.
+                                query: field == selectedWorker?.displayName
+                                    ? ''
+                                    : field,
+                                selectedUserId: _workerId,
+                                optionKeyPrefix: 'rotation-worker-option',
+                                maxWidth: mobile
+                                    ? MediaQuery.sizeOf(context).width - 72
+                                    : 360,
+                                detailsOf: (worker) => [
+                                  '@${worker.login}',
+                                  worker.workplaceName,
+                                  worker.city,
+                                ].whereType<String>().join(' · '),
+                                onSelected: onSelected,
                               );
                             },
                             onSelected: controller.actionLoading
@@ -693,10 +714,38 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                                   focusNode: focusNode,
                                   enabled: !controller.actionLoading,
                                   onFieldSubmitted: (_) => onFieldSubmitted(),
+                                  // Refreshes the "nobody found" hint.
+                                  onChanged: (_) => setState(() {}),
+                                  // Typing replaces the shown name.
+                                  onTap: () =>
+                                      textController.selection = TextSelection(
+                                        baseOffset: 0,
+                                        extentOffset:
+                                            textController.text.length,
+                                      ),
                                   decoration: InputDecoration(
                                     labelText: S.of(context).m212,
                                     hintText: S.of(context).m213,
                                     prefixIcon: Icon(Icons.search_rounded),
+                                    suffixIcon: selectedWorker == null
+                                        ? null
+                                        : IconButton(
+                                            key: const ValueKey(
+                                              'rotation-worker-clear',
+                                            ),
+                                            tooltip: S
+                                                .of(context)
+                                                .adminClearSearch,
+                                            onPressed: controller.actionLoading
+                                                ? null
+                                                : () => setState(() {
+                                                    _workerId = null;
+                                                    _preview = null;
+                                                  }),
+                                            icon: const Icon(
+                                              Icons.close_rounded,
+                                            ),
+                                          ),
                                   ),
                                 ),
                           ),
@@ -900,7 +949,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
             child: TextFormField(
               key: const ValueKey('overtime-user-search'),
               controller: _overtimeSearchController,
-              onChanged: (value) => setState(() => _overtimeQuery = value),
+              onChanged: _setOvertimeQuery,
               decoration: InputDecoration(
                 labelText: S.of(context).announcementSearch,
                 prefixIcon: const Icon(Icons.search_rounded),
@@ -910,7 +959,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                         tooltip: S.of(context).m230,
                         onPressed: () {
                           _overtimeSearchController.clear();
-                          setState(() => _overtimeQuery = '');
+                          _setOvertimeQuery('');
                         },
                         icon: const Icon(Icons.close_rounded),
                       ),
@@ -1043,35 +1092,17 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  DropdownButtonFormField<String>(
+                  WorkplacePicker(
                     key: const ValueKey('salary-payment-workplace'),
-                    initialValue: _salaryWorkplaceId ?? '',
-                    isExpanded: true,
-                    decoration: InputDecoration(
-                      labelText: S.of(context).salaryPaymentScope,
-                      prefixIcon: const Icon(Icons.business_outlined),
+                    workplaces: controller.workplaces,
+                    value: _salaryWorkplaceId ?? '',
+                    label: S.of(context).salaryPaymentScope,
+                    allTitle: S.of(context).salaryPaymentGlobal,
+                    allSubtitle: S.of(context).salaryPaymentGlobalHint,
+                    enabled: !controller.actionLoading,
+                    onChanged: (value) => setState(
+                      () => _salaryWorkplaceId = value.isEmpty ? null : value,
                     ),
-                    items: [
-                      DropdownMenuItem(
-                        value: '',
-                        child: Text(S.of(context).salaryPaymentGlobal),
-                      ),
-                      for (final workplace in controller.workplaces)
-                        DropdownMenuItem(
-                          value: workplace.id,
-                          child: Text(
-                            workplace.name,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                    ],
-                    onChanged: controller.actionLoading
-                        ? null
-                        : (value) => setState(
-                            () =>
-                                _salaryWorkplaceId = value == '' ? null : value,
-                          ),
                   ),
                   if (_salaryWorkplaceId != null &&
                       selectedSalaryDate == null) ...[
@@ -1182,8 +1213,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                         child: TextField(
                           key: const ValueKey('payroll-user-search'),
                           controller: _payrollSearchController,
-                          onChanged: (value) =>
-                              setState(() => _payrollQuery = value),
+                          onChanged: _setPayrollQuery,
                           decoration: InputDecoration(
                             labelText: S.of(context).m228,
                             hintText: S.of(context).m229,
@@ -1194,7 +1224,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                                     tooltip: S.of(context).m230,
                                     onPressed: () {
                                       _payrollSearchController.clear();
-                                      setState(() => _payrollQuery = '');
+                                      _setPayrollQuery('');
                                     },
                                     icon: const Icon(Icons.close_rounded),
                                   ),
@@ -1226,15 +1256,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                             onPayrollPdf: () => _downloadUserPayrollPdf(
                               filteredPayrollRows[index],
                             ),
-                            onShiftPdf: () {
-                              final user = controller.users
-                                  .where(
-                                    (item) =>
-                                        item.id ==
-                                        filteredPayrollRows[index].userId,
-                                  )
-                                  .firstOrNull;
-                              if (user != null) _downloadShiftSchedulePdf(user);
+                            onShiftPdf: () async {
+                              final user = await controller.userById(
+                                filteredPayrollRows[index].userId,
+                              );
+                              if (user != null && mounted) {
+                                await _downloadShiftSchedulePdf(user);
+                              }
                             },
                           ),
                           if (index < filteredPayrollRows.length - 1)
@@ -1255,200 +1283,33 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     List<ShiftType> regularTypes, {
     ShiftScheduleDay? initialDay,
   }) async {
-    var workDate = initialDay == null
-        ? DateTime(_month.year, _month.month, 1)
-        : DateTime.parse(initialDay.date);
-    const dayOffValue = '__day_off__';
-    var selection = initialDay?.override?.isDayOff == true
-        ? dayOffValue
-        : initialDay?.baseShift?.id ?? regularTypes.first.id;
-    if (!regularTypes.any((type) => type.id == selection) &&
-        selection != dayOffValue) {
-      selection = regularTypes.first.id;
-    }
-    if (selection != dayOffValue &&
-        !regularTypes.any(
-          (type) =>
-              type.id == selection &&
-              type.workingWeekdays.contains(workDate.weekday),
-        )) {
-      selection = dayOffValue;
-    }
-    ShiftType? selectedType() =>
-        regularTypes.where((type) => type.id == selection).firstOrNull;
-    String endFor(ShiftType type) {
-      if (type.endTime case final end?) return normalizeClockText(end);
-      final start = parseClockMinutes(type.startTime) ?? 0;
-      final end = (start + type.durationMinutes) % (24 * 60);
-      return '${(end ~/ 60).toString().padLeft(2, '0')}:${(end % 60).toString().padLeft(2, '0')}';
-    }
-
-    final initialType = initialDay?.baseShift ?? selectedType();
-    var startTime = initialType?.startTime ?? '06:00';
-    var endTime = initialType == null ? '14:00' : endFor(initialType);
-
-    final saved = await showDialog<bool>(
+    final saved = await showDialog<({DateTime date, bool extra})>(
       context: pageContext,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (context, setDialogState) => AdminDialog(
-          title: Text(S.of(context).m234(worker.displayName)),
-          content: SizedBox(
-            width: 460,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    final selected = await showDatePicker(
-                      context: context,
-                      initialDate: workDate,
-                      firstDate: DateTime(2000),
-                      lastDate: DateTime(2100, 12, 31),
-                    );
-                    if (selected != null) {
-                      setDialogState(() {
-                        workDate = selected;
-                        if (selection != dayOffValue &&
-                            !regularTypes.any(
-                              (type) =>
-                                  type.id == selection &&
-                                  type.workingWeekdays.contains(
-                                    workDate.weekday,
-                                  ),
-                            )) {
-                          selection = dayOffValue;
-                        }
-                      });
-                    }
-                  },
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: Text(S.of(context).m235(dateOnly(workDate))),
-                ),
-                const SizedBox(height: 16),
-                DropdownButtonFormField<String>(
-                  key: ValueKey(
-                    'shift-override-${dateOnly(workDate)}-$selection',
-                  ),
-                  initialValue: selection,
-                  decoration: InputDecoration(labelText: S.of(context).m236),
-                  items: [
-                    DropdownMenuItem(
-                      value: dayOffValue,
-                      child: Text(S.of(context).m237),
-                    ),
-                    for (final type in regularTypes)
-                      if (type.workingWeekdays.contains(workDate.weekday))
-                        DropdownMenuItem(
-                          value: type.id,
-                          child: Text('${type.name} · ${type.scheduleLabel}'),
-                        ),
-                  ],
-                  onChanged: (value) {
-                    if (value != null) {
-                      setDialogState(() {
-                        selection = value;
-                        final type = selectedType();
-                        if (type != null) {
-                          startTime = type.startTime;
-                          endTime = endFor(type);
-                        }
-                      });
-                    }
-                  },
-                ),
-                if (selection != dayOffValue) ...[
-                  const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: TextFormField(
-                          key: ValueKey('override-start-$selection'),
-                          initialValue: startTime,
-                          keyboardType: TextInputType.datetime,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).m238,
-                            hintText: '05:00',
-                            prefixIcon: Icon(Icons.login_rounded),
-                          ),
-                          onChanged: (value) => startTime = value,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: TextFormField(
-                          key: ValueKey('override-end-$selection'),
-                          initialValue: endTime,
-                          keyboardType: TextInputType.datetime,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).m239,
-                            hintText: '16:00',
-                            prefixIcon: Icon(Icons.logout_rounded),
-                          ),
-                          onChanged: (value) => endTime = value,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-                const SizedBox(height: 10),
-                Text(
-                  S.of(context).m240,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              child: Text(S.of(context).m62),
-            ),
-            FilledButton(
-              onPressed: controller.actionLoading
-                  ? null
-                  : () async {
-                      if (selection != dayOffValue &&
-                          (parseClockMinutes(startTime) == null ||
-                              parseClockMinutes(endTime) == null)) {
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text(S.of(context).m241)),
-                        );
-                        return;
-                      }
-                      final success = await controller.setShiftOverride(
-                        worker,
-                        workDate: workDate,
-                        shiftTypeId: selection == dayOffValue
-                            ? null
-                            : selection,
-                        startTime: selection == dayOffValue
-                            ? null
-                            : normalizeClockText(startTime),
-                        endTime: selection == dayOffValue
-                            ? null
-                            : normalizeClockText(endTime),
-                      );
-                      if (success && context.mounted) {
-                        Navigator.pop(context, true);
-                      }
-                    },
-              child: Text(S.of(context).m105),
-            ),
-          ],
-        ),
+      builder: (context) => _ShiftDayDialog(
+        controller: controller,
+        worker: worker,
+        types: regularTypes,
+        initialDay: initialDay,
+        month: _month,
       ),
     );
-    if (saved == true && mounted) {
+    if (saved != null && mounted) {
+      final workDate = saved.date;
       if (workDate.year != _month.year || workDate.month != _month.month) {
         setState(() => _month = DateTime(workDate.year, workDate.month));
       }
       await _reloadPayroll();
       await _reloadSelectedSchedule(worker);
       if (!mounted) return;
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(S.of(context).m242)));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            saved.extra
+                ? S.of(context).adminExtraShiftAssigned
+                : S.of(context).m242,
+          ),
+        ),
+      );
     }
   }
 
@@ -2096,6 +1957,421 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       ).showSnackBar(SnackBar(content: Text(S.of(context).m263)));
     }
   }
+}
+
+/// Assigns one day of a worker: a day off, a shift of the worker's workplace
+/// or an extra shift that repeats the regular one.
+class _ShiftDayDialog extends StatefulWidget {
+  const _ShiftDayDialog({
+    required this.controller,
+    required this.worker,
+    required this.types,
+    required this.month,
+    this.initialDay,
+  });
+
+  final AppController controller;
+  final AppUser worker;
+  final List<ShiftType> types;
+  final DateTime month;
+  final ShiftScheduleDay? initialDay;
+
+  @override
+  State<_ShiftDayDialog> createState() => _ShiftDayDialogState();
+}
+
+class _ShiftDayDialogState extends State<_ShiftDayDialog> {
+  static const _dayOff = '__day_off__';
+  static const _extra = '__extra__';
+
+  late DateTime _workDate;
+  late String _selection;
+  var _startTime = '06:00';
+  var _endTime = '14:00';
+  final _note = TextEditingController();
+
+  /// Null while the worker's schedule around the date is being read.
+  ExtraShiftResolution? _extraShift;
+  var _extraFailed = false;
+  var _searchingDayOff = false;
+  var _extraLoad = 0;
+
+  ShiftType? get _selectedType =>
+      widget.types.where((type) => type.id == _selection).firstOrNull;
+
+  String _endFor(ShiftType type) {
+    if (type.endTime case final end?) return normalizeClockText(end);
+    final start = parseClockMinutes(type.startTime) ?? 0;
+    final end = (start + type.durationMinutes) % (24 * 60);
+    return '${(end ~/ 60).toString().padLeft(2, '0')}:${(end % 60).toString().padLeft(2, '0')}';
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final day = widget.initialDay;
+    _workDate = day == null
+        ? DateTime(widget.month.year, widget.month.month, 1)
+        : DateTime.parse(day.date);
+    final current = day?.baseShift?.id;
+    _selection = widget.types.any((type) => type.id == current)
+        ? current!
+        : day != null || widget.types.isEmpty
+        ? _dayOff
+        : widget.types.first.id;
+    final initialType = day?.baseShift ?? _selectedType;
+    if (initialType != null) {
+      _startTime = initialType.startTime;
+      _endTime = _endFor(initialType);
+    }
+    _loadExtraShift();
+  }
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadExtraShift() async {
+    final load = ++_extraLoad;
+    setState(() {
+      _extraShift = null;
+      _extraFailed = false;
+    });
+    ExtraShiftResolution? resolved;
+    try {
+      resolved = await widget.controller.previewExtraShift(
+        _workDate,
+        worker: widget.worker,
+      );
+    } catch (_) {
+      resolved = null;
+    }
+    if (!mounted || load != _extraLoad) return;
+    setState(() {
+      _extraShift = resolved;
+      _extraFailed = resolved == null;
+      if (_selection == _extra && resolved?.shift == null) _selection = _dayOff;
+    });
+  }
+
+  Future<void> _pickDate() async {
+    final selected = await showDatePicker(
+      context: context,
+      initialDate: _workDate,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100, 12, 31),
+    );
+    if (selected == null || !mounted) return;
+    setState(() {
+      _workDate = selected;
+      if (_selection == _extra) _selection = _dayOff;
+    });
+    await _loadExtraShift();
+  }
+
+  /// Selects the extra shift. From a working day it first moves, like the
+  /// worker's own request, to the nearest day off within two weeks.
+  Future<void> _chooseExtra() async {
+    if (_extraShift?.shift != null) {
+      setState(() => _selection = _extra);
+      return;
+    }
+    final s = S.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    final load = ++_extraLoad;
+    setState(() => _searchingDayOff = true);
+    var date = _workDate;
+    ExtraShiftResolution? resolved = _extraShift;
+    try {
+      for (
+        var step = 0;
+        step < 14 && resolved?.problem == ExtraShiftProblem.onWorkday;
+        step++
+      ) {
+        date = date.add(const Duration(days: 1));
+        resolved = await widget.controller.previewExtraShift(
+          date,
+          worker: widget.worker,
+        );
+      }
+    } catch (_) {
+      resolved = null;
+    }
+    if (!mounted || load != _extraLoad) return;
+    final found = resolved;
+    if (found?.shift == null) {
+      setState(() => _searchingDayOff = false);
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            found == null
+                ? s.extraShiftScheduleFailed
+                : s.adminExtraShiftOnWorkday,
+          ),
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _searchingDayOff = false;
+      _workDate = date;
+      _extraShift = found;
+      _selection = _extra;
+    });
+  }
+
+  /// Why an extra shift cannot be given, or null when it can.
+  String? _extraProblem(S s) {
+    if (_extraFailed) return s.extraShiftScheduleFailed;
+    final resolved = _extraShift;
+    if (resolved == null) return s.adminExtraShiftChecking;
+    return switch (resolved.problem) {
+      // Choosing it from a working day moves to the nearest day off.
+      null || ExtraShiftProblem.onWorkday => null,
+      ExtraShiftProblem.unavailable => s.adminExtraShiftUnavailable,
+      ExtraShiftProblem.exists => s.adminExtraShiftExists,
+      ExtraShiftProblem.noSchedule => s.adminExtraShiftNoSchedule,
+    };
+  }
+
+  String _typeDetails(S s, ShiftType type) {
+    final label = type.scheduleLabel;
+    if (type.workingWeekdays.contains(_workDate.weekday)) return label;
+    return '$label · ${s.adminShiftUsually(_weekdaysLabel(type.workingWeekdays))}';
+  }
+
+  Future<void> _save() async {
+    final s = S.of(context);
+    final controller = widget.controller;
+    final bool success;
+    if (_selection == _extra) {
+      success = await controller.assignExtraShift(
+        widget.worker,
+        workDate: _workDate,
+        note: _note.text,
+      );
+    } else {
+      final dayOff = _selection == _dayOff;
+      if (!dayOff &&
+          (parseClockMinutes(_startTime) == null ||
+              parseClockMinutes(_endTime) == null)) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(s.m241)));
+        return;
+      }
+      success = await controller.setShiftOverride(
+        widget.worker,
+        workDate: _workDate,
+        shiftTypeId: dayOff ? null : _selection,
+        startTime: dayOff ? null : normalizeClockText(_startTime),
+        endTime: dayOff ? null : normalizeClockText(_endTime),
+      );
+    }
+    if (!mounted) return;
+    if (success) {
+      Navigator.pop(context, (date: _workDate, extra: _selection == _extra));
+    } else if (controller.error case final error?) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(error)));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final extraProblem = _extraProblem(s);
+    return AdminDialog(
+      title: Text(s.m234(widget.worker.displayName)),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            OutlinedButton.icon(
+              key: const ValueKey('shift-day-date'),
+              onPressed: _pickDate,
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: Text(
+                '${s.m235(dateOnly(_workDate))} · ${_weekdayShortLabel(_workDate.weekday)}',
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              s.m236,
+              style: theme.textTheme.labelLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 8),
+            ShiftDayChoice(
+              key: const ValueKey('shift-day-choice-off'),
+              icon: Icons.nightlight_outlined,
+              title: s.m276,
+              subtitle: s.adminDayOffHint,
+              selected: _selection == _dayOff,
+              onTap: () => setState(() => _selection = _dayOff),
+            ),
+            for (final type in widget.types) ...[
+              const SizedBox(height: 8),
+              ShiftDayChoice(
+                key: ValueKey('shift-day-choice-${type.id}'),
+                icon: Icons.schedule_rounded,
+                title: type.name,
+                tag: type.workplaceName ?? s.adminShiftGlobal,
+                subtitle: _typeDetails(s, type),
+                selected: _selection == type.id,
+                onTap: () => setState(() {
+                  _selection = type.id;
+                  _startTime = type.startTime;
+                  _endTime = _endFor(type);
+                }),
+              ),
+            ],
+            const SizedBox(height: 8),
+            ShiftDayChoice(
+              key: const ValueKey('shift-day-choice-extra'),
+              title: s.m483,
+              // Only says why the extra shift cannot be given.
+              subtitle: extraProblem,
+              extra: true,
+              selected: _selection == _extra,
+              onTap: extraProblem != null || _searchingDayOff
+                  ? null
+                  : _chooseExtra,
+            ),
+            if (_searchingDayOff) ...[
+              const SizedBox(height: 8),
+              const LinearProgressIndicator(),
+            ],
+            if (_selection == _extra) ...[
+              if (_extraShift?.shift case final shift?) ...[
+                const SizedBox(height: 14),
+                // The shift and time the extra shift repeats.
+                DecoratedBox(
+                  key: const ValueKey('shift-day-extra-preview'),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          color: theme.colorScheme.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${shift.name} · ${shift.scheduleLabel}',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: theme.colorScheme.onPrimaryContainer,
+                                ),
+                              ),
+                              if (_extraShift?.sourceDate
+                                  case final source?) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  s.adminExtraShiftAsRegular(source),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: theme.colorScheme.onPrimaryContainer,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+              const SizedBox(height: 14),
+              TextField(
+                key: const ValueKey('shift-day-extra-note'),
+                controller: _note,
+                maxLength: 1000,
+                minLines: 1,
+                maxLines: 3,
+                decoration: InputDecoration(
+                  labelText: s.adminExtraShiftNote,
+                  counterText: '',
+                ),
+              ),
+            ] else if (_selection != _dayOff) ...[
+              const SizedBox(height: 14),
+              Row(
+                children: [
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('override-start-$_selection'),
+                      initialValue: _startTime,
+                      keyboardType: TextInputType.datetime,
+                      decoration: InputDecoration(
+                        labelText: s.m238,
+                        hintText: '05:00',
+                        prefixIcon: const Icon(Icons.login_rounded),
+                      ),
+                      onChanged: (value) => _startTime = value,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      key: ValueKey('override-end-$_selection'),
+                      initialValue: _endTime,
+                      keyboardType: TextInputType.datetime,
+                      decoration: InputDecoration(
+                        labelText: s.m239,
+                        hintText: '16:00',
+                        prefixIcon: const Icon(Icons.logout_rounded),
+                      ),
+                      onChanged: (value) => _endTime = value,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Text(s.m240, style: theme.textTheme.bodySmall),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(context), child: Text(s.m62)),
+        ListenableBuilder(
+          listenable: widget.controller,
+          builder: (context, _) => FilledButton(
+            key: const ValueKey('shift-day-save'),
+            onPressed: widget.controller.actionLoading ? null : _save,
+            child: Text(s.m105),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// "Пн–Пт" for consecutive weekdays, otherwise the days listed one by one.
+String _weekdaysLabel(List<int> weekdays) {
+  if (weekdays.isEmpty) return '—';
+  var consecutive = weekdays.length > 1;
+  for (var i = 1; i < weekdays.length; i++) {
+    if (weekdays[i] != weekdays[i - 1] % 7 + 1) consecutive = false;
+  }
+  return consecutive
+      ? '${_weekdayShortLabel(weekdays.first)}–${_weekdayShortLabel(weekdays.last)}'
+      : weekdays.map(_weekdayShortLabel).join(', ');
 }
 
 class _ShiftTypeTile extends StatelessWidget {
@@ -2757,12 +3033,7 @@ Future<bool> _showOvertimeDialog(
   AppController controller, {
   OvertimeAssignment? assignment,
 }) async {
-  final eligibleUsers = controller.users
-      .where(
-        (user) => user.active && !user.isAdmin && user.roles.contains('worker'),
-      )
-      .toList();
-  if (eligibleUsers.isEmpty) {
+  if (controller.userCounts.assignableWorkers == 0) {
     ScaffoldMessenger.of(
       pageContext,
     ).showSnackBar(SnackBar(content: Text(S.current.m308)));
@@ -2772,24 +3043,16 @@ Future<bool> _showOvertimeDialog(
   final saved = await showDialog<bool>(
     context: pageContext,
     barrierDismissible: false,
-    builder: (_) => _OvertimeDialog(
-      controller: controller,
-      eligibleUsers: eligibleUsers,
-      assignment: assignment,
-    ),
+    builder: (_) =>
+        _OvertimeDialog(controller: controller, assignment: assignment),
   );
   return saved ?? false;
 }
 
 class _OvertimeDialog extends StatefulWidget {
-  const _OvertimeDialog({
-    required this.controller,
-    required this.eligibleUsers,
-    this.assignment,
-  });
+  const _OvertimeDialog({required this.controller, this.assignment});
 
   final AppController controller;
-  final List<AppUser> eligibleUsers;
   final OvertimeAssignment? assignment;
 
   @override
@@ -2818,6 +3081,13 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
     paymentMonth = DateTime.tryParse(
       '${widget.assignment?.effectivePaymentMonth ?? dateOnly(workDate).substring(0, 7)}-01',
     )!;
+    // An edited entry shows its worker's rate, read if not seen yet.
+    final userId = selectedUserId;
+    if (userId != null && widget.controller.knownUser(userId) == null) {
+      widget.controller.userById(userId).then((_) {
+        if (mounted) setState(() {});
+      });
+    }
   }
 
   @override
@@ -2832,26 +3102,32 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
     Navigator.pop(context, result);
   }
 
-  Iterable<AppUser> _searchUsers(TextEditingValue value) {
-    final query = value.text.trim().toLowerCase();
+  // The text last searched for, so the options panel can emphasise it.
+  String _workerQuery = '';
+  // How many workers that text matches; null while the server is asked.
+  int? _workerMatches;
+
+  /// The server finds the active workers every typed word occurs in.
+  Future<Iterable<AppUser>> _searchUsers(TextEditingValue value) async {
+    final query = value.text.trim();
+    _workerQuery = value.text;
     if (query.isEmpty || saving) return const [];
-    final terms = query.split(RegExp(r'\s+'));
-    return widget.eligibleUsers.where((user) {
-      final details = [
-        user.displayName,
-        '@${user.login}',
-        user.workplaceName ?? '',
-        user.city ?? '',
-      ].join(' ').toLowerCase();
-      return terms.every(details.contains);
-    }).toList()..sort((a, b) => a.displayName.compareTo(b.displayName));
+    final found = await widget.controller.findUsers(
+      // A login may be typed the way it is shown, with its "@".
+      query.replaceAll('@', ' '),
+      role: 'worker',
+      admins: false,
+    );
+    if (mounted && _workerQuery == value.text) {
+      setState(() => _workerMatches = found.total);
+    }
+    return found.items;
   }
 
   Widget _userPicker(BuildContext context) {
     final s = S.of(context);
-    final selected = widget.eligibleUsers
-        .where((user) => user.id == selectedUserId)
-        .firstOrNull;
+    // Chosen from a search answer, or already seen when an entry is edited.
+    final selected = widget.controller.knownUser(selectedUserId);
     if (widget.assignment != null) {
       return TextFormField(
         initialValue: selected?.displayName ?? widget.assignment!.userName,
@@ -2864,59 +3140,28 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
       );
     }
     return Autocomplete<AppUser>(
+      optionsViewOpenDirection: OptionsViewOpenDirection.mostSpace,
       displayStringForOption: (user) => '${user.displayName} (@${user.login})',
       optionsBuilder: _searchUsers,
       onSelected: (user) {
         if (!saving) setState(() => selectedUserId = user.id);
       },
-      optionsViewBuilder: (context, onSelected, options) {
-        final users = options.toList(growable: false);
-        return Align(
-          alignment: Alignment.topLeft,
-          child: Material(
-            elevation: 6,
-            borderRadius: BorderRadius.circular(12),
-            clipBehavior: Clip.antiAlias,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(
-                maxWidth: (MediaQuery.sizeOf(context).width - 72).clamp(
-                  0.0,
-                  500.0,
-                ),
-                maxHeight: 240,
-              ),
-              child: ListView.builder(
-                padding: EdgeInsets.zero,
-                shrinkWrap: true,
-                itemCount: users.length,
-                itemBuilder: (context, index) {
-                  final user = users[index];
-                  return ListTile(
-                    key: ValueKey('overtime-worker-option-${user.id}'),
-                    selected:
-                        AutocompleteHighlightedOption.of(context) == index,
-                    title: Text(
-                      user.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    subtitle: Text(
-                      [
-                        '@${user.login}',
-                        user.workplaceName,
-                        user.hourlyRateLabel,
-                      ].whereType<String>().join(' · '),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    onTap: saving ? null : () => onSelected(user),
-                  );
-                },
-              ),
-            ),
-          ),
-        );
-      },
+      optionsViewBuilder: (context, onSelected, options) => WorkerSearchOptions(
+        users: options.toList(growable: false),
+        total: _workerMatches,
+        query: _workerQuery,
+        selectedUserId: selectedUserId,
+        optionKeyPrefix: 'overtime-worker-option',
+        maxWidth: (MediaQuery.sizeOf(context).width - 72).clamp(0.0, 500.0),
+        maxHeight: 260,
+        enabled: !saving,
+        detailsOf: (user) => [
+          '@${user.login}',
+          user.workplaceName,
+          user.hourlyRateLabel,
+        ].whereType<String>().join(' · '),
+        onSelected: onSelected,
+      ),
       fieldViewBuilder: (context, textController, focusNode, onSubmitted) {
         final query = textController.text.trim();
         return TextFormField(
@@ -2924,7 +3169,10 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
           controller: textController,
           focusNode: focusNode,
           enabled: !saving,
-          onChanged: (_) => setState(() => selectedUserId = null),
+          onChanged: (_) => setState(() {
+            selectedUserId = null;
+            _workerMatches = null;
+          }),
           onFieldSubmitted: (_) => onSubmitted(),
           validator: (_) =>
               selectedUserId == null ? s.overtimeSelectWorker : null,
@@ -2935,7 +3183,7 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
                 ? selected.hourlyRateLabel
                 : query.isEmpty
                 ? s.m231
-                : _searchUsers(textController.value).isEmpty
+                : _workerMatches == 0
                 ? s.m39
                 : null,
             helperMaxLines: 2,
@@ -3239,308 +3487,478 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => AdminDialog(
-    title: Text(widget.type == null ? S.of(context).m195 : S.of(context).m268),
-    content: SizedBox(
-      width: 520,
-      child: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+  /// Paid time of the shift as typed, or null while a field is invalid.
+  String? _paidLabel(S s) {
+    final startMinutes = parseClockMinutes(start.text);
+    final endMinutes = parseClockMinutes(end.text);
+    final pause = int.tryParse(breakMinutes.text.trim());
+    if (startMinutes == null || endMinutes == null || pause == null) {
+      return null;
+    }
+    final rawDuration = (endMinutes - startMinutes) % (24 * 60);
+    final paid = (rawDuration == 0 ? 24 * 60 : rawDuration) - pause;
+    if (pause < 0 || paid <= 0) return null;
+    return s.m612(paid ~/ 60, paid % 60);
+  }
+
+  Widget _section(BuildContext context, String title, {Widget? trailing}) {
+    final theme = Theme.of(context);
+    final label = Text(
+      title.toUpperCase(),
+      style: theme.textTheme.labelMedium?.copyWith(
+        color: theme.colorScheme.onSurfaceVariant,
+        fontWeight: FontWeight.w600,
+        letterSpacing: .5,
+      ),
+    );
+    return Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      child: trailing == null
+          ? Align(alignment: Alignment.centerLeft, child: label)
+          : Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 4,
+              children: [label, trailing],
+            ),
+    );
+  }
+
+  /// A bordered row with a title, a details line and a switch.
+  Widget _switchRow(
+    BuildContext context, {
+    Key? key,
+    required String title,
+    required String subtitle,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Material(
+      color: value ? colors.primary.withValues(alpha: .08) : colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: value ? colors.primary : colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: saving ? null : () => onChanged(!value),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 6, 8),
+          child: Row(
             children: [
-              TextFormField(
-                key: const ValueKey('shift-type-name'),
-                controller: name,
-                decoration: InputDecoration(labelText: S.of(context).m173),
-                validator: (value) =>
-                    (value?.trim().length ?? 0) < 2 ? S.of(context).m317 : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                controller: code,
-                decoration: InputDecoration(labelText: S.of(context).m318),
-                validator: (value) =>
-                    RegExp(
-                      r'^[a-z][a-z0-9_-]{0,63}$',
-                    ).hasMatch(value?.trim().toLowerCase() ?? '')
-                    ? null
-                    : S.of(context).m319,
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: TextFormField(
-                      key: const ValueKey('shift-type-start'),
-                      controller: start,
-                      decoration: InputDecoration(
-                        labelText: S.of(context).m320,
-                      ),
-                      validator: (value) =>
-                          parseClockMinutes(value ?? '') == null
-                          ? S.of(context).m321
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: TextFormField(
-                      key: const ValueKey('shift-type-end'),
-                      controller: end,
-                      decoration: InputDecoration(
-                        labelText: S.of(context).m322,
-                      ),
-                      validator: (value) =>
-                          parseClockMinutes(value ?? '') == null
-                          ? S.of(context).m321
-                          : null,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const ValueKey('shift-type-agency-rate'),
-                controller: agencyRate,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: S.of(context).m323,
-                  helperText: S.of(context).m324,
-                  suffixText: S.of(context).m139,
-                ),
-                validator: (value) =>
-                    value == null ||
-                        value.trim().isEmpty ||
-                        parseKcMinor(value) != null
-                    ? null
-                    : S.of(context).m325,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const ValueKey('shift-type-agency-bonus'),
-                controller: agencyBonus,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
-                ),
-                decoration: InputDecoration(
-                  labelText: S.of(context).m326,
-                  helperText: S.of(context).m327,
-                  suffixText: S.of(context).m139,
-                ),
-                validator: (value) => parseKcMinor(value ?? '') == null
-                    ? S.of(context).m325
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              TextFormField(
-                key: const ValueKey('shift-type-break-minutes'),
-                controller: breakMinutes,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: S.of(context).m328,
-                  hintText: '30',
-                  helperText: S.of(context).m329,
-                  prefixIcon: Icon(Icons.free_breakfast_outlined),
-                  suffixText: S.of(context).m330,
-                ),
-                validator: (value) {
-                  final parsed = int.tryParse(value?.trim() ?? '');
-                  if (parsed == null || parsed < 0) {
-                    return S.of(context).m331;
-                  }
-                  final startMinutes = parseClockMinutes(start.text);
-                  final endMinutes = parseClockMinutes(end.text);
-                  if (startMinutes == null || endMinutes == null) return null;
-                  final rawDuration = (endMinutes - startMinutes) % (24 * 60);
-                  final duration = rawDuration == 0 ? 24 * 60 : rawDuration;
-                  if (parsed >= duration) {
-                    return S.of(context).m332;
-                  }
-                  return null;
-                },
-              ),
-              const SizedBox(height: 12),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  S.of(context).m333,
-                  style: Theme.of(context).textTheme.titleSmall,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    for (var weekday = 1; weekday <= 7; weekday++)
-                      FilterChip(
-                        key: ValueKey('shift-type-weekday-$weekday'),
-                        label: Text(_weekdayShortLabel(weekday)),
-                        selected: workingWeekdays.contains(weekday),
-                        onSelected: saving
-                            ? null
-                            : (selected) => setState(() {
-                                if (selected) {
-                                  workingWeekdays.add(weekday);
-                                } else if (workingWeekdays.length > 1) {
-                                  workingWeekdays.remove(weekday);
-                                }
-                              }),
+                    Text(
+                      title,
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w500,
                       ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
                   ],
                 ),
               ),
-              const SizedBox(height: 6),
-              SwitchListTile.adaptive(
-                key: const ValueKey('shift-type-priority-enabled'),
-                contentPadding: EdgeInsets.zero,
-                title: Text(S.of(context).weekdayPriorities),
-                subtitle: Text(S.of(context).weekdayPrioritiesHelp),
-                value: useWeekdayPriority,
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() => useWeekdayPriority = value),
+              const SizedBox(width: 8),
+              Switch.adaptive(
+                key: key,
+                value: value,
+                onChanged: saving ? null : onChanged,
               ),
-              if (useWeekdayPriority)
-                for (var rank = 0; rank < workingWeekdays.length; rank++)
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(_weekdayShortLabel(workingWeekdays[rank])),
-                      ),
-                      Text(
-                        S
-                            .of(context)
-                            .priorityCalendarDay(_priorityOffset(rank) + 1),
-                        style: Theme.of(context).textTheme.bodySmall,
-                      ),
-                      const SizedBox(width: 16),
-                      Tooltip(
-                        message: S.of(context).dayPriority(rank + 1),
-                        child: DropdownButton<int>(
-                          key: ValueKey(
-                            'shift-type-priority-${workingWeekdays[rank]}',
-                          ),
-                          value: rank,
-                          items: [
-                            for (
-                              var position = 0;
-                              position < workingWeekdays.length;
-                              position++
-                            )
-                              DropdownMenuItem(
-                                value: position,
-                                child: Text('${position + 1}'),
-                              ),
-                          ],
-                          onChanged: saving
-                              ? null
-                              : (position) {
-                                  if (position == null || position == rank) {
-                                    return;
-                                  }
-                                  setState(() {
-                                    final weekday = workingWeekdays.removeAt(
-                                      rank,
-                                    );
-                                    workingWeekdays.insert(position, weekday);
-                                  });
-                                },
-                        ),
-                      ),
-                    ],
-                  ),
-              Align(
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  useWeekdayPriority
-                      ? S.of(context).weekdayPriorityCycleHelp
-                      : S.of(context).m334,
-                  style: Theme.of(context).textTheme.bodySmall,
-                ),
-              ),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<String>(
-                initialValue: workplaceId,
-                isExpanded: true,
-                decoration: InputDecoration(labelText: S.of(context).m149),
-                items: [
-                  DropdownMenuItem(
-                    value: '',
-                    child: Text(
-                      S.of(context).m335,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                  ),
-                  for (final workplace in widget.controller.workplaces)
-                    DropdownMenuItem(
-                      value: workplace.id,
-                      child: Text(
-                        workplace.name,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                ],
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() => workplaceId = value ?? ''),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: Text(S.of(context).m336),
-                subtitle: Text(S.of(context).m337),
-                value: isExtra,
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() => isExtra = value),
-              ),
-              SwitchListTile.adaptive(
-                contentPadding: EdgeInsets.zero,
-                title: Text(S.of(context).m338),
-                value: active,
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() => active = value),
-              ),
-              if (widget.controller.error != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  widget.controller.error!,
-                  key: const ValueKey('shift-type-save-error'),
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
             ],
           ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: saving ? null : () => close(false),
-        child: Text(S.of(context).m62),
-      ),
-      FilledButton(
-        onPressed: saving ? null : save,
-        child: Text(
-          widget.type == null ? S.of(context).m37 : S.of(context).m105,
+    );
+  }
+
+  Widget _weekdayButton(BuildContext context, int weekday) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final rank = workingWeekdays.indexOf(weekday);
+    final selected = rank >= 0;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        key: ValueKey('shift-type-weekday-$weekday'),
+        color: selected ? colors.primary : colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(12),
+          side: BorderSide(
+            color: selected ? colors.primary : colors.outlineVariant,
+          ),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          // In priority order a day tapped again moves to the end.
+          onTap: saving
+              ? null
+              : () => setState(() {
+                  if (!selected) {
+                    workingWeekdays.add(weekday);
+                  } else if (workingWeekdays.length > 1) {
+                    workingWeekdays.remove(weekday);
+                  }
+                }),
+          child: SizedBox(
+            height: useWeekdayPriority ? 56 : 44,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  _weekdayShortLabel(weekday),
+                  maxLines: 1,
+                  softWrap: false,
+                  overflow: TextOverflow.clip,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontSize: 13,
+                    color: selected
+                        ? colors.onPrimary
+                        : colors.onSurfaceVariant,
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                  ),
+                ),
+                if (useWeekdayPriority && selected) ...[
+                  const SizedBox(height: 3),
+                  Container(
+                    constraints: const BoxConstraints(minWidth: 18),
+                    height: 18,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: colors.onPrimary,
+                      borderRadius: BorderRadius.circular(9),
+                    ),
+                    child: Text(
+                      '${rank + 1}',
+                      key: ValueKey('shift-type-priority-$weekday'),
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.primary,
+                        fontWeight: FontWeight.w700,
+                        height: 1,
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
         ),
       ),
-    ],
-  );
+    );
+  }
 
-  int _priorityOffset(int rank) {
-    var offset = 0;
-    for (var index = 1; index <= rank; index++) {
-      offset += (workingWeekdays[index] - workingWeekdays[index - 1]) % 7;
-    }
-    return offset;
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final type = widget.type;
+    final paid = _paidLabel(s);
+    return AppDialog(
+      icon: Icons.schedule_rounded,
+      title: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(type == null ? s.m195 : s.m268),
+          if (type != null)
+            Text(
+              '${type.name} · ${type.scheduleLabel}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+        ],
+      ),
+      content: SizedBox(
+        width: 520,
+        child: Form(
+          key: formKey,
+          child: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const SizedBox(height: 4),
+                TextFormField(
+                  key: const ValueKey('shift-type-name'),
+                  controller: name,
+                  decoration: InputDecoration(labelText: s.m173),
+                  validator: (value) =>
+                      (value?.trim().length ?? 0) < 2 ? s.m317 : null,
+                ),
+                const SizedBox(height: 12),
+                TextFormField(
+                  controller: code,
+                  decoration: InputDecoration(labelText: s.m318),
+                  validator: (value) =>
+                      RegExp(
+                        r'^[a-z][a-z0-9_-]{0,63}$',
+                      ).hasMatch(value?.trim().toLowerCase() ?? '')
+                      ? null
+                      : s.m319,
+                ),
+                _section(context, s.shiftTypeSectionTime),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: const ValueKey('shift-type-start'),
+                        controller: start,
+                        keyboardType: TextInputType.datetime,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: s.shiftTypeStart,
+                          hintText: '06:00',
+                        ),
+                        validator: (value) =>
+                            parseClockMinutes(value ?? '') == null
+                            ? s.m321
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        key: const ValueKey('shift-type-end'),
+                        controller: end,
+                        keyboardType: TextInputType.datetime,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: s.shiftTypeEnd,
+                          hintText: '14:00',
+                        ),
+                        validator: (value) =>
+                            parseClockMinutes(value ?? '') == null
+                            ? s.m321
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        key: const ValueKey('shift-type-break-minutes'),
+                        controller: breakMinutes,
+                        keyboardType: TextInputType.number,
+                        onChanged: (_) => setState(() {}),
+                        decoration: InputDecoration(
+                          labelText: s.shiftTypeBreak,
+                          hintText: '30',
+                          errorMaxLines: 3,
+                        ),
+                        validator: (value) {
+                          final parsed = int.tryParse(value?.trim() ?? '');
+                          if (parsed == null || parsed < 0) return s.m331;
+                          final startMinutes = parseClockMinutes(start.text);
+                          final endMinutes = parseClockMinutes(end.text);
+                          if (startMinutes == null || endMinutes == null) {
+                            return null;
+                          }
+                          final rawDuration =
+                              (endMinutes - startMinutes) % (24 * 60);
+                          final duration = rawDuration == 0
+                              ? 24 * 60
+                              : rawDuration;
+                          return parsed >= duration ? s.m332 : null;
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                if (paid != null) ...[
+                  const SizedBox(height: 10),
+                  DecoratedBox(
+                    key: const ValueKey('shift-type-paid-summary'),
+                    decoration: BoxDecoration(
+                      color: colors.primary.withValues(alpha: .1),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 10,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.schedule_rounded,
+                            size: 18,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              s.shiftTypePaidSummary(paid),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                fontSize: 13,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                _section(context, s.m333),
+                Row(
+                  children: [
+                    for (var weekday = 1; weekday <= 7; weekday++) ...[
+                      if (weekday > 1) const SizedBox(width: 6),
+                      Expanded(child: _weekdayButton(context, weekday)),
+                    ],
+                  ],
+                ),
+                if (!useWeekdayPriority) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    s.m334,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 10),
+                _switchRow(
+                  context,
+                  key: const ValueKey('shift-type-priority-enabled'),
+                  title: s.weekdayPriorities,
+                  subtitle: useWeekdayPriority
+                      ? s.shiftTypePriorityOn
+                      : s.shiftTypePriorityOff,
+                  value: useWeekdayPriority,
+                  onChanged: (value) =>
+                      setState(() => useWeekdayPriority = value),
+                ),
+                _section(
+                  context,
+                  s.shiftTypeSectionPay,
+                  trailing: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      s.shiftTypeAdminOnly,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.onSurfaceVariant,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: TextFormField(
+                        key: const ValueKey('shift-type-agency-rate'),
+                        controller: agencyRate,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: s.shiftTypeAgencyRate,
+                          hintText: s.shiftTypeAgencyRateHint,
+                          suffixText: s.m139,
+                          errorMaxLines: 3,
+                        ),
+                        validator: (value) =>
+                            value == null ||
+                                value.trim().isEmpty ||
+                                parseKcMinor(value) != null
+                            ? null
+                            : s.m325,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: TextFormField(
+                        key: const ValueKey('shift-type-agency-bonus'),
+                        controller: agencyBonus,
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        decoration: InputDecoration(
+                          labelText: s.shiftTypeAgencyBonus,
+                          suffixText: s.m139,
+                          errorMaxLines: 3,
+                        ),
+                        validator: (value) =>
+                            parseKcMinor(value ?? '') == null ? s.m325 : null,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  s.shiftTypePayHelp,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+                _section(context, s.shiftTypeSectionWhere),
+                WorkplacePicker(
+                  workplaces: widget.controller.workplaces,
+                  value: workplaceId,
+                  label: s.m149,
+                  allTitle: s.m335,
+                  allSubtitle: s.shiftTypeAllWorkplacesHint,
+                  enabled: !saving,
+                  onChanged: (value) => setState(() => workplaceId = value),
+                ),
+                const SizedBox(height: 10),
+                _switchRow(
+                  context,
+                  key: const ValueKey('shift-type-active'),
+                  title: s.m338,
+                  subtitle: s.shiftTypeActiveHelp,
+                  value: active,
+                  onChanged: (value) => setState(() => active = value),
+                ),
+                if (widget.controller.error != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    widget.controller.error!,
+                    key: const ValueKey('shift-type-save-error'),
+                    style: TextStyle(color: colors.error),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: saving ? null : () => close(false),
+          child: Text(s.m62),
+        ),
+        FilledButton(
+          onPressed: saving ? null : save,
+          child: Text(type == null ? s.m37 : s.m105),
+        ),
+      ],
+    );
   }
 }
 

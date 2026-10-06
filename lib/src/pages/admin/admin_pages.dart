@@ -5,14 +5,21 @@ import '../../api/api_repository.dart';
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
+import '../../models/request_feed.dart';
+import '../../models/transport_models.dart';
+import '../../models/user_list.dart';
 import '../../widgets/admin/admin_boarding_stop_dialog.dart';
 import '../../widgets/admin/admin_components.dart';
 import '../../widgets/admin/admin_mobile.dart';
+import '../../widgets/admin/option_picker.dart';
 import '../../widgets/admin/request_rejection_dialog.dart';
-import '../../widgets/admin/transport_editor_widgets.dart';
+import '../../widgets/admin/stop_widgets.dart';
+import '../../widgets/admin/workplace_picker.dart';
+import '../../widgets/debounce.dart';
 import '../../widgets/employee/sick_leave_dialog.dart';
 import '../../widgets/filters_dialog.dart';
 import '../../widgets/page_widgets.dart';
+import '../../widgets/pager.dart';
 import '../requests_page.dart';
 
 class AdminOverviewPage extends StatelessWidget {
@@ -35,18 +42,11 @@ class AdminOverviewPage extends StatelessWidget {
         mobileHeaderAction: mobileHeaderAction,
       );
     }
-    final users = controller.users;
-    final drivers = users
-        .where((user) => user.kind == AccountKind.driver)
-        .length;
-    final workers = users
-        .where((user) => user.kind == AccountKind.worker)
-        .length;
-    final pendingCount =
-        controller.pendingShiftRequests.length +
-        controller.pendingAdvanceRequests.length +
-        controller.pendingOvertimeRequests.length +
-        controller.sickLeaveRequests.where((r) => r.status == 'pending').length;
+    // Counted by the server: the list itself is read only a page at a time.
+    final counts = controller.userCounts;
+    final drivers = counts.drivers;
+    final workers = counts.workers;
+    final pendingCount = controller.requestCounts.pending;
 
     return PageLayout(
       title: S.of(context).m1(controller.currentUser!.firstName),
@@ -63,9 +63,9 @@ class AdminOverviewPage extends StatelessWidget {
           children: [
             MetricCard(
               icon: Icons.groups_rounded,
-              value: '${users.where((user) => user.active).length}',
+              value: '${counts.active}',
               label: S.of(context).m4,
-              note: S.of(context).m5(users.length),
+              note: S.of(context).m5(counts.total),
             ),
             MetricCard(
               icon: Icons.badge_outlined,
@@ -108,8 +108,7 @@ class _MobileAdminOverview extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final scope = AdminMobileScope.maybeOf(context)!;
-    final active = controller.users.where((user) => user.active).toList();
-    final routes = controller.routes.where((route) => route.active).toList();
+    final counts = controller.userCounts;
     return RefreshIndicator(
       onRefresh: controller.refreshAdminData,
       child: PageLayout(
@@ -129,7 +128,7 @@ class _MobileAdminOverview extends StatelessWidget {
             child: Row(
               children: [
                 Text(
-                  '${active.length}',
+                  '${counts.active}',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     color: theme.colorScheme.onPrimaryContainer,
                   ),
@@ -142,7 +141,7 @@ class _MobileAdminOverview extends StatelessWidget {
                       Text(s.m4, style: theme.textTheme.titleSmall),
                       const SizedBox(height: 4),
                       Text(
-                        '${active.where((u) => u.kind == AccountKind.worker).length} · ${s.m6}  /  ${active.where((u) => u.kind == AccountKind.driver).length} · ${s.m7}',
+                        '${counts.activeWorkers} · ${s.m6}  /  ${counts.activeDrivers} · ${s.m7}',
                         style: theme.textTheme.bodySmall,
                       ),
                     ],
@@ -174,32 +173,20 @@ class _MobileAdminOverview extends StatelessWidget {
                 key: const ValueKey('admin-quick-transport'),
                 icon: Icons.directions_bus_outlined,
                 label: s.transport,
-                onTap: () => scope.navigate(5),
+                onTap: () => scope.navigate(4),
               ),
               AdminQuickAction(
                 key: const ValueKey('admin-quick-map'),
                 icon: Icons.map_outlined,
                 label: s.map,
-                onTap: () => scope.navigate(6),
+                onTap: () => scope.navigate(5),
               ),
             ],
           ),
           const SizedBox(height: 14),
           _RequestsShortcut(
             controller: controller,
-            onTap: () => scope.navigate(7),
-          ),
-          const SizedBox(height: 14),
-          // Opens the routes page directly, like the requests shortcut.
-          Card(
-            child: AdminRecordTile(
-              key: const ValueKey('admin-open-routes'),
-              leading: const AdminIconBadge(icon: Icons.route_outlined),
-              title: Text(s.routes),
-              subtitle: Text(s.adminRoutesCount(routes.length)),
-              trailing: const Icon(Icons.chevron_right_rounded),
-              onTap: () => scope.navigate(4),
-            ),
+            onTap: () => scope.navigate(6),
           ),
         ],
       ),
@@ -218,16 +205,7 @@ class _RequestsShortcut extends StatelessWidget {
       leading: const AdminIconBadge(icon: Icons.inbox_outlined),
       title: Text(S.of(context).adminRequests),
       subtitle: Text(
-        S
-            .of(context)
-            .adminPendingCount(
-              controller.pendingShiftRequests.length +
-                  controller.pendingAdvanceRequests.length +
-                  controller.pendingOvertimeRequests.length +
-                  controller.sickLeaveRequests
-                      .where((r) => r.status == 'pending')
-                      .length,
-            ),
+        S.of(context).adminPendingCount(controller.requestCounts.pending),
       ),
       trailing: const Icon(Icons.chevron_right_rounded),
       onTap: onTap,
@@ -235,156 +213,168 @@ class _RequestsShortcut extends StatelessWidget {
   );
 }
 
-class AdminRequestsPage extends StatelessWidget {
+class AdminRequestsPage extends StatefulWidget {
   const AdminRequestsPage({super.key, required this.controller});
   final AppController controller;
+
   @override
-  Widget build(BuildContext context) {
-    final s = S.of(context);
-    final shifts = controller.pendingShiftRequests;
-    final advances = controller.pendingAdvanceRequests;
-    final overtime = controller.pendingOvertimeRequests;
-    final sickLeaves = controller.sickLeaveRequests
-        .where((r) => r.status == 'pending')
-        .toList();
-    final reviewedShifts = controller.shiftRequests
-        .where((r) => r.status != 'pending')
-        .toList();
-    final reviewedAdvances = controller.advanceRequests
-        .where((r) => r.status != AdvanceRequestStatus.pending)
-        .toList();
-    return PageLayout(
-      title: s.adminRequests,
-      subtitle: s.adminPendingCount(
-        shifts.length + advances.length + overtime.length + sickLeaves.length,
-      ),
-      actions: [
-        IconButton(
-          tooltip: s.requestsRefresh,
-          onPressed: controller.requestsLoading
-              ? null
-              : controller.refreshRequests,
-          icon: const Icon(Icons.refresh_rounded),
-        ),
-      ],
-      children: [
-        if (controller.requestsLoading) const LinearProgressIndicator(),
-        if (controller.requestsError != null)
-          Text(
-            controller.requestsError!,
-            style: TextStyle(color: Theme.of(context).colorScheme.error),
-          ),
-        Card(
-          child: ExpansionTile(
-            key: const ValueKey('admin-sick-leave-requests'),
-            leading: const Icon(Icons.medical_services_outlined),
-            title: Text('${s.sickLeave} · ${sickLeaves.length}'),
-            children: [
-              if (sickLeaves.isEmpty) ListTile(title: Text(s.requestsEmpty)),
-              for (final r in sickLeaves)
-                ListTile(
-                  title: Text(r.userName),
-                  subtitle: Text('${r.from} — ${r.through}'),
-                  trailing: Icon(
-                    r.hasPhoto ? Icons.image_outlined : Icons.chevron_right,
-                  ),
-                  onTap: () =>
-                      showSickLeaveDialog(context, controller, request: r),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ExpansionTile(
-            key: const ValueKey('admin-shift-requests'),
-            initiallyExpanded: false,
-            leading: const Icon(Icons.event_available_outlined),
-            title: Text('${s.m8} · ${shifts.length}'),
-            children: [
-              if (shifts.isEmpty)
-                AdminEmptyState(icon: Icons.task_alt_outlined, title: s.m13)
-              else
-                for (var i = 0; i < shifts.length; i++) ...[
-                  _RequestTile(request: shifts[i], controller: controller),
-                  if (i < shifts.length - 1) const Divider(),
-                ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ExpansionTile(
-            key: const ValueKey('admin-advance-requests'),
-            initiallyExpanded: false,
-            leading: const Icon(Icons.account_balance_wallet_outlined),
-            title: Text('${s.advanceRequests} · ${advances.length}'),
-            children: [
-              if (advances.isEmpty)
-                AdminEmptyState(
-                  icon: Icons.task_alt_outlined,
-                  title: s.advanceEmpty,
-                )
-              else
-                for (var i = 0; i < advances.length; i++) ...[
-                  _AdvanceRequestTile(
-                    request: advances[i],
-                    controller: controller,
-                  ),
-                  if (i < advances.length - 1) const Divider(),
-                ],
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ExpansionTile(
-            key: const ValueKey('admin-overtime-requests'),
-            leading: const Icon(Icons.more_time_rounded),
-            title: Text('${s.overtimeRequests} · ${overtime.length}'),
-            children: [
-              if (overtime.isEmpty)
-                AdminEmptyState(
-                  icon: Icons.task_alt_outlined,
-                  title: s.requestsEmpty,
-                )
-              else
-                for (final request in overtime)
-                  _OvertimeRequestTile(
-                    request: request,
-                    controller: controller,
-                  ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Card(
-          child: ExpansionTile(
-            key: const ValueKey('admin-reviewed-requests'),
-            leading: const Icon(Icons.history_rounded),
-            title: Text(
-              '${s.requestsReviewed} · ${reviewedShifts.length + reviewedAdvances.length + controller.overtimeRequests.where((r) => r.status != 'pending').length + controller.sickLeaveRequests.where((r) => r.status != 'pending').length}',
-            ),
-            childrenPadding: const EdgeInsets.all(12),
-            children: [
-              RequestHistoryList(
-                sickLeaves: controller.sickLeaveRequests
-                    .where((r) => r.status != 'pending')
-                    .toList(),
-                overtime: controller.overtimeRequests
-                    .where((r) => r.status != 'pending')
-                    .toList(),
-                shifts: reviewedShifts,
-                advances: reviewedAdvances,
-                showUserNames: true,
-                reviewController: controller,
-              ),
-            ],
-          ),
-        ),
-      ],
+  State<AdminRequestsPage> createState() => _AdminRequestsPageState();
+}
+
+class _AdminRequestsPageState extends State<AdminRequestsPage> {
+  /// Which of the two lists is open: what waits, or what has been decided.
+  bool _reviewed = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The page always opens on what waits, whatever an earlier visit left.
+    if (widget.controller.requestsQuery != RequestQuery.waiting) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _open(false);
+      });
+    }
+  }
+
+  void _open(bool reviewed) {
+    setState(() => _reviewed = reviewed);
+    widget.controller.loadRequests(
+      query: reviewed
+          ? const RequestQuery(status: 'reviewed')
+          : RequestQuery.waiting,
     );
   }
+
+  /// A request that waits, with the buttons that decide it.
+  Widget _waitingCard(BuildContext context, RequestEntry entry) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final controller = widget.controller;
+    final asked = DateTime.tryParse(entry.askedAt ?? '')?.toLocal();
+    final (icon, label) = switch (entry.kind) {
+      RequestKind.sickLeave => (Icons.medical_services_outlined, s.sickLeave),
+      RequestKind.shift => (Icons.event_available_outlined, s.m483),
+      RequestKind.advance => (Icons.account_balance_wallet_outlined, s.advance),
+      RequestKind.overtime => (Icons.more_time_rounded, s.overtimeRequests),
+    };
+    return Card(
+      key: ValueKey('request-waiting-${entry.key}'),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Row(
+              children: [
+                Icon(icon, size: 18, color: theme.colorScheme.primary),
+                const SizedBox(width: 8),
+                Expanded(
+                  // The day it was asked stands at the far end, or below the
+                  // kind on a screen too narrow for both.
+                  child: Wrap(
+                    alignment: WrapAlignment.spaceBetween,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 8,
+                    children: [
+                      Text(
+                        label,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      if (asked != null)
+                        Text(
+                          MaterialLocalizations.of(
+                            context,
+                          ).formatShortDate(asked),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          switch (entry.kind) {
+            RequestKind.shift => _RequestTile(
+              request: entry.shift!,
+              controller: controller,
+            ),
+            RequestKind.advance => _AdvanceRequestTile(
+              request: entry.advance!,
+              controller: controller,
+            ),
+            RequestKind.overtime => _OvertimeRequestTile(
+              request: entry.overtime!,
+              controller: controller,
+            ),
+            // Decided in its own dialog, where the document can be seen.
+            RequestKind.sickLeave => ListTile(
+              key: ValueKey('request-open-${entry.key}'),
+              title: Text(entry.sickLeave!.userName),
+              subtitle: Text(
+                '${entry.sickLeave!.from} — ${entry.sickLeave!.through}',
+              ),
+              trailing: Icon(
+                entry.sickLeave!.hasPhoto
+                    ? Icons.image_outlined
+                    : Icons.chevron_right,
+              ),
+              onTap: () => showSickLeaveDialog(
+                context,
+                controller,
+                request: entry.sickLeave,
+              ),
+            ),
+          },
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) {
+      final s = S.of(context);
+      final controller = widget.controller;
+      final waiting = controller.requestCounts.pending;
+      return PageLayout(
+        title: s.adminRequests,
+        subtitle: s.adminPendingCount(waiting),
+        actions: [
+          IconButton(
+            key: const ValueKey('requests-refresh'),
+            tooltip: s.requestsRefresh,
+            onPressed: controller.requestsLoading
+                ? null
+                : controller.refreshRequests,
+            icon: const Icon(Icons.refresh_rounded),
+          ),
+        ],
+        children: [
+          AdminUnderlineTabs(
+            keyPrefix: 'admin-requests-tab',
+            labels: [s.requestsTabWaiting, s.requestsTabReviewed],
+            counts: [waiting, null],
+            selected: _reviewed ? 1 : 0,
+            onSelected: (index) => _open(index == 1),
+          ),
+          const SizedBox(height: 14),
+          // Each list keeps its own search and filters.
+          RequestFeedView(
+            key: ValueKey(_reviewed),
+            controller: controller,
+            scope: _reviewed ? RequestScope.reviewed : RequestScope.waiting,
+            waitingBuilder: _reviewed ? null : _waitingCard,
+          ),
+        ],
+      );
+    },
+  );
 }
 
 class _OvertimeRequestTile extends StatelessWidget {
@@ -431,7 +421,7 @@ class _OvertimeRequestTile extends StatelessWidget {
     name: request.userName,
     detail: '${request.workDate} · +${formatWorkedMinutes(request.minutes)}',
     note:
-        '${request.shiftName}: ${request.plannedStartTime}–${request.plannedEndTime} → ${request.actualEndTime}${request.requestNote == null ? '' : '\n${request.requestNote}'}',
+        '${request.shiftName}: ${request.plannedStartTime}–${request.plannedEndTime} → ${request.actualStartTime ?? request.plannedStartTime}–${request.actualEndTime}${request.requestNote == null ? '' : '\n${request.requestNote}'}',
     approveTooltip: S.of(context).approve,
     rejectTooltip: S.of(context).reject,
     onApprove: controller.actionLoading ? null : () => _review(context, true),
@@ -546,6 +536,8 @@ class _RequestTile extends StatelessWidget {
                 icon: const Icon(Icons.close_rounded),
               ),
               IconButton.filled(
+                key: const ValueKey('request-approve'),
+                style: _approveButtonStyle(context),
                 tooltip: S.of(context).m24,
                 onPressed: controller.actionLoading
                     ? null
@@ -559,6 +551,13 @@ class _RequestTile extends StatelessWidget {
     );
   }
 }
+
+/// The amount of an advance and the salary it is taken from.
+String _advanceDetail(S s, AdvanceRequest request) => [
+  '${formatKc(request.amountMinor)} Kč',
+  if (request.salaryMonth case final month?)
+    s.advanceSalaryMonth(salaryMonthLabel(month)),
+].join(' · ');
 
 class _AdvanceRequestTile extends StatelessWidget {
   const _AdvanceRequestTile({required this.request, required this.controller});
@@ -604,7 +603,7 @@ class _AdvanceRequestTile extends StatelessWidget {
     if (AdminMobileScope.maybeOf(context) != null) {
       return _MobileReviewTile(
         name: request.userName,
-        detail: '${formatKc(request.amountMinor)} Kč',
+        detail: _advanceDetail(S.of(context), request),
         note: request.requestNote,
         approveTooltip: S.of(context).approve,
         rejectTooltip: S.of(context).reject,
@@ -637,7 +636,7 @@ class _AdvanceRequestTile extends StatelessWidget {
                   style: Theme.of(context).textTheme.titleSmall,
                 ),
                 const SizedBox(height: 3),
-                Text('${formatKc(request.amountMinor)} Kč'),
+                Text(_advanceDetail(S.of(context), request)),
                 if (request.requestNote?.isNotEmpty == true)
                   Text(
                     request.requestNote!,
@@ -659,6 +658,8 @@ class _AdvanceRequestTile extends StatelessWidget {
                 icon: const Icon(Icons.close_rounded),
               ),
               IconButton.filled(
+                key: const ValueKey('request-approve'),
+                style: _approveButtonStyle(context),
                 tooltip: S.of(context).approve,
                 onPressed: controller.actionLoading
                     ? null
@@ -671,6 +672,19 @@ class _AdvanceRequestTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// The app-wide icon button theme tints every icon with onSurfaceVariant,
+/// which would hide the check mark on the filled approve button; pair the
+/// brand fill with its contrasting foreground explicitly.
+ButtonStyle _approveButtonStyle(BuildContext context) {
+  final colors = Theme.of(context).colorScheme;
+  return IconButton.styleFrom(
+    backgroundColor: colors.primary,
+    foregroundColor: colors.onPrimary,
+    disabledBackgroundColor: colors.onSurface.withValues(alpha: .12),
+    disabledForegroundColor: colors.onSurface.withValues(alpha: .38),
+  );
 }
 
 class _MobileReviewTile extends StatelessWidget {
@@ -787,6 +801,47 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   final _search = TextEditingController();
   AccountKind? _roleFilter;
   bool _inactiveOnly = false;
+  late final _debounce = Debounce(widget.controller.searchDelay);
+  final _top = GlobalKey();
+
+  /// The server narrows the list, so it is asked again whenever the search
+  /// or a filter changes, starting from the first page of what it finds.
+  UserListQuery get _listQuery => UserListQuery(
+    search: query,
+    kind: _roleFilter,
+    active: _inactiveOnly ? false : null,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    // The page always opens unfiltered, whatever an earlier visit left.
+    if (widget.controller.usersQuery != const UserListQuery()) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _reload();
+      });
+    }
+  }
+
+  void _reload() => widget.controller.loadUsers(query: _listQuery);
+
+  Future<void> _openPage(int page) async {
+    await widget.controller.loadUsers(page: page);
+    // The new page is read from its top, not from where the pager stood.
+    final top = _top.currentContext;
+    if (mounted && top != null && top.mounted) {
+      await Scrollable.ensureVisible(
+        top,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    }
+  }
+
+  void _setSearch(String value) {
+    setState(() => query = value);
+    _debounce.run(_reload);
+  }
 
   Future<void> _showFilters() async {
     FocusScope.of(context).unfocus();
@@ -867,11 +922,13 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
         _roleFilter = result.$1;
         _inactiveOnly = result.$2;
       });
+      _reload();
     }
   }
 
   @override
   void dispose() {
+    _debounce.cancel();
     _search.dispose();
     super.dispose();
   }
@@ -932,28 +989,20 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
-    final normalized = query.trim().toLowerCase();
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
     final mobile = AdminMobileScope.maybeOf(context) != null;
-    final users = widget.controller.users
-        .where((user) {
-          if (_roleFilter != null && user.kind != _roleFilter) {
-            return false;
-          }
-          if (_inactiveOnly && user.active) return false;
-          return normalized.isEmpty ||
-              user.displayName.toLowerCase().contains(normalized) ||
-              user.login.toLowerCase().contains(normalized) ||
-              (user.email ?? '').toLowerCase().contains(normalized) ||
-              (user.workplaceName ?? '').toLowerCase().contains(normalized) ||
-              (user.phone ?? '').toLowerCase().contains(normalized) ||
-              (user.city ?? '').toLowerCase().contains(normalized);
-        })
-        .toList(growable: false);
+    final controller = widget.controller;
+    // The page on screen; the pager asks the server for another one.
+    final users = controller.users;
 
     return PageLayout(
       title: S.of(context).m33,
-      subtitle: S.of(context).m34(widget.controller.users.length),
+      subtitle: S.of(context).m34(controller.userCounts.total),
       actions: [
         if (mobile) ...[
           AdminHeaderAction(
@@ -1007,13 +1056,14 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       ],
       children: [
         Row(
+          key: _top,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
             Expanded(
               child: TextField(
                 key: const ValueKey('admin-users-search'),
                 controller: _search,
-                onChanged: (value) => setState(() => query = value),
+                onChanged: _setSearch,
                 decoration: InputDecoration(
                   hintText: S.of(context).m38,
                   prefixIcon: Icon(Icons.search_rounded),
@@ -1025,7 +1075,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
                           icon: const Icon(Icons.close_rounded),
                           onPressed: () {
                             _search.clear();
-                            setState(() => query = '');
+                            _setSearch('');
                           },
                         ),
                 ),
@@ -1040,30 +1090,135 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        if (users.isEmpty)
+        // A thin bar while the server narrows the list; the rows shown so
+        // far stay in place until its answer arrives.
+        SizedBox(
+          height: 18,
+          child: controller.usersLoading && users.isNotEmpty
+              ? const Center(
+                  child: LinearProgressIndicator(
+                    key: ValueKey('admin-users-loading'),
+                    minHeight: 2,
+                  ),
+                )
+              : null,
+        ),
+        if (users.isEmpty && controller.usersLoading)
+          const Padding(
+            padding: EdgeInsets.all(40),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (users.isEmpty && controller.usersError != null)
+          Card(
+            child: ListTile(
+              contentPadding: const EdgeInsets.all(20),
+              leading: const Icon(Icons.cloud_off_outlined),
+              title: Text(controller.usersError!),
+              trailing: IconButton(
+                key: const ValueKey('admin-users-retry'),
+                tooltip: S.of(context).m606,
+                onPressed: _reload,
+                icon: const Icon(Icons.refresh_rounded),
+              ),
+            ),
+          )
+        else if (users.isEmpty)
           const _EmptyUsers()
-        else if (mobile)
-          for (final user in users) ...[
-            _MobileUserCard(user: user, controller: widget.controller),
-            const SizedBox(height: 12),
-          ]
         else
-          LayoutBuilder(
-            builder: (context, constraints) => constraints.maxWidth < 850
-                ? ResponsiveGrid(
-                    minItemWidth: 850,
-                    spacing: 12,
-                    children: [
-                      for (final user in users)
-                        _UserCard(user: user, controller: widget.controller),
-                    ],
-                  )
-                : _UsersTable(users: users, controller: widget.controller),
+          // The page being replaced is dimmed and cannot be acted on.
+          IgnorePointer(
+            ignoring: controller.usersLoading,
+            child: AnimatedOpacity(
+              opacity: controller.usersLoading ? .55 : 1,
+              duration: const Duration(milliseconds: 150),
+              child: mobile
+                  ? Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final user in users) ...[
+                          _MobileUserCard(
+                            user: user,
+                            controller: widget.controller,
+                          ),
+                          const SizedBox(height: 12),
+                        ],
+                      ],
+                    )
+                  : LayoutBuilder(
+                      builder: (context, constraints) =>
+                          constraints.maxWidth < 850
+                          ? ResponsiveGrid(
+                              minItemWidth: 850,
+                              spacing: 12,
+                              children: [
+                                for (final user in users)
+                                  _UserCard(
+                                    user: user,
+                                    controller: widget.controller,
+                                  ),
+                              ],
+                            )
+                          : _UsersTable(
+                              users: users,
+                              controller: widget.controller,
+                            ),
+                    ),
+            ),
           ),
+        if (users.isNotEmpty && controller.usersError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    controller.usersError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  key: const ValueKey('admin-users-retry'),
+                  tooltip: S.of(context).m606,
+                  onPressed: _reload,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
+              ],
+            ),
+          ),
+        if (controller.usersTotal > 0) ...[
+          const SizedBox(height: 14),
+          Pager(
+            id: 'admin-users',
+            page: controller.usersPage,
+            pages: controller.usersPages,
+            total: controller.usersTotal,
+            loading: controller.usersLoading,
+            onPage: _openPage,
+          ),
+        ],
       ],
     );
   }
+}
+
+/// Opens the account editor. A list row has neither contacts nor the
+/// temporary password, so the complete profile is read first.
+Future<void> showUserEditor(
+  BuildContext context,
+  AppController controller,
+  AppUser row,
+) async {
+  final profile = await controller.loadUserProfile(row.id);
+  if (!context.mounted) return;
+  if (profile == null) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(controller.error ?? S.of(context).m626)),
+    );
+    return;
+  }
+  await showUserDialog(context, controller, user: profile);
 }
 
 class _EmptyUsers extends StatelessWidget {
@@ -1183,7 +1338,7 @@ class _MobileUserCard extends StatelessWidget {
             controller.actionLoading ||
                 (user.isAdmin && controller.currentUser?.isSuperAdmin != true)
             ? null
-            : () => showUserDialog(context, controller, user: user),
+            : () => showUserEditor(context, controller, user),
         child: Padding(
           padding: const EdgeInsets.all(12),
           child: Column(
@@ -1467,9 +1622,14 @@ class _UserMenu extends StatelessWidget {
           tooltip: S.of(context).m57,
           onSelected: (value) async {
             if (value == 'edit') {
-              await showUserDialog(context, controller, user: user);
+              await showUserEditor(context, controller, user);
             } else if (value == 'boarding-stop') {
-              await showAdminBoardingStopDialog(context, controller, user);
+              await showAdminBoardingStopDialog(
+                context,
+                controller,
+                userId: user.id,
+                userName: user.displayName,
+              );
             } else if (value == 'delete') {
               await _confirmDelete(context, controller, user);
             }
@@ -1483,15 +1643,16 @@ class _UserMenu extends StatelessWidget {
                 title: Text(S.of(context).m58),
               ),
             ),
-            if (user.active && user.roles.contains('worker'))
-              PopupMenuItem(
-                value: 'boarding-stop',
-                child: ListTile(
-                  contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.pin_drop_outlined),
-                  title: Text(S.of(context).boardingStopTitle),
-                ),
-              ),
+            // Users popup menu item stops not needed now, maybe later. already implemented in modal window "edit workers".
+            // if (user.active && user.roles.contains('worker'))
+            //   PopupMenuItem(
+            //     value: 'boarding-stop',
+            //     child: ListTile(
+            //       contentPadding: EdgeInsets.zero,
+            //       leading: const Icon(Icons.pin_drop_outlined),
+            //       title: Text(S.of(context).boardingStopTitle),
+            //     ),
+            //   ),
             if (user.id != controller.currentUser?.id)
               PopupMenuItem(
                 value: 'delete',
@@ -1579,13 +1740,15 @@ class _AdminDirectoriesPageState extends State<AdminDirectoriesPage> {
         ),
       ),
       const SizedBox(height: 16),
-      if (AdminMobileScope.maybeOf(context) != null)
-        AdminSectionTabs(
+      if (AdminMobileScope.maybeOf(context) != null) ...[
+        AdminUnderlineTabs(
           keyPrefix: 'admin-directory-section',
           labels: [S.of(context).m67, S.of(context).m71],
           selected: _section,
           onSelected: (value) => setState(() => _section = value),
         ),
+        const SizedBox(height: 10),
+      ],
       LayoutBuilder(
         builder: (context, constraints) {
           final stacked = constraints.maxWidth < 850;
@@ -1594,8 +1757,6 @@ class _AdminDirectoriesPageState extends State<AdminDirectoriesPage> {
               child: _DirectoryCard(
                 title: S.of(context).m67,
                 icon: Icons.admin_panel_settings_outlined,
-                addLabel: S.of(context).m68,
-                onAdd: () => _showRoleDialog(context, controller),
                 children: [
                   for (final role in controller.roles)
                     if ('${role.name} ${role.slug} ${_roleName(role.slug)}'
@@ -1732,15 +1893,18 @@ class _DirectoryCard extends StatelessWidget {
   const _DirectoryCard({
     required this.title,
     required this.icon,
-    required this.addLabel,
-    required this.onAdd,
     required this.children,
+    this.addLabel,
+    this.onAdd,
   });
 
   final String title;
   final IconData icon;
-  final String addLabel;
-  final VoidCallback onAdd;
+
+  /// What the button that adds an entry says and does; a directory nothing
+  /// is added to from here has neither.
+  final String? addLabel;
+  final VoidCallback? onAdd;
   final List<Widget> children;
 
   @override
@@ -1755,11 +1919,13 @@ class _DirectoryCard extends StatelessWidget {
               title: title,
               allowStacking: false,
               crossAxisAlignment: CrossAxisAlignment.center,
-              trailing: TextButton.icon(
-                onPressed: onAdd,
-                icon: const Icon(Icons.add_rounded),
-                label: Text(addLabel),
-              ),
+              trailing: addLabel == null
+                  ? null
+                  : TextButton.icon(
+                      onPressed: onAdd,
+                      icon: const Icon(Icons.add_rounded),
+                      label: Text(addLabel!),
+                    ),
             ),
           ),
           const Divider(),
@@ -1769,737 +1935,6 @@ class _DirectoryCard extends StatelessWidget {
             ...children,
         ],
       ),
-    ),
-  );
-}
-
-class AdminRoutesPage extends StatefulWidget {
-  const AdminRoutesPage({super.key, required this.controller});
-  final AppController controller;
-  @override
-  State<AdminRoutesPage> createState() => _AdminRoutesPageState();
-}
-
-class _AdminRoutesPageState extends State<AdminRoutesPage> {
-  String _query = '';
-  @override
-  Widget build(BuildContext context) {
-    final controller = widget.controller;
-    final s = S.of(context);
-    final compact = MediaQuery.sizeOf(context).width < 720;
-    final routes =
-        controller.routes
-            .where(
-              (route) =>
-                  [
-                    route.code,
-                    route.name,
-                    route.workplaceName,
-                    ...route.allStops.map((stop) => stop.placeLabel),
-                  ].whereType<String>().any(
-                    (value) => value.toLowerCase().contains(_query),
-                  ),
-            )
-            .toList()
-          ..sort((a, b) => a.code.compareTo(b.code));
-    return PageLayout(
-      title: s.m75,
-      subtitle: s.m76,
-      actions: [
-        AdminHeaderAction(
-          key: const ValueKey('admin-route-create'),
-          onPressed: controller.actionLoading
-              ? null
-              : () => showRouteDialog(context, controller),
-          icon: Icons.add_road_rounded,
-          label: s.m77,
-        ),
-      ],
-      children: [
-        TextField(
-          key: const ValueKey('admin-route-search'),
-          onChanged: (value) =>
-              setState(() => _query = value.trim().toLowerCase()),
-          decoration: InputDecoration(
-            hintText: s.adminRouteSearch,
-            prefixIcon: const Icon(Icons.search_rounded),
-          ),
-        ),
-        const SizedBox(height: 12),
-        Align(
-          alignment: Alignment.centerLeft,
-          child: Text(
-            s.adminResultsCount(routes.length),
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ),
-        const SizedBox(height: 16),
-        if (routes.isEmpty)
-          Card(
-            child: AdminEmptyState(
-              icon: Icons.route_outlined,
-              title: controller.routes.isEmpty ? s.m78 : s.m39,
-              subtitle: controller.routes.isEmpty ? s.m79 : null,
-            ),
-          )
-        else
-          ResponsiveGrid(
-            minItemWidth: 420,
-            equalHeights: false,
-            children: [
-              for (final route in routes)
-                Card(
-                  key: ValueKey('admin-route-${route.id}'),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      AdminRecordTile(
-                        leading: const AdminIconBadge(
-                          icon: Icons.route_outlined,
-                        ),
-                        title: Text(route.name),
-                        subtitle: Text(route.workplaceName ?? s.m507),
-                        // Edit and delete stay on the title line on phones too.
-                        stackTrailingOnCompact: false,
-                        trailing: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            IconButton(
-                              tooltip: s.m81,
-                              onPressed: controller.actionLoading
-                                  ? null
-                                  : () => showRouteDialog(
-                                      context,
-                                      controller,
-                                      route: route,
-                                    ),
-                              icon: const Icon(Icons.edit_outlined),
-                            ),
-                            IconButton(
-                              tooltip: s.adminRouteDelete,
-                              onPressed: controller.actionLoading
-                                  ? null
-                                  : () => _deleteRoute(
-                                      context,
-                                      controller,
-                                      route,
-                                    ),
-                              icon: const Icon(Icons.delete_outline_rounded),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                        child: Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            for (final direction in route.effectiveDirections)
-                              StatusPill(
-                                label:
-                                    '${direction.direction == 'inbound' ? s.transportInbound : s.transportOutbound} · ${direction.plannedDepartureTime}',
-                                icon: Icons.schedule_outlined,
-                                color: Theme.of(context).colorScheme.primary,
-                              ),
-                            if (route.shiftTypeName != null)
-                              StatusPill(
-                                label: route.shiftTypeName!,
-                                icon: Icons.schedule_outlined,
-                                color: Theme.of(context).colorScheme.secondary,
-                              ),
-                            StatusPill(
-                              label: route.active ? s.m55 : s.m56,
-                              color: route.active
-                                  ? Theme.of(context).colorScheme.tertiary
-                                  : Theme.of(
-                                      context,
-                                    ).colorScheme.onSurfaceVariant,
-                            ),
-                          ],
-                        ),
-                      ),
-                      const Divider(),
-                      for (final direction in route.effectiveDirections)
-                        ExpansionTile(
-                          key: ValueKey(
-                            'admin-route-stops-${route.id}-${direction.direction}',
-                          ),
-                          title: Text(
-                            '${direction.direction == 'inbound' ? s.transportInbound : s.transportOutbound} · ${s.adminStopsCount(direction.stops.length)}',
-                          ),
-                          leading: const Icon(Icons.alt_route_rounded),
-                          children: [
-                            if (direction.stops.isEmpty)
-                              AdminEmptyState(
-                                icon: Icons.location_off_outlined,
-                                title: s.m82,
-                              )
-                            else
-                              for (final stop in direction.stops)
-                                Builder(
-                                  builder: (context) {
-                                    final arrival = StatusPill(
-                                      key: ValueKey(
-                                        'admin-route-stop-arrival-${stop.id}',
-                                      ),
-                                      label:
-                                          stop.arrivalTime ??
-                                          arrivalTimeFromOffset(
-                                            direction.plannedDepartureTime,
-                                            stop.plannedOffsetMinutes,
-                                          ),
-                                      icon: Icons.schedule_outlined,
-                                      color: Theme.of(
-                                        context,
-                                      ).colorScheme.primary,
-                                    );
-                                    // Phones show the arrival time under the
-                                    // stop name; wider layouts keep it aside.
-                                    return AdminRecordTile(
-                                      leading: CircleAvatar(
-                                        radius: 16,
-                                        child: Text(
-                                          '${direction.stops.indexOf(stop) + 1}',
-                                        ),
-                                      ),
-                                      title: Text(stop.placeLabel),
-                                      subtitle: compact
-                                          ? Align(
-                                              alignment: Alignment.centerLeft,
-                                              child: arrival,
-                                            )
-                                          : null,
-                                      trailing: compact ? null : arrival,
-                                    );
-                                  },
-                                ),
-                          ],
-                        ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-      ],
-    );
-  }
-}
-
-Future<void> _deleteRoute(
-  BuildContext pageContext,
-  AppController controller,
-  TransportRoute route,
-) async {
-  final confirmed = await showDialog<bool>(
-    context: pageContext,
-    builder: (dialogContext) => AdminDialog(
-      title: Text(S.of(dialogContext).adminRouteDelete),
-      content: Text(S.of(dialogContext).adminRouteDeleteConfirm(route.name)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(S.of(dialogContext).m62),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(dialogContext).colorScheme.error,
-          ),
-          child: Text(S.of(dialogContext).m59),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !pageContext.mounted) return;
-  final deleted = await controller.deleteRoute(route);
-  if (!pageContext.mounted) return;
-  ScaffoldMessenger.of(pageContext).showSnackBar(
-    SnackBar(
-      content: Text(
-        deleted
-            ? S.of(pageContext).adminRouteDeleted
-            : controller.error ?? S.of(pageContext).m64,
-      ),
-    ),
-  );
-}
-
-Future<TransportRoute?> showRouteDialog(
-  BuildContext context,
-  AppController controller, {
-  TransportRoute? route,
-}) async {
-  return showDialog<TransportRoute>(
-    context: context,
-    barrierDismissible: false,
-    builder: (context) => _RouteDialog(controller: controller, route: route),
-  );
-}
-
-class _RouteDialog extends StatefulWidget {
-  const _RouteDialog({required this.controller, this.route});
-
-  final AppController controller;
-  final TransportRoute? route;
-
-  @override
-  State<_RouteDialog> createState() => _RouteDialogState();
-}
-
-class _RouteDialogState extends State<_RouteDialog> {
-  final formKey = GlobalKey<FormState>();
-  late final name = TextEditingController(text: widget.route?.name);
-  late String? shiftTypeId = widget.route?.shiftTypeId;
-  late String? workplaceId =
-      widget.route?.workplaceId ?? widget.controller.workplaces.firstOrNull?.id;
-  late bool active = widget.route?.active ?? true;
-  late final variants = [
-    for (final direction in ['inbound', 'outbound'])
-      _RouteDirectionDraft(
-        direction,
-        widget.route?.effectiveDirections
-            .where((item) => item.direction == direction)
-            .firstOrNull,
-        newRoute: widget.route == null,
-      ),
-  ];
-  final _retiredStops = <_RouteStopDraft>[];
-  bool saving = false;
-  String? localError;
-
-  bool get editing => widget.route != null;
-
-  @override
-  void dispose() {
-    name.dispose();
-    for (final variant in variants) {
-      variant.departure.dispose();
-      for (final stop in variant.stops) {
-        stop.dispose();
-      }
-    }
-    for (final stop in _retiredStops) {
-      stop.dispose();
-    }
-    super.dispose();
-  }
-
-  void _addStop(_RouteDirectionDraft variant) {
-    setState(
-      () => variant.stops.add(
-        _RouteStopDraft(arrivalTime: variant.departure.text.trim()),
-      ),
-    );
-  }
-
-  void _removeStop(_RouteDirectionDraft variant, int index) {
-    setState(() => _retiredStops.add(variant.stops.removeAt(index)));
-  }
-
-  void _moveStop(_RouteDirectionDraft variant, int index, int delta) {
-    final stops = variant.stops;
-    final target = index + delta;
-    if (target < 0 || target >= stops.length) return;
-    setState(() {
-      final stop = stops.removeAt(index);
-      stops.insert(target, stop);
-    });
-  }
-
-  Future<void> _save() async {
-    if (!formKey.currentState!.validate()) return;
-    if (workplaceId == null) {
-      setState(() => localError = S.of(context).m85);
-      return;
-    }
-    final enabled = variants.where((v) => v.enabled).toList();
-    if (enabled.isEmpty || enabled.any((v) => v.stops.isEmpty)) {
-      setState(() => localError = S.of(context).m86);
-      return;
-    }
-    final directions = enabled
-        .map(
-          (v) => RouteDirectionInput(
-            direction: v.direction,
-            plannedDepartureTime: v.departure.text.trim(),
-            stops: [
-              for (final stop in v.stops)
-                RouteStopInput(
-                  id: stop.id,
-                  name: stop.name.text,
-                  address: stop.address.text,
-                  city: stop.city.text,
-                  plannedOffsetMinutes:
-                      (parseClockMinutes(stop.arrivalTime.text)! -
-                          parseClockMinutes(v.departure.text)! +
-                          1440) %
-                      1440,
-                ),
-            ],
-          ),
-        )
-        .toList();
-    final input = TransportRouteInput(
-      code: widget.route?.code ?? '',
-      name: name.text,
-      workplaceId: workplaceId,
-      direction: directions.first.direction,
-      plannedDepartureTime: directions.first.plannedDepartureTime,
-      directions: directions,
-      shiftTypeId: shiftTypeId,
-      active: active,
-      stops: directions.first.stops,
-    );
-    setState(() {
-      saving = true;
-      localError = null;
-    });
-    final existingIds = widget.controller.routes.map((item) => item.id).toSet();
-    final success = editing
-        ? await widget.controller.updateRoute(widget.route!, input)
-        : await widget.controller.createRoute(input);
-    if (!mounted) return;
-    setState(() => saving = false);
-    if (!success) {
-      setState(() => localError = widget.controller.error ?? S.of(context).m87);
-      return;
-    }
-    final saved = widget.controller.routes
-        .where(
-          (item) => editing
-              ? item.id == widget.route!.id
-              : !existingIds.contains(item.id),
-        )
-        .firstOrNull;
-    Navigator.pop(context, saved);
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(editing ? S.of(context).m88 : S.of(context).m89)),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) => AdminDialog(
-    title: Text(editing ? S.of(context).m81 : S.of(context).m77),
-    content: SizedBox(
-      width: 680,
-      child: Form(
-        key: formKey,
-        child: SingleChildScrollView(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: name,
-                decoration: InputDecoration(labelText: S.of(context).m93),
-                validator: _required,
-              ),
-              const SizedBox(height: 14),
-              DropdownButtonFormField<String?>(
-                isExpanded: true,
-                initialValue: workplaceId,
-                decoration: InputDecoration(
-                  labelText: S.of(context).m94,
-                  prefixIcon: Icon(Icons.factory_outlined),
-                ),
-                items: [
-                  for (final workplace in widget.controller.workplaces)
-                    DropdownMenuItem(
-                      value: workplace.id,
-                      child: Text(workplace.name),
-                    ),
-                ],
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() {
-                        workplaceId = value;
-                        shiftTypeId = null;
-                      }),
-                validator: (value) => value == null ? S.of(context).m95 : null,
-              ),
-              const SizedBox(height: 14),
-              TransportSearchField(
-                label: S.of(context).m411,
-                hint: S.of(context).adminShiftSearch,
-                icon: Icons.schedule_outlined,
-                value: shiftTypeId ?? '',
-                choices: [
-                  TransportChoice(
-                    id: '',
-                    title: S.of(context).routeAllShifts,
-                    icon: Icons.all_inclusive,
-                  ),
-                  for (final type in widget.controller.shiftTypes)
-                    if (type.active &&
-                        (type.workplaceId == null ||
-                            type.workplaceId == workplaceId))
-                      TransportChoice(
-                        id: type.id,
-                        title: type.name,
-                        subtitle: type.scheduleLabel,
-                        icon: Icons.schedule_outlined,
-                      ),
-                ],
-                onChanged: saving
-                    ? null
-                    : (value) => setState(
-                        () => shiftTypeId = value.isEmpty ? null : value,
-                      ),
-              ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: Text(S.of(context).m101),
-                value: active,
-                onChanged: saving
-                    ? null
-                    : (value) => setState(() => active = value),
-              ),
-              const Divider(height: 28),
-              for (final variant in variants) ...[
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: Text(
-                    variant.direction == 'inbound'
-                        ? S.of(context).transportInbound
-                        : S.of(context).transportOutbound,
-                  ),
-                  value: variant.enabled,
-                  onChanged: saving
-                      ? null
-                      : (value) => setState(() => variant.enabled = value),
-                ),
-                if (variant.enabled) ...[
-                  TextFormField(
-                    controller: variant.departure,
-                    enabled: !saving,
-                    keyboardType: TextInputType.datetime,
-                    decoration: InputDecoration(
-                      labelText: S.of(context).m96,
-                      prefixIcon: const Icon(Icons.schedule_outlined),
-                    ),
-                    validator: (value) => parseClockMinutes(value ?? '') == null
-                        ? S.of(context).m97
-                        : null,
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          S.of(context).m102,
-                          style: Theme.of(context).textTheme.titleMedium,
-                        ),
-                      ),
-                      TextButton.icon(
-                        onPressed: saving ? null : () => _addStop(variant),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(S.of(context).m103),
-                      ),
-                    ],
-                  ),
-                  Text(
-                    S.of(context).m104,
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                  const SizedBox(height: 12),
-                  for (
-                    var index = 0;
-                    index < variant.stops.length;
-                    index++
-                  ) ...[
-                    _RouteStopEditor(
-                      key: ValueKey(variant.stops[index]),
-                      stop: variant.stops[index],
-                      number: index + 1,
-                      first: index == 0,
-                      last: index == variant.stops.length - 1,
-                      disabled: saving,
-                      onMoveUp: () => _moveStop(variant, index, -1),
-                      onMoveDown: () => _moveStop(variant, index, 1),
-                      onRemove: () => _removeStop(variant, index),
-                    ),
-                    const SizedBox(height: 10),
-                  ],
-                ],
-                const Divider(height: 24),
-              ],
-              if (localError != null) ...[
-                const SizedBox(height: 8),
-                Text(
-                  localError!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
-                ),
-              ],
-            ],
-          ),
-        ),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: saving ? null : () => Navigator.pop(context),
-        child: Text(S.of(context).m62),
-      ),
-      FilledButton(
-        onPressed: saving ? null : _save,
-        child: saving
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              )
-            : Text(editing ? S.of(context).m105 : S.of(context).m106),
-      ),
-    ],
-  );
-}
-
-class _RouteDirectionDraft {
-  _RouteDirectionDraft(
-    this.direction,
-    RouteDirection? current, {
-    required bool newRoute,
-  }) : enabled = newRoute || current != null,
-       departure = TextEditingController(
-         text:
-             current?.plannedDepartureTime ??
-             (direction == 'inbound' ? '05:00' : '14:00'),
-       ),
-       stops = [
-         for (final stop in current?.stops ?? <RouteStop>[])
-           _RouteStopDraft(
-             id: stop.id,
-             name: stop.name,
-             address: stop.address,
-             city: stop.city,
-             arrivalTime:
-                 stop.arrivalTime ??
-                 arrivalTimeFromOffset(
-                   current!.plannedDepartureTime,
-                   stop.plannedOffsetMinutes,
-                 ),
-           ),
-       ];
-  final String direction;
-  bool enabled;
-  final TextEditingController departure;
-  final List<_RouteStopDraft> stops;
-}
-
-class _RouteStopDraft {
-  _RouteStopDraft({
-    this.id,
-    String name = '',
-    String address = '',
-    String? city,
-    String arrivalTime = '05:00',
-  }) : name = TextEditingController(text: name),
-       address = TextEditingController(text: address),
-       city = TextEditingController(text: city),
-       arrivalTime = TextEditingController(text: arrivalTime);
-
-  final String? id;
-  final TextEditingController name;
-  final TextEditingController address;
-  final TextEditingController city;
-  final TextEditingController arrivalTime;
-
-  void dispose() {
-    name.dispose();
-    address.dispose();
-    city.dispose();
-    arrivalTime.dispose();
-  }
-}
-
-class _RouteStopEditor extends StatelessWidget {
-  const _RouteStopEditor({
-    super.key,
-    required this.stop,
-    required this.number,
-    required this.first,
-    required this.last,
-    required this.disabled,
-    required this.onMoveUp,
-    required this.onMoveDown,
-    required this.onRemove,
-  });
-
-  final _RouteStopDraft stop;
-  final int number;
-  final bool first;
-  final bool last;
-  final bool disabled;
-  final VoidCallback onMoveUp;
-  final VoidCallback onMoveDown;
-  final VoidCallback onRemove;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.all(14),
-    child: Column(
-      children: [
-        AdminRecordTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(S.of(context).m107),
-          leading: CircleAvatar(radius: 15, child: Text('$number')),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              IconButton(
-                tooltip: S.of(context).m108,
-                onPressed: disabled || first ? null : onMoveUp,
-                icon: const Icon(Icons.keyboard_arrow_up_rounded),
-              ),
-              IconButton(
-                tooltip: S.of(context).m109,
-                onPressed: disabled || last ? null : onMoveDown,
-                icon: const Icon(Icons.keyboard_arrow_down_rounded),
-              ),
-              IconButton(
-                tooltip: S.of(context).m110,
-                onPressed: disabled ? null : onRemove,
-                icon: const Icon(Icons.delete_outline_rounded),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        TextFormField(
-          controller: stop.name,
-          enabled: !disabled,
-          decoration: InputDecoration(labelText: S.of(context).m93),
-          validator: _required,
-        ),
-        const SizedBox(height: 10),
-        TextFormField(
-          controller: stop.address,
-          enabled: !disabled,
-          decoration: InputDecoration(labelText: S.of(context).m111),
-          validator: _required,
-        ),
-        const SizedBox(height: 10),
-        AdminFormGrid(
-          children: [
-            TextFormField(
-              controller: stop.city,
-              enabled: !disabled,
-              decoration: InputDecoration(labelText: S.of(context).m46),
-            ),
-            TextFormField(
-              controller: stop.arrivalTime,
-              enabled: !disabled,
-              keyboardType: TextInputType.datetime,
-              decoration: InputDecoration(
-                labelText: S.of(context).m112,
-                hintText: '05:18',
-              ),
-              validator: (value) => parseClockMinutes(value ?? '') == null
-                  ? S.of(context).m97
-                  : null,
-            ),
-          ],
-        ),
-      ],
     ),
   );
 }
@@ -2556,9 +1991,11 @@ class _UserDialogState extends State<_UserDialog> {
   late final address = TextEditingController(text: widget.user?.address);
   late String? role = _initialPrimaryRole();
   late String? workplaceId = widget.user?.workplaceId;
-  String? workerRouteId;
-  String? workerRouteStopId;
-  UserRouteStopAssignment? routeStopAssignment;
+  // The stop the worker has now, the one chosen here instead, and whether
+  // the stop was taken away.
+  UserStopAssignment? stopAssignment;
+  TransportStop? workerStop;
+  bool workerStopCleared = false;
   bool routeStopLoading = false;
   String? routeStopError;
   late DateTime? employmentStartedOn = _parseIsoDate(
@@ -2602,22 +2039,6 @@ class _UserDialogState extends State<_UserDialog> {
 
   bool get canAssignWorkerStop => hasWorkerRole && !hasDriverRole;
 
-  List<TransportRoute> get workerRoutes => widget.controller.routes
-      .where(
-        (route) =>
-            route.active &&
-            workplaceId != null &&
-            route.workplaceId == workplaceId,
-      )
-      .toList(growable: false);
-
-  List<RouteStop> get workerRouteStops =>
-      workerRoutes
-          .where((route) => route.id == workerRouteId)
-          .firstOrNull
-          ?.allStops ??
-      const [];
-
   @override
   void initState() {
     super.initState();
@@ -2634,23 +2055,12 @@ class _UserDialogState extends State<_UserDialog> {
       routeStopError = null;
     });
     try {
-      final assignments = await widget.controller.getUserRouteStops(user.id);
+      final assignments = await widget.controller.getUserStops(user.id);
       if (!mounted) return;
-      final today = _isoDate(DateTime.now())!;
-      final current = assignments
-          .where(
-            (assignment) =>
-                assignment.isActive &&
-                (assignment.validFrom.isEmpty ||
-                    assignment.validFrom.compareTo(today) <= 0) &&
-                (assignment.validUntil == null ||
-                    assignment.validUntil!.compareTo(today) >= 0),
-          )
-          .firstOrNull;
       setState(() {
-        routeStopAssignment = current;
-        workerRouteId = current?.routeId;
-        workerRouteStopId = current?.routeStopId;
+        stopAssignment = assignments
+            .where((assignment) => assignment.isCurrent)
+            .firstOrNull;
       });
     } on RepositoryException catch (exception) {
       if (!mounted) return;
@@ -2664,16 +2074,8 @@ class _UserDialogState extends State<_UserDialog> {
   }
 
   void normalizeAssignmentsForRoles() {
-    if (hasDriverRole) {
-      workplaceId = null;
-      workerRouteId = null;
-      workerRouteStopId = null;
-    } else {
-      if (!hasWorkerRole) {
-        workerRouteId = null;
-        workerRouteStopId = null;
-      }
-    }
+    if (hasDriverRole) workplaceId = null;
+    if (!canAssignWorkerStop) workerStop = null;
   }
 
   @override
@@ -2779,27 +2181,24 @@ class _UserDialogState extends State<_UserDialog> {
           );
     final savedUser = editing
         ? widget.user
-        : widget.controller.users
-              .where((user) => user.login == login.text.trim().toLowerCase())
-              .lastOrNull;
+        : widget.controller.knownUserByLogin(login.text.trim().toLowerCase());
     var routeStopSaved = true;
-    if (userSaved &&
-        savedUser != null &&
-        (canAssignWorkerStop || routeStopAssignment != null)) {
-      final selectedStopId = workerRouteStopId;
-      if (selectedStopId == routeStopAssignment?.routeStopId) {
-        routeStopSaved = true;
-      } else if (selectedStopId == null) {
-        routeStopSaved = routeStopAssignment == null
-            ? true
-            : await widget.controller.deleteUserRouteStop(
-                savedUser.id,
-                routeStopAssignment!.id,
-              );
-      } else {
-        routeStopSaved = await widget.controller.setUserRouteStop(
+    if (userSaved && savedUser != null) {
+      final chosen = workerStop;
+      final current = stopAssignment;
+      if (canAssignWorkerStop &&
+          chosen != null &&
+          chosen.id != current?.stopId) {
+        // From today on; the days before keep the stop they had.
+        routeStopSaved = await widget.controller.setUserStop(
           savedUser.id,
-          routeStopId: selectedStopId,
+          stopId: chosen.id,
+        );
+      } else if (current != null &&
+          (workerStopCleared || !canAssignWorkerStop)) {
+        routeStopSaved = await widget.controller.endUserStop(
+          savedUser.id,
+          current.id,
         );
       }
     }
@@ -2824,14 +2223,12 @@ class _UserDialogState extends State<_UserDialog> {
   Widget build(BuildContext context) {
     final isDriver = hasDriverRole;
     final isWorker = canAssignWorkerStop;
-    final selectedWorkerRouteId = workerRoutes
-        .where((item) => item.id == workerRouteId)
-        .firstOrNull
-        ?.id;
-    final selectedWorkerStopId = workerRouteStops
-        .where((item) => item.id == workerRouteStopId)
-        .firstOrNull
-        ?.id;
+    final shownStopName = workerStopCleared
+        ? null
+        : workerStop?.name ?? stopAssignment?.stopName;
+    final shownStopAddress = workerStopCleared
+        ? null
+        : workerStop?.addressLabel ?? stopAssignment?.addressLabel;
     final mobile = MediaQuery.sizeOf(context).width < 720;
     final header = Row(
       children: [
@@ -3017,38 +2414,49 @@ class _UserDialogState extends State<_UserDialog> {
                           },
                         ),
                         const SizedBox(height: 14),
-                        DropdownButtonFormField<String>(
-                          key: const ValueKey('user-primary-role'),
-                          isExpanded: true,
+                        FormField<String>(
                           initialValue: role,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).m44,
-                            helperText: S.of(context).m131,
-                            prefixIcon: Icon(Icons.badge_outlined),
-                          ),
-                          items: [
-                            for (final item in widget.controller.roles.where(
-                              (item) =>
-                                  widget.controller.currentUser?.isSuperAdmin ==
-                                      true ||
-                                  !isAdministratorRole(item.slug),
-                            ))
-                              DropdownMenuItem(
-                                value: item.slug,
-                                child: Text(
-                                  isAdministratorRole(item.slug)
-                                      ? _roleName(item.slug)
-                                      : item.name,
-                                ),
-                              ),
-                          ],
-                          onChanged: (value) => setState(() {
-                            FocusManager.instance.primaryFocus?.unfocus();
-                            role = value;
-                            normalizeAssignmentsForRoles();
-                          }),
                           validator: (value) =>
                               value == null ? S.of(context).m132 : null,
+                          builder: (field) => OptionPicker(
+                            key: const ValueKey('user-primary-role'),
+                            keyPrefix: 'user-role',
+                            label: S.of(context).m44,
+                            helperText: S.of(context).m131,
+                            errorText: field.errorText,
+                            icon: Icons.badge_outlined,
+                            value: role,
+                            enabled: !saving,
+                            options: [
+                              for (final item in widget.controller.roles.where(
+                                (item) =>
+                                    widget
+                                            .controller
+                                            .currentUser
+                                            ?.isSuperAdmin ==
+                                        true ||
+                                    !isAdministratorRole(item.slug),
+                              ))
+                                PickerOption(
+                                  id: item.slug,
+                                  title: isAdministratorRole(item.slug)
+                                      ? _roleName(item.slug)
+                                      : item.name,
+                                  icon: isAdministratorRole(item.slug)
+                                      ? Icons.admin_panel_settings_outlined
+                                      : item.slug == 'driver'
+                                      ? Icons.directions_bus_outlined
+                                      : Icons.badge_outlined,
+                                ),
+                            ],
+                            onChanged: (value) {
+                              field.didChange(value);
+                              setState(() {
+                                role = value;
+                                normalizeAssignmentsForRoles();
+                              });
+                            },
+                          ),
                         ),
                         const SizedBox(height: 14),
                         if (isDriver)
@@ -3144,96 +2552,85 @@ class _UserDialogState extends State<_UserDialog> {
                         ],
                         const SizedBox(height: 14),
                         if (!isDriver) ...[
-                          DropdownButtonFormField<String?>(
+                          WorkplacePicker(
                             key: const ValueKey('user-workplace'),
-                            isExpanded: true,
-                            initialValue: workplaceId,
-                            decoration: InputDecoration(
-                              labelText: S.of(context).m149,
-                              prefixIcon: Icon(Icons.factory_outlined),
-                            ),
-                            items: [
-                              DropdownMenuItem(
-                                value: null,
-                                child: Text(S.of(context).m150),
-                              ),
-                              for (final item in widget.controller.workplaces)
-                                DropdownMenuItem(
-                                  value: item.id,
-                                  child: Text(item.name),
-                                ),
-                            ],
+                            workplaces: widget.controller.workplaces,
+                            value: workplaceId ?? '',
+                            label: S.of(context).m149,
+                            allTitle: S.of(context).m150,
+                            allSubtitle: '',
+                            allIcon: Icons.remove_circle_outline_rounded,
+                            enabled: !saving,
                             onChanged: (value) => setState(() {
-                              workplaceId = value;
-                              workerRouteId = null;
-                              workerRouteStopId = null;
+                              // The stop stays: it does not depend on the
+                              // workplace.
+                              workplaceId = value.isEmpty ? null : value;
                             }),
                           ),
                           if (isWorker) ...[
                             const SizedBox(height: 14),
-                            DropdownButtonFormField<String?>(
-                              key: ValueKey(
-                                'user-worker-route-$workplaceId-$routeStopLoading',
-                              ),
-                              isExpanded: true,
-                              initialValue: selectedWorkerRouteId,
-                              decoration: InputDecoration(
-                                labelText: S.of(context).m151,
-                                helperText: S.of(context).m152,
-                                prefixIcon: Icon(Icons.route_outlined),
-                              ),
-                              items: [
-                                DropdownMenuItem(
-                                  value: null,
-                                  child: Text(S.of(context).m150),
-                                ),
-                                for (final item in workerRoutes)
-                                  DropdownMenuItem(
-                                    value: item.id,
-                                    child: Text(item.label),
-                                  ),
-                              ],
-                              onChanged: saving || routeStopLoading
+                            InkWell(
+                              key: const ValueKey('user-worker-stop'),
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: saving || routeStopLoading
                                   ? null
-                                  : (value) => setState(() {
-                                      workerRouteId = value;
-                                      workerRouteStopId = null;
-                                    }),
-                            ),
-                            if (workerRouteId != null) ...[
-                              const SizedBox(height: 14),
-                              DropdownButtonFormField<String?>(
-                                key: ValueKey(
-                                  'user-worker-stop-$workerRouteId',
-                                ),
-                                isExpanded: true,
-                                initialValue: selectedWorkerStopId,
+                                  : () async {
+                                      final stop = await showStopPicker(
+                                        context,
+                                        widget.controller,
+                                        selectedId:
+                                            workerStop?.id ??
+                                            stopAssignment?.stopId,
+                                      );
+                                      if (stop == null || !mounted) return;
+                                      setState(() {
+                                        workerStop = stop;
+                                        workerStopCleared = false;
+                                      });
+                                    },
+                              child: InputDecorator(
                                 decoration: InputDecoration(
                                   labelText: S.of(context).m153,
-                                  helperText: S.of(context).m154,
-                                  prefixIcon: Icon(Icons.place_outlined),
+                                  helperText: S.of(context).userStopHint,
+                                  helperMaxLines: 3,
+                                  prefixIcon: const Icon(Icons.place_outlined),
+                                  suffixIcon: shownStopName == null
+                                      ? const Icon(Icons.search_rounded)
+                                      : IconButton(
+                                          key: const ValueKey(
+                                            'user-worker-stop-clear',
+                                          ),
+                                          tooltip: S
+                                              .of(context)
+                                              .boardingStopRemove,
+                                          onPressed: saving
+                                              ? null
+                                              : () => setState(() {
+                                                  workerStop = null;
+                                                  workerStopCleared = true;
+                                                }),
+                                          icon: const Icon(Icons.close_rounded),
+                                        ),
                                 ),
-                                items: [
-                                  DropdownMenuItem(
-                                    value: null,
-                                    child: Text(S.of(context).m150),
-                                  ),
-                                  for (final stop in workerRouteStops)
-                                    DropdownMenuItem(
-                                      value: stop.id,
-                                      child: Text(
-                                        '${stop.order}. ${stop.placeLabel}',
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      shownStopName ??
+                                          S.of(context).boardingStopNone,
                                     ),
-                                ],
-                                onChanged: saving || routeStopLoading
-                                    ? null
-                                    : (value) => setState(
-                                        () => workerRouteStopId = value,
+                                    if (shownStopAddress?.isNotEmpty ?? false)
+                                      Text(
+                                        shownStopAddress!,
+                                        style: Theme.of(
+                                          context,
+                                        ).textTheme.bodySmall,
                                       ),
+                                  ],
+                                ),
                               ),
-                            ],
+                            ),
                             if (routeStopLoading) ...[
                               const SizedBox(height: 10),
                               const LinearProgressIndicator(),
@@ -3364,15 +2761,6 @@ class _UserDialogState extends State<_UserDialog> {
   }
 }
 
-Future<void> _showRoleDialog(
-  BuildContext context,
-  AppController controller,
-) async => showDialog<void>(
-  context: context,
-  barrierDismissible: false,
-  builder: (_) => _RoleDialog(controller: controller),
-);
-
 Future<void> _deleteRole(
   BuildContext pageContext,
   AppController controller,
@@ -3444,76 +2832,6 @@ Future<void> _deleteWorkplace(
         deleted ? S.current.m167 : controller.error ?? S.current.m168,
       ),
     ),
-  );
-}
-
-class _RoleDialog extends StatefulWidget {
-  const _RoleDialog({required this.controller});
-
-  final AppController controller;
-
-  @override
-  State<_RoleDialog> createState() => _RoleDialogState();
-}
-
-class _RoleDialogState extends State<_RoleDialog> {
-  final formKey = GlobalKey<FormState>();
-  final field = TextEditingController();
-  bool saving = false;
-
-  @override
-  void dispose() {
-    field.dispose();
-    super.dispose();
-  }
-
-  void close() {
-    FocusScope.of(context).unfocus(disposition: UnfocusDisposition.scope);
-    Navigator.pop(context);
-  }
-
-  Future<void> save() async {
-    if (formKey.currentState?.validate() != true) return;
-    FocusScope.of(context).unfocus(disposition: UnfocusDisposition.scope);
-    setState(() => saving = true);
-    final success = await widget.controller.createRole(field.text.trim());
-    if (!mounted) return;
-    if (success) {
-      Navigator.pop(context);
-    } else {
-      setState(() => saving = false);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => AdminDialog(
-    title: Text(S.of(context).m68),
-    content: Form(
-      key: formKey,
-      child: TextFormField(
-        key: const ValueKey('new-role-name'),
-        controller: field,
-        autofocus: true,
-        decoration: InputDecoration(
-          labelText: S.of(context).m169,
-          errorText: saving ? null : widget.controller.error,
-        ),
-        validator: (value) =>
-            (value ?? '').trim().length < 2 ? S.of(context).m170 : null,
-        onFieldSubmitted: saving ? null : (_) => save(),
-      ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: saving ? null : close,
-        child: Text(S.of(context).m62),
-      ),
-      FilledButton(
-        key: const ValueKey('new-role-save'),
-        onPressed: saving ? null : save,
-        child: Text(saving ? S.of(context).m171 : S.of(context).m103),
-      ),
-    ],
   );
 }
 

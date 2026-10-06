@@ -1,5 +1,4 @@
-import 'dart:typed_data';
-
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -7,8 +6,11 @@ import '../app_controller.dart';
 import '../localization/app_localizations.dart';
 import '../models/directory_models.dart';
 import '../models/transport_models.dart';
+import '../widgets/debounce.dart';
 import '../widgets/filters_dialog.dart';
 import '../widgets/page_widgets.dart';
+import '../widgets/pager.dart';
+import '../widgets/when_visible.dart';
 
 String _roleLabel(BuildContext context, DirectoryRole role) =>
     switch (role.code) {
@@ -40,36 +42,128 @@ class TeamDirectoryPage extends StatefulWidget {
 }
 
 class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
-  late String filter = widget.selectedTrip != null
-      ? 'trip'
-      : widget.driverView
-      ? 'passengers'
-      : 'shift';
+  // Everybody, unless a driver came here for the passengers of one trip.
+  late String filter = widget.selectedTrip != null ? 'trip' : 'all';
   final _searchController = TextEditingController();
+  final _top = GlobalKey();
   String _query = '';
+  late final _debounce = Debounce(widget.controller.searchDelay);
+  // False until the server has answered for the chosen category, so people
+  // read for another one are never shown as its answer. A search keeps the
+  // people on screen while its answer is on the way.
+  bool _ready = false;
 
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _refresh();
+    });
   }
 
   @override
   void didUpdateWidget(covariant TeamDirectoryPage oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.selectedTrip?.id != widget.selectedTrip?.id) {
-      filter = widget.selectedTrip == null ? 'passengers' : 'trip';
+    final tripChanged = oldWidget.selectedTrip?.id != widget.selectedTrip?.id;
+    if (tripChanged) {
+      filter = widget.selectedTrip == null ? 'all' : 'trip';
+      _ready = false;
+    }
+    if (tripChanged ||
+        (filter == 'trip' &&
+            !listEquals(
+              _passengerIds(oldWidget.tripPassengers),
+              _passengerIds(widget.tripPassengers),
+            ))) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _refresh();
+      });
     }
   }
 
   @override
   void dispose() {
+    _debounce.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
+  static List<String> _passengerIds(List<TransportPassenger>? passengers) => [
+    for (final passenger in passengers ?? const <TransportPassenger>[])
+      passenger.userId,
+  ];
+
+  /// The chosen category and the typed search as the server applies them.
+  /// It narrows the list itself, so a page holds only people who are shown.
+  DirectoryListQuery get _listQuery {
+    final search = _query.trim();
+    // A role can be typed by its translated name, which only the app knows.
+    final matchRoles = [
+      if (search.isNotEmpty)
+        for (final code in const ['super_admin', 'admin', 'driver', 'worker'])
+          if (_roleLabel(
+            context,
+            DirectoryRole(id: code, code: code, name: code),
+          ).toLowerCase().contains(search.toLowerCase()))
+            code,
+    ];
+    return DirectoryListQuery(
+      search: search,
+      matchRoles: matchRoles,
+      userIds: filter == 'trip' ? _passengerIds(widget.tripPassengers) : null,
+      passengerOnMyRoute: filter == 'passengers',
+      role: switch (filter) {
+        'workers' => 'worker',
+        'drivers' => 'driver',
+        // The chief administrator is one of them.
+        'admins' => 'admin',
+        _ => null,
+      },
+      sameShift: filter == 'shift',
+      sameWorkplace: filter == 'workplace',
+    );
+  }
+
+  /// Reads the list for the current category and search: its first page
+  /// when either has changed, the page on screen otherwise.
   Future<void> _refresh() async {
-    await widget.controller.loadDirectory();
+    final controller = widget.controller;
+    final loaded = await controller.loadDirectory(query: _listQuery);
+    // An answer overtaken by a newer request leaves the page waiting for it.
+    if (mounted &&
+        !_ready &&
+        (loaded ||
+            controller.directoryError != null ||
+            controller.token == null)) {
+      setState(() => _ready = true);
+    }
+  }
+
+  Future<void> _openPage(int page) async {
+    await widget.controller.loadDirectory(page: page);
+    // The new page is read from its top, not from where the pager stood.
+    final top = _top.currentContext;
+    if (mounted && top != null && top.mounted) {
+      await Scrollable.ensureVisible(
+        top,
+        duration: const Duration(milliseconds: 200),
+        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+      );
+    }
+  }
+
+  void _setQuery(String value) {
+    setState(() => _query = value);
+    _debounce.run(_refresh);
+  }
+
+  void _setFilter(String value) {
+    if (value == filter) return;
+    setState(() {
+      filter = value;
+      _ready = false;
+    });
+    _refresh();
   }
 
   Future<void> _showFilters(List<ButtonSegment<String>> segments) async {
@@ -99,167 +193,94 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
         ),
       ),
     );
-    if (result != null && mounted) setState(() => filter = result);
-  }
-
-  bool _matchesQuery(DirectoryPerson person) {
-    final query = _query.trim().toLowerCase();
-    if (query.isEmpty) return true;
-    return [
-      person.fullName,
-      person.phone,
-      person.email,
-      person.workplaceCode,
-      person.workplaceName,
-      person.routeCode,
-      person.routeName,
-      ...person.roles.expand(
-        (role) => [role.code, role.name, _roleLabel(context, role)],
-      ),
-      ...person.shiftsToday.expand((shift) => [shift.code, shift.name]),
-    ].whereType<String>().any((value) => value.toLowerCase().contains(query));
-  }
-
-  List<DirectoryPerson> get _filteredPeople {
-    final people = widget.controller.directoryFeed?.items ?? const [];
-    return people
-        .where((person) => !person.isSelf)
-        .where((person) {
-          if (widget.driverView) {
-            return switch (filter) {
-              'trip' =>
-                widget.tripPassengers?.any(
-                      (passenger) => passenger.userId == person.id,
-                    ) ??
-                    false,
-              'passengers' => person.passengerOnMyRoute,
-              'workers' => person.roleCodes.contains('worker'),
-              'drivers' => person.roleCodes.contains('driver'),
-              _ => true,
-            };
-          }
-          return switch (filter) {
-            'shift' => person.sameShift,
-            'workplace' => person.sameWorkplace,
-            'drivers' => person.roleCodes.contains('driver'),
-            _ => true,
-          };
-        })
-        .where(_matchesQuery)
-        .toList(growable: false);
-  }
-
-  List<_DirectoryGroup> _groupsFor(List<DirectoryPerson> people) {
-    if (filter == 'trip') {
-      return [_DirectoryGroup(S.of(context).driverTripPassengers, people)];
-    }
-    if (filter == 'shift') {
-      return [_DirectoryGroup(S.of(context).m582, people)];
-    }
-    if (filter == 'workplace') {
-      return [_DirectoryGroup(S.of(context).m583, people)];
-    }
-    if (filter == 'passengers') {
-      return [_DirectoryGroup(S.of(context).m584, people)];
-    }
-    if (filter == 'drivers') {
-      return [_DirectoryGroup(S.of(context).m585, people)];
-    }
-    if (filter == 'workers') {
-      return [_DirectoryGroup(S.of(context).m586, people)];
-    }
-
-    final byTitle = <String, List<DirectoryPerson>>{};
-    for (final person in people) {
-      final title = _groupTitle(person);
-      (byTitle[title] ??= []).add(person);
-    }
-    return byTitle.entries
-        .map((entry) => _DirectoryGroup(entry.key, entry.value))
-        .toList(growable: false)
-      ..sort((first, second) => first.title.compareTo(second.title));
-  }
-
-  String _groupTitle(DirectoryPerson person) {
-    if (person.roleCodes.contains('worker')) {
-      return S.of(context).m587(person.workplaceName ?? S.current.m507);
-    }
-    if (person.roleCodes.contains('driver')) return S.of(context).m585;
-    if (person.roleCodes.contains('admin') ||
-        person.roleCodes.contains('super_admin')) {
-      return S.of(context).m588;
-    }
-    return S.of(context).m589;
+    if (result != null && mounted) _setFilter(result);
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: widget.controller,
+    builder: (context, _) => _page(context),
+  );
+
+  Widget _page(BuildContext context) {
+    final s = S.of(context);
     final controller = widget.controller;
     final selectedTrip = widget.selectedTrip;
-    final people = _filteredPeople;
-    final groups = _groupsFor(people);
-    final subtitle = widget.driverView
-        ? S.of(context).m590
-        : S.of(context).m591;
-    final segments = widget.driverView
-        ? [
-            if (widget.selectedTrip != null)
-              ButtonSegment(
-                value: 'trip',
-                label: Text(S.of(context).driverTripPassengers),
-                icon: const Icon(Icons.directions_bus_outlined),
-              ),
-            ButtonSegment(
-              value: 'passengers',
-              label: Text(S.of(context).m598),
-              icon: Icon(Icons.groups_rounded),
-            ),
-            ButtonSegment(
-              value: 'workers',
-              label: Text(S.of(context).m586),
-              icon: Icon(Icons.engineering_outlined),
-            ),
-            ButtonSegment(
-              value: 'drivers',
-              label: Text(S.of(context).m585),
-              icon: Icon(Icons.directions_bus_rounded),
-            ),
-            ButtonSegment(
-              value: 'all',
-              label: Text(S.of(context).m599),
-              icon: Icon(Icons.people_outline),
-            ),
-          ]
-        : [
-            ButtonSegment(
-              value: 'shift',
-              label: Text(S.of(context).m600),
-              icon: Icon(Icons.schedule_rounded),
-            ),
-            ButtonSegment(
-              value: 'workplace',
-              label: Text(S.of(context).m601),
-              icon: Icon(Icons.factory_outlined),
-            ),
-            ButtonSegment(
-              value: 'drivers',
-              label: Text(S.of(context).m585),
-              icon: Icon(Icons.directions_bus_rounded),
-            ),
-            ButtonSegment(
-              value: 'all',
-              label: Text(S.of(context).m599),
-              icon: Icon(Icons.groups_rounded),
-            ),
-          ];
+    // The page of the list on screen; another one is asked for by the pager.
+    final people = _ready
+        ? controller.directoryPeople
+        : const <DirectoryPerson>[];
+    final refreshing = controller.directoryLoading;
+    // Everybody comes first: it is what the page opens with. Then the
+    // reader's own circle, then the roles.
+    final segments = [
+      if (widget.driverView && selectedTrip != null)
+        ButtonSegment(
+          value: 'trip',
+          label: Text(s.driverTripPassengers),
+          icon: const Icon(Icons.directions_bus_outlined),
+        ),
+      ButtonSegment(
+        value: 'all',
+        label: Text(s.m599),
+        icon: const Icon(Icons.people_outline),
+      ),
+      if (widget.driverView)
+        ButtonSegment(
+          value: 'passengers',
+          label: Text(s.m598),
+          icon: const Icon(Icons.groups_rounded),
+        )
+      else ...[
+        ButtonSegment(
+          value: 'shift',
+          label: Text(s.m600),
+          icon: const Icon(Icons.schedule_rounded),
+        ),
+        ButtonSegment(
+          value: 'workplace',
+          label: Text(s.m601),
+          icon: const Icon(Icons.factory_outlined),
+        ),
+      ],
+      ButtonSegment(
+        value: 'workers',
+        label: Text(s.m586),
+        icon: const Icon(Icons.engineering_outlined),
+      ),
+      ButtonSegment(
+        value: 'drivers',
+        label: Text(s.m585),
+        icon: const Icon(Icons.directions_bus_rounded),
+      ),
+      ButtonSegment(
+        value: 'admins',
+        label: Text(s.m588),
+        icon: const Icon(Icons.admin_panel_settings_outlined),
+      ),
+    ];
+    Widget card(DirectoryPerson person) => _DirectoryPersonCard(
+      // A card belongs to its person: another person in the same place
+      // starts with no photo requested.
+      key: ValueKey('team-card-${person.id}'),
+      person: person,
+      controller: controller,
+      driverView: widget.driverView,
+      tripDirection: selectedTrip?.transportDirection,
+      tripPassenger: filter == 'trip'
+          ? widget.tripPassengers
+                ?.where((item) => item.userId == person.id)
+                .firstOrNull
+          : null,
+    );
     return PageLayout(
-      title: widget.driverView ? S.of(context).m592 : S.of(context).m593,
-      subtitle: subtitle,
+      title: widget.driverView ? s.m592 : s.m593,
+      subtitle: widget.driverView ? s.m590 : s.m591,
       actions: [
         IconButton(
-          tooltip: S.of(context).m594,
-          onPressed: controller.directoryLoading ? null : _refresh,
-          icon: controller.directoryLoading
+          tooltip: s.m594,
+          onPressed: refreshing ? null : _refresh,
+          icon: refreshing
               ? const SizedBox.square(
                   dimension: 20,
                   child: CircularProgressIndicator(strokeWidth: 2),
@@ -285,19 +306,17 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         Text(
-                          S
-                              .of(context)
-                              .driverTripPassengerSubtitle(
-                                selectedTrip.serviceDate,
-                                widget.tripPassengers?.length ?? 0,
-                              ),
+                          s.driverTripPassengerSubtitle(
+                            selectedTrip.serviceDate,
+                            widget.tripPassengers?.length ?? 0,
+                          ),
                         ),
                       ],
                     ),
                   ),
                   TextButton(
-                    onPressed: () => setState(() => filter = 'all'),
-                    child: Text(S.of(context).driverAllPeople),
+                    onPressed: () => _setFilter('all'),
+                    child: Text(s.driverAllPeople),
                   ),
                 ],
               ),
@@ -306,26 +325,25 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
           const SizedBox(height: 12),
         ],
         Row(
+          key: _top,
           children: [
             Expanded(
               child: TextField(
                 key: const ValueKey('team-search'),
                 controller: _searchController,
-                onChanged: (value) => setState(() => _query = value),
+                onChanged: _setQuery,
                 decoration: InputDecoration(
-                  labelText: widget.driverView
-                      ? S.of(context).m595
-                      : S.of(context).m596,
-                  hintText: S.of(context).m597,
+                  labelText: widget.driverView ? s.m595 : s.m596,
+                  hintText: s.m597,
                   prefixIcon: const Icon(Icons.search_rounded),
                   suffixIcon: _query.isEmpty
                       ? null
                       : IconButton(
                           key: const ValueKey('team-search-clear'),
-                          tooltip: S.of(context).m230,
+                          tooltip: s.m230,
                           onPressed: () {
                             _searchController.clear();
-                            setState(() => _query = '');
+                            _setQuery('');
                           },
                           icon: const Icon(Icons.close_rounded),
                         ),
@@ -340,82 +358,102 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
             ),
           ],
         ),
-        const SizedBox(height: 18),
-        if (controller.directoryLoading && controller.directoryFeed == null)
+        // A thin bar while the server answers; the people shown so far stay
+        // in place until then.
+        SizedBox(
+          height: 18,
+          child: _ready && refreshing
+              ? const Center(
+                  child: LinearProgressIndicator(
+                    key: ValueKey('team-loading'),
+                    minHeight: 2,
+                  ),
+                )
+              : null,
+        ),
+        if (!_ready)
           const Center(
             child: Padding(
               padding: EdgeInsets.all(40),
               child: CircularProgressIndicator(),
             ),
           )
-        else if (controller.directoryError != null &&
-            controller.directoryFeed == null)
+        else if (controller.directoryError != null && people.isEmpty)
           _DirectoryFailure(
             message: controller.directoryError!,
-            onRetry: controller.directoryLoading ? null : _refresh,
+            onRetry: refreshing ? null : _refresh,
           )
+        else if (people.isEmpty && refreshing)
+          const SizedBox.shrink()
         else if (people.isEmpty)
           Card(
             child: ListTile(
-              contentPadding: EdgeInsets.all(20),
-              leading: Icon(Icons.person_search_outlined),
-              title: Text(S.of(context).m602),
-              subtitle: Text(S.of(context).m603),
+              contentPadding: const EdgeInsets.all(20),
+              leading: const Icon(Icons.person_search_outlined),
+              title: Text(s.m602),
+              subtitle: Text(s.m603),
             ),
           )
         else
-          for (final group in groups) ...[
-            SectionHeader(
-              title: group.title,
-              subtitle: S.of(context).m604(group.people.length),
-            ),
-            const SizedBox(height: 10),
-            if (MediaQuery.sizeOf(context).width >= 720)
-              ResponsiveGrid(
-                minItemWidth: 340,
-                spacing: 12,
-                children: [
-                  for (final person in group.people)
-                    _DirectoryPersonCard(
-                      person: person,
-                      controller: controller,
-                      driverView: widget.driverView,
-                      tripDirection: widget.selectedTrip?.transportDirection,
-                      tripPassenger: filter == 'trip'
-                          ? widget.tripPassengers
-                                ?.where((item) => item.userId == person.id)
-                                .firstOrNull
-                          : null,
+          // The page being replaced is dimmed and cannot be acted on.
+          IgnorePointer(
+            ignoring: refreshing,
+            child: AnimatedOpacity(
+              opacity: refreshing ? .55 : 1,
+              duration: const Duration(milliseconds: 150),
+              child: MediaQuery.sizeOf(context).width >= 720
+                  ? ResponsiveGrid(
+                      minItemWidth: 340,
+                      spacing: 12,
+                      children: [for (final person in people) card(person)],
+                    )
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (final person in people) ...[
+                          card(person),
+                          const SizedBox(height: 10),
+                        ],
+                      ],
                     ),
-                ],
-              )
-            else
-              for (final person in group.people) ...[
-                _DirectoryPersonCard(
-                  person: person,
-                  controller: controller,
-                  driverView: widget.driverView,
-                  tripDirection: widget.selectedTrip?.transportDirection,
-                  tripPassenger: filter == 'trip'
-                      ? widget.tripPassengers
-                            ?.where((item) => item.userId == person.id)
-                            .firstOrNull
-                      : null,
+            ),
+          ),
+        if (people.isNotEmpty && controller.directoryError != null)
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    controller.directoryError!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
                 ),
-                const SizedBox(height: 10),
+                IconButton(
+                  key: const ValueKey('team-retry'),
+                  tooltip: s.m606,
+                  onPressed: refreshing ? null : _refresh,
+                  icon: const Icon(Icons.refresh_rounded),
+                ),
               ],
-            const SizedBox(height: 12),
-          ],
+            ),
+          ),
+        if (_ready && controller.directoryTotal > 0) ...[
+          const SizedBox(height: 14),
+          Pager(
+            id: 'team',
+            page: controller.directoryPage,
+            pages: controller.directoryPages,
+            total: controller.directoryTotal,
+            loading: refreshing,
+            onPage: _openPage,
+          ),
+        ],
       ],
     );
   }
-}
-
-class _DirectoryGroup {
-  const _DirectoryGroup(this.title, this.people);
-
-  final String title;
-  final List<DirectoryPerson> people;
 }
 
 class _DirectoryFailure extends StatelessWidget {
@@ -454,6 +492,7 @@ class _DirectoryFailure extends StatelessWidget {
 
 class _DirectoryPersonCard extends StatelessWidget {
   const _DirectoryPersonCard({
+    super.key,
     required this.person,
     required this.controller,
     required this.driverView,
@@ -995,33 +1034,38 @@ class _DirectoryAvatar extends StatefulWidget {
 
 class _DirectoryAvatarState extends State<_DirectoryAvatar> {
   Future<Uint8List?>? _image;
+  String? _requestedUrl;
 
-  @override
-  void initState() {
-    super.initState();
-    _image = widget.controller.loadDirectoryAvatar(widget.person.avatarUrl);
+  /// The photo is asked for only once the avatar is on screen. A long list
+  /// builds all of its rows at once, and most of them are never scrolled to.
+  void _loadWhen(bool visible) {
+    final url = widget.person.avatarUrl;
+    if (!visible || url == _requestedUrl) return;
+    _requestedUrl = url;
+    _image = widget.controller.loadDirectoryAvatar(url);
   }
 
   @override
-  void didUpdateWidget(covariant _DirectoryAvatar oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.person.avatarUrl != widget.person.avatarUrl) {
-      _image = widget.controller.loadDirectoryAvatar(widget.person.avatarUrl);
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<Uint8List?>(
-    future: _image,
-    builder: (context, snapshot) {
-      final image = snapshot.data;
-      return CircleAvatar(
-        radius: widget.radius,
-        foregroundImage: image == null ? null : MemoryImage(image),
-        child: Text(
-          widget.person.initials,
-          style: TextStyle(fontSize: widget.radius <= 20 ? 13 : null),
+  Widget build(BuildContext context) => WhenVisible(
+    builder: (context, visible) {
+      _loadWhen(visible);
+      return FutureBuilder<Uint8List?>(
+        future: _image,
+        // A photo downloaded earlier shows at once, on screen or not.
+        initialData: widget.controller.keptDirectoryAvatar(
+          widget.person.avatarUrl,
         ),
+        builder: (context, snapshot) {
+          final image = snapshot.data;
+          return CircleAvatar(
+            radius: widget.radius,
+            foregroundImage: image == null ? null : MemoryImage(image),
+            child: Text(
+              widget.person.initials,
+              style: TextStyle(fontSize: widget.radius <= 20 ? 13 : null),
+            ),
+          );
+        },
       );
     },
   );

@@ -4,6 +4,20 @@ import '../../localization/app_localizations.dart';
 import '../theme/surface_theme.dart';
 import 'admin_components.dart';
 
+/// Asks for a time, typed in on a 24-hour clock - the clock every time in
+/// transport is shown on. A device set to a 12-hour clock would otherwise
+/// refuse an hour past noon.
+Future<TimeOfDay?> showClockPicker(BuildContext context, TimeOfDay initial) =>
+    showTimePicker(
+      context: context,
+      initialTime: initial,
+      initialEntryMode: TimePickerEntryMode.input,
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context).copyWith(alwaysUse24HourFormat: true),
+        child: child!,
+      ),
+    );
+
 /// Bounded form surface: only the body scrolls, actions remain above the keyboard.
 class TransportEditorDialog extends StatelessWidget {
   const TransportEditorDialog({

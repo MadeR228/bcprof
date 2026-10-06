@@ -33,6 +33,7 @@ Future<void> showDriverRouteAction(
       ),
     );
     await controller.refreshDriverAssignments();
+    if (handover) await controller.refreshHandoverRequests();
   }
 }
 

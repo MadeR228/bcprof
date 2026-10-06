@@ -18,7 +18,6 @@ import '../widgets/admin/admin_mobile.dart';
 import '../widgets/bc_logo.dart';
 import '../widgets/employee/employee_mobile.dart';
 import '../widgets/floating_mobile_navigation.dart';
-import '../widgets/page_widgets.dart';
 
 class DashboardShell extends StatefulWidget {
   const DashboardShell({super.key, required this.controller});
@@ -190,21 +189,17 @@ class _DashboardShellState extends State<DashboardShell> {
     setState(() => index = value);
   }
 
-  int get _pendingRequestCount =>
-      widget.controller.pendingShiftRequests.length +
-      widget.controller.pendingAdvanceRequests.length +
-      widget.controller.pendingOvertimeRequests.length +
-      widget.controller.sickLeaveRequests
-          .where((r) => r.status == 'pending')
-          .length;
+  // Counted by the server: the requests themselves are read a page at a time.
+  int get _pendingRequestCount => widget.controller.requestCounts.pending;
 
   Widget _adminNavigationIcon(
     int destination,
     IconData icon, {
     bool selected = false,
-  }) => Badge(
-    isLabelVisible: destination == 0 && _pendingRequestCount > 0,
-    child: FloatingNavigationIcon(icon: icon, selected: selected),
+  }) => FloatingNavigationIcon(
+    icon: icon,
+    selected: selected,
+    showBadge: destination == 0 && _pendingRequestCount > 0,
   );
 
   List<_Destination> _destinations(AccountKind kind, S l10n) => switch (kind) {
@@ -217,7 +212,6 @@ class _DashboardShellState extends State<DashboardShell> {
         Icons.event_repeat_outlined,
         Icons.event_repeat,
       ),
-      _Destination(l10n.routes, Icons.route_outlined, Icons.route),
       _Destination(
         l10n.transport,
         Icons.directions_bus_outlined,
@@ -257,12 +251,11 @@ class _DashboardShellState extends State<DashboardShell> {
           mainAxisSize: MainAxisSize.min,
           children: [_announcementsButton, _mobileNotifications],
         ),
-        onRequests: () => _selectAdminDestination(7),
+        onRequests: () => _selectAdminDestination(6),
       ),
       AdminUsersPage(controller: widget.controller),
       AdminDirectoriesPage(controller: widget.controller),
       AdminShiftsPage(controller: widget.controller),
-      AdminRoutesPage(controller: widget.controller),
       AdminTransportPage(controller: widget.controller),
       AdminTrackingPage(controller: widget.controller),
       AdminRequestsPage(controller: widget.controller),
@@ -305,7 +298,7 @@ class _DashboardShellState extends State<DashboardShell> {
     ],
   };
 
-  Widget _mobileAdminNavigation(
+  NavigationBar _mobileAdminNavigation(
     BuildContext context,
     List<_Destination> destinations,
   ) {
@@ -319,40 +312,46 @@ class _DashboardShellState extends State<DashboardShell> {
           _selectAdminDestination(primary[value]);
           return;
         }
+        final l10n = S.of(context);
+        final pending = _pendingRequestCount;
+        AdminMoreEntry entry(int i, String hint) => AdminMoreEntry(
+          index: i,
+          icon: destinations[i].icon,
+          label: destinations[i].label,
+          hint: hint,
+        );
+        // No title or close button: the sheet is dismissed by dragging it
+        // down or tapping outside.
         final chosen = await showModalBottomSheet<int>(
           context: context,
           showDragHandle: true,
           isScrollControlled: true,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           builder: (sheetContext) => SafeArea(
             key: const ValueKey('admin-more-menu'),
             child: ConstrainedBox(
               constraints: BoxConstraints(
-                maxHeight: MediaQuery.sizeOf(sheetContext).height * .75,
+                maxHeight: MediaQuery.sizeOf(sheetContext).height * .85,
               ),
-              child: ListView(
-                shrinkWrap: true,
-                padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-                children: [
-                  Padding(padding: const EdgeInsets.fromLTRB(12, 0, 12, 12)),
-                  ResponsiveGrid(
-                    minItemWidth: 140,
-                    children: [
-                      for (var i = 0; i < destinations.length; i++)
-                        if (!primary.contains(i))
-                          Badge.count(
-                            count: i == 7 ? _pendingRequestCount : 0,
-                            isLabelVisible: i == 7 && _pendingRequestCount > 0,
-                            child: AdminQuickAction(
-                              key: ValueKey('admin-more-destination-$i'),
-                              icon: destinations[i].icon,
-                              label: destinations[i].label,
-                              selected: index == i,
-                              onTap: () => Navigator.pop(sheetContext, i),
-                            ),
-                          ),
-                    ],
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 20),
+                child: AdminMoreMenu(
+                  requests: entry(
+                    6,
+                    pending > 0
+                        ? l10n.adminMoreRequestsPending
+                        : l10n.adminMoreRequestsNone,
                   ),
-                ],
+                  pendingRequests: pending,
+                  sections: [
+                    entry(2, l10n.adminMoreDirectoriesHint),
+                    entry(4, l10n.adminMoreTransportHint),
+                    entry(5, l10n.adminMoreMapHint),
+                    entry(7, l10n.adminMoreSettingsHint),
+                  ],
+                  selectedIndex: index,
+                  onSelected: (i) => Navigator.pop(sheetContext, i),
+                ),
               ),
             ),
           ),

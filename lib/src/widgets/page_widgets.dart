@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'bc_logo.dart';
+import 'theme/theme.dart';
 import 'admin/admin_mobile.dart';
 import 'employee/employee_mobile.dart';
 import 'equal_height_grid.dart';
@@ -13,6 +15,7 @@ class PageLayout extends StatelessWidget {
     this.actions = const [],
     this.titleLeading,
     this.titleTrailing,
+    this.overline,
     this.consistentStyle = false,
   });
 
@@ -22,6 +25,9 @@ class PageLayout extends StatelessWidget {
   final List<Widget> actions;
   final Widget? titleLeading;
   final Widget? titleTrailing;
+
+  /// A short brand line over the title; the home page uses it.
+  final String? overline;
 
   /// Common pages use the same layout regardless of their navigation shell.
   final bool consistentStyle;
@@ -34,6 +40,45 @@ class PageLayout extends StatelessWidget {
     final mobilePage =
         compact && (consistentStyle || employeeMobile || adminMobile);
     final hasSubtitle = subtitle != null && subtitle!.isNotEmpty;
+    // Mobile pages carry the BC mark next to their title.
+    final leading =
+        titleLeading ??
+        (mobilePage
+            ? Padding(
+                padding: const EdgeInsets.only(right: 8),
+                child: BcLogo(compact: true, size: overline == null ? 32 : 40),
+              )
+            : null);
+    Widget heading(TextStyle? style) {
+      final brand = overline;
+      if (brand == null) return Text(title, style: style);
+      final theme = Theme.of(context);
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            brand,
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w600,
+              letterSpacing: .4,
+              color: theme.brightness == Brightness.dark
+                  ? theme.colorScheme.primary
+                  : BcPalette.brandPurple,
+            ),
+          ),
+          const SizedBox(height: 1),
+          Text(
+            title,
+            style: theme.textTheme.titleLarge?.copyWith(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      );
+    }
+
     return CustomScrollView(
       keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
       slivers: [
@@ -56,16 +101,13 @@ class PageLayout extends StatelessWidget {
                         children: [
                           Row(
                             children: [
-                              if (titleLeading != null) ...[
-                                titleLeading!,
+                              if (leading != null) ...[
+                                leading,
                                 const SizedBox(width: 4),
                               ],
                               Expanded(
-                                child: Text(
-                                  title,
-                                  style: Theme.of(
-                                    context,
-                                  ).textTheme.headlineSmall,
+                                child: heading(
+                                  Theme.of(context).textTheme.headlineSmall,
                                 ),
                               ),
                               if (titleTrailing != null) ...[
@@ -93,19 +135,18 @@ class PageLayout extends StatelessWidget {
                         ],
                       );
                     }
-                    final heading = Column(
+                    final headingBlock = Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
                           children: [
-                            if (titleLeading != null) ...[
-                              titleLeading!,
+                            if (leading != null) ...[
+                              leading,
                               const SizedBox(width: 4),
                             ],
                             Expanded(
-                              child: Text(
-                                title,
-                                style: compact
+                              child: heading(
+                                compact
                                     ? Theme.of(context).textTheme.headlineSmall
                                     : Theme.of(
                                         context,
@@ -150,7 +191,7 @@ class PageLayout extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            heading,
+                            headingBlock,
                             const SizedBox(height: 18),
                             actionBar,
                           ],
@@ -160,7 +201,7 @@ class PageLayout extends StatelessWidget {
                     return Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(child: heading),
+                        Expanded(child: headingBlock),
                         if (actions.isNotEmpty) ...[
                           const SizedBox(width: 16),
                           actionBar,

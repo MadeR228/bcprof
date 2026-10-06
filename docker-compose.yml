@@ -118,6 +118,20 @@ services:
       - /migrations/038_trip_archive_notifications.sql
       - -f
       - /migrations/039_transport_history_retention.sql
+      - -f
+      - /migrations/040_overtime_actual_start.sql
+      - -f
+      - /migrations/041_request_updated_at.sql
+      - -f
+      - /migrations/042_list_revisions.sql
+      - -f
+      - /migrations/043_notifications_skip_actor.sql
+      - -f
+      - /migrations/044_trip_series.sql
+      - -f
+      - /migrations/045_advance_salary_month.sql
+      - -f
+      - /migrations/046_shared_stops_and_schedule_commute.sql
 
   api:
     build:

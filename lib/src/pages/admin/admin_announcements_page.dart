@@ -5,6 +5,7 @@ import '../../localization/app_localizations.dart';
 import '../../models/announcement_models.dart';
 import '../../models/models.dart';
 import '../../notifications/announcement_request_id.dart';
+import '../../widgets/debounce.dart';
 import '../../widgets/theme/surface_theme.dart';
 
 class AdminAnnouncementsPage extends StatefulWidget {
@@ -28,6 +29,18 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
   bool _busy = false;
   int _generation = 0;
   bool _closing = false;
+
+  /// Active shifts of the chosen workplace plus global ones; every active
+  /// shift while no workplace narrows the audience.
+  List<ShiftType> get _shiftChoices => widget.controller.shiftTypes
+      .where(
+        (shift) =>
+            shift.active &&
+            (_workplaceId == null ||
+                shift.workplaceId == null ||
+                shift.workplaceId == _workplaceId),
+      )
+      .toList(growable: false);
 
   @override
   void initState() {
@@ -57,9 +70,32 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
   @override
   void dispose() {
     widget.controller.removeListener(_checkSession);
+    _findGeneration += 1;
+    _findDebounce.cancel();
     _message.dispose();
     _search.dispose();
     super.dispose();
+  }
+
+  // The active people a typed text refers to. The server finds them: the
+  // page keeps no list of the staff to look through.
+  List<AppUser> _matches = const [];
+  late final _findDebounce = Debounce(widget.controller.searchDelay);
+  int _findGeneration = 0;
+
+  void _findPeople(String text) {
+    final generation = ++_findGeneration;
+    if (text.trim().isEmpty) {
+      _findDebounce.cancel();
+      setState(() => _matches = const []);
+      return;
+    }
+    _findDebounce.run(() async {
+      final found = await widget.controller.findUsers(text, limit: 50);
+      // An answer to an older text must not replace a newer one.
+      if (!mounted || generation != _findGeneration) return;
+      setState(() => _matches = found.items);
+    });
   }
 
   void _changed(VoidCallback update) => setState(() {
@@ -167,19 +203,6 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context), controller = widget.controller;
-    final users = controller.users.where((user) => user.active).toList();
-    final query = _search.text.trim().toLowerCase();
-    final matches = users
-        .where(
-          (user) =>
-              query.isNotEmpty &&
-              [
-                user.displayName,
-                user.login,
-                user.workplaceName ?? '',
-              ].any((value) => value.toLowerCase().contains(query)),
-        )
-        .toList();
     return Theme(
       data: compactSurfaceTheme(Theme.of(context)),
       child: Scaffold(
@@ -289,15 +312,25 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
                             ],
                             onChanged: _busy
                                 ? null
-                                : (value) => _changed(
-                                    () => _workplaceId = value == ''
-                                        ? null
-                                        : value,
-                                  ),
+                                : (value) => _changed(() {
+                                    _workplaceId = value == '' ? null : value;
+                                    // A shift of another workplace cannot
+                                    // stay selected.
+                                    if (!_shiftChoices.any(
+                                      (shift) => shift.id == _shiftTypeId,
+                                    )) {
+                                      _shiftTypeId = null;
+                                    }
+                                  }),
                           ),
                           const SizedBox(height: 12),
                           DropdownButtonFormField<String>(
-                            key: const ValueKey('announcement-shift'),
+                            // Rebuilt with the workplace, whose shifts differ.
+                            key: ValueKey(
+                              _workplaceId == null
+                                  ? 'announcement-shift'
+                                  : 'announcement-shift-$_workplaceId',
+                            ),
                             initialValue: _shiftTypeId ?? '',
                             isExpanded: true,
                             decoration: InputDecoration(
@@ -308,9 +341,7 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
                                 value: '',
                                 child: Text(s.announcementAny),
                               ),
-                              for (final shift in controller.shiftTypes.where(
-                                (shift) => shift.active,
-                              ))
+                              for (final shift in _shiftChoices)
                                 DropdownMenuItem(
                                   value: shift.id,
                                   child: Text(
@@ -359,16 +390,18 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
                               labelText: s.announcementSearch,
                               prefixIcon: const Icon(Icons.search),
                             ),
-                            onChanged: (_) => setState(() {}),
+                            onChanged: _findPeople,
                           ),
                           const SizedBox(height: 8),
                           Text(s.announcementSelected(_selected.length)),
                           Wrap(
                             spacing: 6,
                             children: [
-                              for (final user in users.where(
-                                (user) => _selected.contains(user.id),
-                              ))
+                              // Chosen from search answers, so each is known.
+                              for (final user
+                                  in _selected
+                                      .map(controller.knownUser)
+                                      .whereType<AppUser>())
                                 InputChip(
                                   label: Text(user.displayName),
                                   onDeleted: _busy
@@ -379,7 +412,7 @@ class _AdminAnnouncementsPageState extends State<AdminAnnouncementsPage> {
                                 ),
                             ],
                           ),
-                          for (final user in matches.take(50))
+                          for (final user in _matches)
                             CheckboxListTile(
                               key: ValueKey('announcement-user-${user.id}'),
                               contentPadding: EdgeInsets.zero,

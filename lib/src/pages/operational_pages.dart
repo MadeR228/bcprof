@@ -6,15 +6,19 @@ import 'package:flutter/material.dart';
 import '../app_controller.dart';
 import '../localization/app_localizations.dart';
 import '../localization/driver_location_sharing.dart';
+import '../models/advance_rules.dart';
+import '../models/extra_shift.dart';
 import '../models/models.dart';
 import '../models/transport_models.dart';
 import '../widgets/app_dialog.dart';
 import '../widgets/driver/driver_shift_trips.dart';
 import '../widgets/driver/driver_tracking.dart';
 import '../widgets/employee/employee_mobile.dart';
+import '../widgets/employee/overtime_request_dialog.dart';
 import '../widgets/employee/schedule_export_button.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/payment_timing.dart';
+import '../widgets/theme/theme.dart';
 import 'payroll_history_page.dart';
 import 'shift_history_page.dart';
 
@@ -86,14 +90,8 @@ class WorkerHomePage extends StatelessWidget {
       return total + completedBase + completedExtras;
     });
     final accruedGrossIncomeMinor = accruedMinutes * user.hourlyRateMinor ~/ 60;
-    final fallbackAdvanceDeduction = _approvedAdvancesForMonth(
-      controller.advanceRequests,
-      now,
-    );
     final fallbackPayableIncome =
-        accruedGrossIncomeMinor -
-        (user.isHome ? user.homeMonthlyFeeMinor : 0) -
-        fallbackAdvanceDeduction;
+        accruedGrossIncomeMinor - (user.isHome ? user.homeMonthlyFeeMinor : 0);
     final personalPayroll = controller.myPayrollReport?.items
         .where((row) => row.userId == user.id)
         .firstOrNull;
@@ -106,9 +104,10 @@ class WorkerHomePage extends StatelessWidget {
         : user.isHome
         ? user.homeMonthlyFeeMinor
         : 0;
+    // Advances are counted by the server's payroll only.
     final displayedAdvanceDeduction = hasPayroll
         ? personalPayroll.advanceDeductionMinor
-        : fallbackAdvanceDeduction;
+        : 0;
     final displayedPayableIncome = hasPayroll
         ? personalPayroll.workerTotalIncomeMinor
         : fallbackPayableIncome;
@@ -118,44 +117,31 @@ class WorkerHomePage extends StatelessWidget {
     final displayedAccruedMinutes = hasPayroll
         ? personalPayroll.accrued.totalMinutes
         : accruedMinutes;
-    final boardingAssignment = controller.myRouteStopAssignment;
-    var transportRoute = controller.routes
-        .where((route) => route.id == boardingAssignment?.routeId)
-        .firstOrNull;
-    var boardingStop = transportRoute?.allStops
-        .where((stop) => stop.id == boardingAssignment?.routeStopId)
-        .firstOrNull;
-    final teamCount =
-        controller.directoryFeed?.items
-            .where((person) => !person.isSelf && person.sameShift)
-            .length ??
-        0;
+    // The stop of the worker today and the trip he rides today. The server
+    // lists a worker only the trips he is a passenger of, each with the stop
+    // of that very trip he uses.
+    final myStop = controller.myStop;
+    // Counted by the server when the team directory was read.
+    final teamCount = controller.teamOnShiftCount ?? 0;
     final todayTransport = _preferredBoardingTrip(
-      _workerTrips(
-        controller,
-        transportRoute?.id,
-        controller.driverAssignments,
-        now,
-      ).where((trip) {
-        final arrival =
-            boardingStop == null ||
-                boardingStop.direction != trip.transportDirection
-            ? trip.departureDateTime
-            : trip.arrivalForStop(
-                boardingStop.id,
-                boardingStop.plannedOffsetMinutes,
-              );
+      _workerTrips(controller.driverAssignments, now).where((trip) {
+        final arrival = _myTime(trip);
         return arrival != null && dateOnly(arrival) == dateOnly(now);
       }).toList(),
-      boardingStop,
     );
-
-    transportRoute = transportRoute?.forDirection(
-      todayTransport?.transportDirection,
-    );
-    boardingStop = transportRoute?.stops
-        .where((stop) => stop.id == boardingAssignment?.routeStopId)
-        .firstOrNull;
+    final tripStop = todayTransport?.myStop;
+    // When today's bus reaches the worker's stop; null while no trip is
+    // assigned for today, or the trip does not pass the worker's stop.
+    final todayBusTime = tripStop == null
+        ? null
+        : todayTransport!.arrivalLabelAtStop(tripStop.stopId);
+    final boardingStopName = tripStop?.name ?? myStop?.stopName;
+    final boardingStopLabel = tripStop == null
+        ? myStop?.stopLabel
+        : [
+            tripStop.name,
+            tripStop.addressLabel,
+          ].where((part) => part.isNotEmpty).join(' · ');
     final mobile = EmployeeMobileScope.maybeOf(context);
     final incomeCard = MetricCard(
       icon: Icons.payments_outlined,
@@ -226,29 +212,247 @@ class WorkerHomePage extends StatelessWidget {
       label: Text(S.of(context).scheduleHistory),
     );
     if (mobile != null) {
+      final s = S.of(context);
+      final theme = Theme.of(context);
+      final colors = theme.colorScheme;
+      final busAt = tripStop == null
+          ? null
+          : todayTransport?.arrivalAtStop(tripStop.stopId);
+      final busIn = busAt?.difference(now);
+      final stopName = boardingStopName;
+      Widget quick(
+        String key,
+        IconData icon,
+        String label,
+        VoidCallback? onTap,
+      ) {
+        final brand = theme.brightness == Brightness.dark
+            ? colors.primary
+            : BcPalette.brandPurple;
+        return Expanded(
+          child: Opacity(
+            opacity: onTap == null ? .5 : 1,
+            child: Card(
+              child: InkWell(
+                key: ValueKey(key),
+                onTap: onTap,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 88),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 6,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: brand.withValues(alpha: .12),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(icon, size: 18, color: brand),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          label,
+                          textAlign: TextAlign.center,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w500,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      }
+
       return PageLayout(
-        title: S.of(context).mobileGreeting(user.firstName),
+        title: s.mobileGreeting(user.firstName),
+        overline: 'BC Profession',
         titleTrailing: mobileHeaderAction,
-        subtitle: _todayLabel(),
         children: [
           ?absenceBanner,
-          _ShiftHero(day: displayedDay, nextDay: nextDay, user: user),
-          const SizedBox(height: 10),
-          SizedBox(width: double.infinity, child: scheduleButton),
-          const SizedBox(height: 16),
-          _MobileBoardingCard(
-            route: transportRoute,
-            stop: boardingStop,
-            boardingAssignment: boardingAssignment,
-            trip: todayTransport,
-            onTap: () => mobile.navigate(1),
+          _ShiftHero(
+            day: displayedDay,
+            nextDay: nextDay,
+            user: user,
+            // Today's bus sits inside the shift card and opens the commute.
+            footer: Material(
+              color: Colors.white.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(14),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                key: const ValueKey('mobile-boarding-card'),
+                onTap: () => mobile.navigate(1),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  child: LayoutBuilder(
+                    builder: (context, constraints) {
+                      final countdown = busIn == null || busIn.isNegative
+                          ? null
+                          : busIn.inMinutes < 90
+                          ? s.homeInMinutes(busIn.inMinutes)
+                          : s.homeInHours(busIn.inHours);
+                      const countdownStyle = TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      );
+                      // "In 45 min" stands beside the bus time; on a screen
+                      // too narrow to leave that time readable it goes below.
+                      var beside = false;
+                      if (countdown != null) {
+                        final scaler = MediaQuery.textScalerOf(context);
+                        final painter = TextPainter(
+                          text: TextSpan(
+                            text: countdown,
+                            style: DefaultTextStyle.of(
+                              context,
+                            ).style.merge(countdownStyle),
+                          ),
+                          maxLines: 1,
+                          textDirection: Directionality.of(context),
+                          textScaler: scaler,
+                        )..layout();
+                        beside =
+                            constraints.maxWidth -
+                                20 -
+                                10 -
+                                8 -
+                                painter.width.ceilToDouble() >=
+                            scaler.scale(_minBusTimeWidth);
+                        painter.dispose();
+                      }
+                      return Row(
+                        children: [
+                          const Icon(
+                            Icons.directions_bus_outlined,
+                            size: 20,
+                            color: Colors.white,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  // Today's trip only; without one the
+                                  // card says the time is still open.
+                                  todayBusTime == null
+                                      ? s.homeBusNotAssigned
+                                      : s.homeBusAt(todayBusTime),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                Text(
+                                  stopName == null ? s.m493 : s.m529(stopName),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Color(0xFFDDD6FE),
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                if (countdown != null && !beside)
+                                  Text(
+                                    countdown,
+                                    key: const ValueKey('home-bus-countdown'),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: countdownStyle,
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (countdown != null && beside) ...[
+                            const SizedBox(width: 8),
+                            Text(
+                              countdown,
+                              key: const ValueKey('home-bus-countdown'),
+                              style: countdownStyle,
+                            ),
+                          ],
+                        ],
+                      );
+                    },
+                  ),
+                ),
+              ),
+            ),
           ),
           const SizedBox(height: 12),
+          Text(
+            s.adminQuickActions.toUpperCase(),
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.onSurfaceVariant,
+              fontWeight: FontWeight.w600,
+              letterSpacing: .5,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              quick(
+                'home-quick-shift',
+                Icons.add_rounded,
+                s.m483,
+                // An extra shift repeats the worker's shift at a workplace.
+                user.workplaceId == null
+                    ? null
+                    : () => showExtraShiftRequestDialog(context, controller),
+              ),
+              const SizedBox(width: 10),
+              quick(
+                'home-quick-overtime',
+                Icons.schedule_rounded,
+                s.m218,
+                () => showOvertimeRequestDialog(context, controller),
+              ),
+              const SizedBox(width: 10),
+              quick(
+                'home-quick-advance',
+                Icons.account_balance_wallet_outlined,
+                s.advance,
+                () => showAdvanceRequestDialog(context, controller),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
           Row(
             children: [
               Expanded(child: requestsButton),
               const SizedBox(width: 8),
-              ScheduleExportButton(controller: controller),
+              // All shifts: an icon here; the PDF export stays on the
+              // schedule page itself.
+              IconButton(
+                key: const ValueKey('worker-shift-history'),
+                tooltip: s.scheduleHistory,
+                onPressed: () => Navigator.of(context).push<void>(
+                  MaterialPageRoute(
+                    builder: (_) => ShiftHistoryPage(controller: controller),
+                  ),
+                ),
+                icon: const Icon(Icons.calendar_month_outlined),
+              ),
               const SizedBox(width: 8),
               IconButton(
                 key: const ValueKey('worker-team-shortcut'),
@@ -301,11 +505,9 @@ class WorkerHomePage extends StatelessWidget {
             ),
           ),
           SectionHeader(trailing: historyButton),
-          if (controller.pendingShiftRequests.isNotEmpty) ...[
+          if (controller.pendingShiftRequest case final waiting?) ...[
             const SizedBox(height: 16),
-            _PendingShiftRequestCard(
-              request: controller.pendingShiftRequests.first,
-            ),
+            _PendingShiftRequestCard(request: waiting),
           ],
           if (approvedExtras.isNotEmpty) ...[
             const SizedBox(height: 16),
@@ -346,11 +548,9 @@ class WorkerHomePage extends StatelessWidget {
       children: [
         ?absenceBanner,
         _ShiftHero(day: displayedDay, nextDay: nextDay, user: user),
-        if (controller.pendingShiftRequests.isNotEmpty) ...[
+        if (controller.pendingShiftRequest case final waiting?) ...[
           const SizedBox(height: 16),
-          _PendingShiftRequestCard(
-            request: controller.pendingShiftRequests.first,
-          ),
+          _PendingShiftRequestCard(request: waiting),
         ],
         if (approvedExtras.isNotEmpty) ...[
           const SizedBox(height: 16),
@@ -408,18 +608,17 @@ class WorkerHomePage extends StatelessWidget {
                 iconColor: const Color(0xFF6D28D9),
               ),
             MetricCard(
+              key: const ValueKey('home-bus-card'),
               icon: Icons.directions_bus_rounded,
-              value: _boardingArrivalTime(
-                route: transportRoute,
-                stop: boardingStop,
-                assignment: boardingAssignment,
-                trip: todayTransport,
-              ),
+              value: todayBusTime ?? '—',
               label: S.of(context).m492,
-              note:
-                  boardingStop?.placeLabel ??
-                  boardingAssignment?.stopLabel ??
-                  S.of(context).m493,
+              // Without a stop there is nothing to schedule; with a stop
+              // but no trip today the card says the time is still open.
+              note: boardingStopLabel == null
+                  ? S.of(context).m493
+                  : todayBusTime == null
+                  ? S.of(context).homeBusNotAssigned
+                  : boardingStopLabel,
             ),
             MetricCard(
               icon: Icons.groups_2_outlined,
@@ -462,11 +661,15 @@ class _ShiftHero extends StatelessWidget {
     required this.day,
     required this.nextDay,
     required this.user,
+    this.footer,
   });
 
   final ShiftScheduleDay? day;
   final ShiftScheduleDay? nextDay;
   final AppUser user;
+
+  /// Shown at the bottom of the phone card: today's bus.
+  final Widget? footer;
 
   @override
   Widget build(BuildContext context) {
@@ -499,97 +702,164 @@ class _ShiftHero extends StatelessWidget {
         : S.of(context).m505(nextDay!.date, nextDay!.baseShift!.name);
 
     if (EmployeeMobileScope.maybeOf(context) != null) {
-      return Container(
+      const soft = Color(0xFFDDD6FE);
+      final workplace = shift?.workplaceName ?? user.workplaceName;
+      return ClipRRect(
         key: const ValueKey('mobile-shift-hero'),
-        width: double.infinity,
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(24),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF7433D9), Color(0xFF492099)],
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: StatusPill(
-                    label: shift?.name ?? absence ?? S.of(context).m276,
-                    color: Colors.white,
-                    icon: shift == null
-                        ? Icons.weekend_outlined
-                        : Icons.schedule_rounded,
+        borderRadius: BorderRadius.circular(22),
+        child: ColoredBox(
+          color: const Color(0xFF4C1D95),
+          child: Stack(
+            children: [
+              // The brand monogram, barely visible in the corner.
+              Positioned(
+                right: -14,
+                bottom: -34,
+                child: ExcludeSemantics(
+                  child: Text(
+                    'BC',
+                    textScaler: TextScaler.noScaling,
+                    style: TextStyle(
+                      fontSize: 150,
+                      height: 1,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: -8,
+                      color: Colors.white.withValues(alpha: .07),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
-                const Icon(
-                  Icons.calendar_month_outlined,
-                  color: Color(0xFFCDB6F4),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              day?.scheduleLabel ?? absence ?? S.of(context).m506,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                color: Colors.white,
-                fontSize: 32,
-                letterSpacing: -.7,
               ),
-            ),
-            const SizedBox(height: 6),
-            if ((day?.overtimeMinutes ?? 0) > 0)
-              Text(
-                S
-                    .of(context)
-                    .scheduleOvertime(
-                      formatWorkedMinutes(day!.overtimeMinutes),
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            S.of(context).homeShiftToday.toUpperCase(),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: soft,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              letterSpacing: .5,
+                            ),
+                          ),
+                        ),
+                        if (workplace != null) ...[
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: soft,
+                                borderRadius: BorderRadius.circular(8),
+                              ),
+                              child: Text(
+                                workplace,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Color(0xFF4C1D95),
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
-                style: _whiteMuted(context),
-              ),
-            Text(
-              shift?.workplaceName ?? user.workplaceName ?? S.of(context).m507,
-              style: const TextStyle(color: Color(0xFFE6DBFA), fontSize: 14),
-            ),
-            Text(
-              status,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-            if (shift != null) ...[
-              const SizedBox(height: 10),
-              LinearProgressIndicator(
-                value: progress,
-                minHeight: 5,
-                borderRadius: BorderRadius.circular(8),
-                backgroundColor: Colors.white.withValues(alpha: .18),
-                color: const Color(0xFFE0CFFF),
-                semanticsLabel: status,
-              ),
-              if (shift.breakMinutes > 0) ...[
-                const SizedBox(height: 10),
-                Text(
-                  S
-                      .of(context)
-                      .m508(
-                        shift.breakMinutes,
-                        formatWorkedMinutes(shift.paidDurationMinutes),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      crossAxisAlignment: WrapCrossAlignment.end,
+                      spacing: 10,
+                      runSpacing: 2,
+                      children: [
+                        Text(
+                          day?.scheduleLabel ?? absence ?? S.of(context).m506,
+                          style: Theme.of(context).textTheme.headlineMedium
+                              ?.copyWith(
+                                color: Colors.white,
+                                fontSize: 32,
+                                height: 1.05,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: -.7,
+                              ),
+                        ),
+                        if (shift != null)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 3),
+                            child: Text(
+                              shift.name,
+                              style: const TextStyle(color: soft, fontSize: 14),
+                            ),
+                          ),
+                      ],
+                    ),
+                    if ((day?.overtimeMinutes ?? 0) > 0) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        S
+                            .of(context)
+                            .scheduleOvertime(
+                              formatWorkedMinutes(day!.overtimeMinutes),
+                            ),
+                        style: _whiteMuted(context),
                       ),
-                  style: _whiteMuted(context),
+                    ],
+                    if (status.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        status,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                    if (shift != null) ...[
+                      const SizedBox(height: 8),
+                      LinearProgressIndicator(
+                        value: progress,
+                        minHeight: 5,
+                        borderRadius: BorderRadius.circular(8),
+                        backgroundColor: Colors.white.withValues(alpha: .18),
+                        color: const Color(0xFFE0CFFF),
+                        semanticsLabel: status,
+                      ),
+                      if (shift.breakMinutes > 0) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          S
+                              .of(context)
+                              .m508(
+                                shift.breakMinutes,
+                                formatWorkedMinutes(shift.paidDurationMinutes),
+                              ),
+                          style: _whiteMuted(context),
+                        ),
+                      ],
+                    ],
+                    if (shift == null || finished) ...[
+                      const SizedBox(height: 8),
+                      Text(nextLabel, style: _whiteMuted(context)),
+                    ],
+                    if (footer case final footer?) ...[
+                      const SizedBox(height: 12),
+                      footer,
+                    ],
+                  ],
                 ),
-              ],
+              ),
             ],
-            if (shift == null || finished) ...[
-              const SizedBox(height: 10),
-              Text(nextLabel, style: _whiteMuted(context)),
-            ],
-          ],
+          ),
         ),
       );
     }
@@ -705,7 +975,10 @@ class _ShiftHero extends StatelessWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text(shift?.startTime ?? '—', style: _whiteMuted(context)),
+                  Text(
+                    day?.displayedStartClock ?? '—',
+                    style: _whiteMuted(context),
+                  ),
                   Text(
                     day?.displayedEndClock ?? '—',
                     style: _whiteMuted(context),
@@ -768,36 +1041,26 @@ ShiftScheduleDay? _nextShiftDay(
 DateTime _shiftStart(ShiftScheduleDay day, ShiftType shift) {
   final date = DateTime.tryParse(day.date) ?? DateTime.now();
   final minutes = parseClockMinutes(shift.startTime) ?? 0;
-  return DateTime(date.year, date.month, date.day, minutes ~/ 60, minutes % 60);
+  return DateTime(
+    date.year,
+    date.month,
+    date.day,
+    minutes ~/ 60,
+    minutes % 60,
+  ).subtract(Duration(minutes: day.overtimeBeforeMinutes));
 }
 
-String _boardingArrivalTime({
-  required TransportRoute? route,
-  required RouteStop? stop,
-  required UserRouteStopAssignment? assignment,
-  DriverAssignment? trip,
-}) {
-  final stopId = stop?.id ?? assignment?.routeStopId;
-  final tripOffset =
-      stop?.plannedOffsetMinutes ?? assignment?.plannedOffsetMinutes;
-  if (trip != null && stopId != null && tripOffset != null) {
-    return trip.arrivalLabelForStop(stopId, tripOffset);
-  }
-  final publishedTime = stop?.arrivalTime ?? assignment?.arrivalTime;
-  if (publishedTime?.trim().isNotEmpty == true) return publishedTime!;
-  final offset = stop?.plannedOffsetMinutes ?? assignment?.plannedOffsetMinutes;
-  if (route == null || offset == null) return '—';
-  return arrivalTimeFromOffset(route.plannedDepartureTime, offset);
-}
+/// When the bus of [trip] is at the reader's own stop; its departure when
+/// the trip has no stop for him.
+DateTime? _myTime(DriverAssignment trip) =>
+    trip.arrivalAtStop(trip.myStopId) ?? trip.departureDateTime;
 
 class _MobileBoardingCard extends StatelessWidget {
   const _MobileBoardingCard({
     super.key,
-    this.route,
-    this.stop,
-    this.boardingAssignment,
+    this.stopName,
+    this.stopAddress,
     this.trip,
-    this.onTap,
     this.date,
     this.onPreviousDate,
     this.onNextDate,
@@ -808,11 +1071,11 @@ class _MobileBoardingCard extends StatelessWidget {
     this.onNextTrip,
   });
 
-  final TransportRoute? route;
-  final RouteStop? stop;
-  final UserRouteStopAssignment? boardingAssignment;
+  /// The worker's stop: the one of the trip shown, or the one assigned to
+  /// him when no trip is.
+  final String? stopName;
+  final String? stopAddress;
   final DriverAssignment? trip;
-  final VoidCallback? onTap;
 
   /// When set, a date switcher shares the line with the stop.
   final DateTime? date;
@@ -833,7 +1096,7 @@ class _MobileBoardingCard extends StatelessWidget {
       ).textTheme.labelMedium?.copyWith(color: scheme.onSurfaceVariant),
     );
     final stopName = Text(
-      stop?.name ?? boardingAssignment?.stopName ?? S.of(context).m513,
+      this.stopName ?? S.of(context).m513,
       maxLines: 2,
       overflow: TextOverflow.ellipsis,
       style: Theme.of(context).textTheme.titleMedium,
@@ -848,14 +1111,12 @@ class _MobileBoardingCard extends StatelessWidget {
             children: [label, const SizedBox(height: 3), stopName],
           ),
         ),
-        if (onTap != null) const Icon(Icons.chevron_right_rounded),
       ],
     );
     final selectedDate = date;
     return Card(
-      child: InkWell(
-        key: const ValueKey('mobile-boarding-card'),
-        onTap: onTap,
+      child: KeyedSubtree(
+        key: const ValueKey('commute-boarding-card'),
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
@@ -924,19 +1185,15 @@ class _MobileBoardingCard extends StatelessWidget {
                 ),
               const SizedBox(height: 12),
               Text(
-                (stop == null
-                        ? null
-                        : [stop!.address, stop!.city]
-                              .whereType<String>()
-                              .where((value) => value.isNotEmpty)
-                              .join(' · ')) ??
-                    boardingAssignment?.stopLabel ??
-                    S.of(context).m493,
+                stopAddress?.isNotEmpty == true
+                    ? stopAddress!
+                    : S.of(context).m493,
                 style: Theme.of(
                   context,
                 ).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
               ),
-              if (route != null) ...[
+              // A time is shown only for a trip assigned on the chosen day.
+              if (trip case final trip?) ...[
                 const SizedBox(height: 14),
                 const Divider(height: 1),
                 const SizedBox(height: 12),
@@ -947,18 +1204,17 @@ class _MobileBoardingCard extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          _boardingArrivalTime(
-                            route: route,
-                            stop: stop,
-                            assignment: boardingAssignment,
-                            trip: trip,
-                          ),
+                          // The time at the worker's own stop of this trip.
+                          trip.myStopId == null
+                              ? '—'
+                              : trip.arrivalLabelAtStop(trip.myStopId),
+                          key: const ValueKey('commute-my-stop-time'),
                           style: Theme.of(context).textTheme.headlineSmall
                               ?.copyWith(color: scheme.primary),
                         ),
-                        if ((trip?.delayMinutes ?? 0) > 0)
+                        if (trip.delayMinutes > 0)
                           Text(
-                            '+${trip!.delayMinutes} ${S.of(context).m330}',
+                            '+${trip.delayMinutes} ${S.of(context).m330}',
                             style: Theme.of(context).textTheme.labelMedium
                                 ?.copyWith(color: scheme.error),
                           ),
@@ -967,21 +1223,27 @@ class _MobileBoardingCard extends StatelessWidget {
                     const SizedBox(width: 12),
                     Expanded(
                       child: Text(
-                        trip == null
-                            ? S.of(context).mobileScheduledArrival
-                            : '${trip!.serviceDate} · ${trip!.shiftTypeName ?? route!.code}',
+                        '${trip.serviceDate} · ${trip.shiftTypeName ?? trip.routeLabel}\n${trip.inbound ? S.of(context).tripWorkplaceArrival : S.of(context).tripWorkplaceDeparture}: ${trip.clockLabel(trip.workplaceTime)}',
                         style: Theme.of(context).textTheme.bodySmall,
                       ),
                     ),
                   ],
                 ),
-                if (trip != null) ...[
+                if (trip.myStopId == null) ...[
                   const SizedBox(height: 8),
                   Text(
-                    '${trip!.driverName} · ${trip!.vehicleDisplayName}',
-                    style: Theme.of(context).textTheme.bodySmall,
+                    S.of(context).commuteNoStopOnTrip,
+                    key: const ValueKey('commute-no-stop-on-trip'),
+                    style: Theme.of(
+                      context,
+                    ).textTheme.bodySmall?.copyWith(color: scheme.error),
                   ),
                 ],
+                const SizedBox(height: 8),
+                Text(
+                  '${trip.driverName} · ${trip.vehicleDisplayName}',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ],
               if ((tripCount ?? 0) > 1) ...[
                 const SizedBox(height: 12),
@@ -1018,46 +1280,31 @@ class _MobileBoardingCard extends StatelessWidget {
   }
 }
 
+/// The trips the worker rides on [selectedDate], in the order they leave.
 List<DriverAssignment> _workerTrips(
-  AppController controller,
-  String? routeId,
   List<DriverAssignment> source,
   DateTime selectedDate,
 ) {
   final selectedDay = dateOnly(selectedDate);
-  final trips = source.where((trip) {
-    if (trip.serviceDate != selectedDay) return false;
-    if (trip.routeId != routeId ||
-        trip.status == DriverAssignmentStatus.cancelled) {
-      return false;
-    }
-    if (trip.shiftTypeId == null) return true;
-    final date = DateTime.tryParse(trip.shiftWorkDate ?? trip.serviceDate);
-    final day = date == null ? null : controller.shiftSchedule?.on(date);
-    return day == null ||
-        day.baseShift?.id == trip.shiftTypeId ||
-        day.approvedExtras.any(
-          (extra) => extra.shiftTypeName == trip.shiftTypeName,
-        );
-  }).toList();
+  final trips = source
+      .where(
+        (trip) =>
+            trip.isPassenger &&
+            trip.serviceDate == selectedDay &&
+            trip.status != DriverAssignmentStatus.cancelled,
+      )
+      .toList();
   trips.sort((a, b) => a.departureAt.compareTo(b.departureAt));
   return trips;
 }
 
-DriverAssignment? _preferredBoardingTrip(
-  List<DriverAssignment> trips,
-  RouteStop? stop,
-) {
+DriverAssignment? _preferredBoardingTrip(List<DriverAssignment> trips) {
   final now = DateTime.now();
-  DateTime? arrival(DriverAssignment trip) =>
-      stop == null || stop.direction != trip.transportDirection
-      ? trip.departureDateTime
-      : trip.arrivalForStop(stop.id, stop.plannedOffsetMinutes);
   return trips
           .where((trip) => trip.status == DriverAssignmentStatus.inProgress)
           .firstOrNull ??
       trips
-          .where((trip) => arrival(trip)?.isBefore(now) == false)
+          .where((trip) => _myTime(trip)?.isBefore(now) == false)
           .firstOrNull ??
       trips.lastOrNull;
 }
@@ -1198,14 +1445,8 @@ class _TransportPageState extends State<TransportPage> {
 
   @override
   Widget build(BuildContext context) {
-    final routes = widget.controller.routes;
-    final boardingAssignment = widget.controller.myRouteStopAssignment;
-    final baseRoute = routes
-        .where((item) => item.id == boardingAssignment?.routeId)
-        .firstOrNull;
+    final myStop = widget.controller.myStop;
     final trips = _workerTrips(
-      widget.controller,
-      baseRoute?.id,
       _selectedDayTrips ?? widget.controller.driverAssignments,
       selectedDate,
     );
@@ -1219,12 +1460,12 @@ class _TransportPageState extends State<TransportPage> {
             .firstOrNull ??
         trips.lastOrNull;
     final tripIndex = trips.indexWhere((trip) => trip.id == assignment?.id);
-    final route = assignment == null
-        ? null
-        : baseRoute?.forDirection(assignment.transportDirection);
-    final boardingStop = route?.stops
-        .where((item) => item.id == boardingAssignment?.routeStopId)
-        .firstOrNull;
+    // The stop of the trip shown that the worker uses, and every point of
+    // the trip in the order it is driven.
+    final tripStop = assignment?.myStop;
+    final points = assignment == null
+        ? const <Widget>[]
+        : _tripPoints(context, assignment);
 
     final sliderCard = GestureDetector(
       onHorizontalDragStart: (_) => _swipeDistance = 0,
@@ -1247,9 +1488,8 @@ class _TransportPageState extends State<TransportPage> {
         ),
         child: _MobileBoardingCard(
           key: ValueKey('boarding-${dateOnly(selectedDate)}-${assignment?.id}'),
-          route: route,
-          stop: boardingStop,
-          boardingAssignment: boardingAssignment,
+          stopName: tripStop?.name ?? myStop?.stopName,
+          stopAddress: tripStop?.addressLabel ?? myStop?.addressLabel,
           trip: assignment,
           date: selectedDate,
           onPreviousDate: () =>
@@ -1282,31 +1522,19 @@ class _TransportPageState extends State<TransportPage> {
     if (EmployeeMobileScope.maybeOf(context) != null) {
       return PageLayout(
         title: S.of(context).m518,
-        subtitle: route?.label ?? S.of(context).m519,
+        subtitle: S.of(context).relativeArrival,
         children: [
           sliderContent,
           const SizedBox(height: 16),
           DriverTrackingMapCard(controller: widget.controller),
-          if (route != null) ...[
+          if (assignment != null) ...[
             const SizedBox(height: 16),
             Card(
               child: ExpansionTile(
+                key: const ValueKey('commute-trip-points'),
                 leading: const Icon(Icons.alt_route_outlined),
-                title: Text(S.of(context).mobileRouteDetails),
-                children: [
-                  if (route.stops.isEmpty)
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(S.of(context).m531),
-                    ),
-                  for (final stop in route.stops)
-                    _ScheduledStopTile(
-                      stop: stop,
-                      departureTime: route.plannedDepartureTime,
-                      trip: assignment,
-                      isBoardingStop: stop.id == boardingStop?.id,
-                    ),
-                ],
+                title: Text(S.of(context).tripStops),
+                children: points,
               ),
             ),
           ],
@@ -1315,22 +1543,18 @@ class _TransportPageState extends State<TransportPage> {
     }
     return PageLayout(
       title: S.of(context).m518,
-      subtitle: boardingAssignment == null
+      subtitle: assignment == null
           ? S.of(context).m519
-          : route == null
-          ? S.of(context).m520
           : S
                 .of(context)
                 .m521(
-                  route.label,
-                  _tripDepartureLabel(assignment, route.plannedDepartureTime),
+                  assignment.routeLabel,
+                  _tripDepartureLabel(assignment, '—'),
                 ),
       actions: [
         StatusPill(
-          label: boardingAssignment == null || route == null
-              ? S.of(context).m522
-              : S.of(context).m510,
-          color: boardingAssignment == null || route == null
+          label: assignment == null ? S.of(context).m522 : S.of(context).m510,
+          color: assignment == null
               ? const Color(0xFFD97706)
               : const Color(0xFF0F766E),
           icon: Icons.schedule_outlined,
@@ -1340,181 +1564,122 @@ class _TransportPageState extends State<TransportPage> {
         sliderContent,
         const SizedBox(height: 16),
         DriverTrackingMapCard(controller: widget.controller),
-        if (route != null) ...[
+        if (assignment != null) ...[
           const SizedBox(height: 24),
-          SectionHeader(title: S.of(context).mobileRouteDetails),
+          SectionHeader(title: S.of(context).tripStops),
           Card(
-            child: route.stops.isEmpty
-                ? ListTile(
-                    contentPadding: EdgeInsets.all(20),
-                    title: Text(S.of(context).m531),
-                  )
-                : Column(
-                    children: [
-                      for (
-                        var index = 0;
-                        index < route.stops.length;
-                        index++
-                      ) ...[
-                        _ScheduledStopTile(
-                          stop: route.stops[index],
-                          trip: assignment,
-                          departureTime: route.plannedDepartureTime,
-                          isBoardingStop:
-                              route.stops[index].id == boardingStop?.id,
-                        ),
-                        if (index < route.stops.length - 1)
-                          const Divider(height: 1),
-                      ],
-                    ],
-                  ),
+            key: const ValueKey('commute-trip-points'),
+            child: Column(
+              children: [
+                for (final (index, point) in points.indexed) ...[
+                  point,
+                  if (index < points.length - 1) const Divider(height: 1),
+                ],
+              ],
+            ),
           ),
         ],
       ],
     );
   }
+
+  /// The points of a trip in the order they are driven: its stops, with the
+  /// workplace last on the way to work and first on the way back.
+  List<Widget> _tripPoints(BuildContext context, DriverAssignment trip) {
+    final workplace = _TripPointTile(
+      key: ValueKey('commute-point-workplace-${trip.id}'),
+      number: null,
+      name: trip.workplaceName,
+      address: trip.workplaceAddressLabel,
+      time: trip.clockLabel(trip.workplaceTime),
+      delayMinutes: trip.delayMinutes,
+    );
+    return [
+      if (!trip.inbound) workplace,
+      for (final (index, stop) in trip.stops.indexed)
+        _TripPointTile(
+          key: ValueKey('commute-point-${trip.id}-${stop.stopId}'),
+          number: index + 1,
+          name: stop.name,
+          address: stop.addressLabel,
+          time: trip.arrivalLabelAtStop(stop.stopId),
+          delayMinutes: trip.delayMinutes,
+          // Taken from this very trip, not from a list of routes.
+          mine: stop.stopId == trip.myStopId,
+        ),
+      if (trip.inbound) workplace,
+    ];
+  }
 }
 
-class _ScheduledStopTile extends StatelessWidget {
-  const _ScheduledStopTile({
-    required this.stop,
-    required this.departureTime,
-    this.isBoardingStop = false,
-    this.trip,
+/// One point of a trip a worker rides: a stop with the time the bus is
+/// there, or the workplace that ends the way to work and starts the way back.
+class _TripPointTile extends StatelessWidget {
+  const _TripPointTile({
+    super.key,
+    required this.number,
+    required this.name,
+    required this.address,
+    required this.time,
+    required this.delayMinutes,
+    this.mine = false,
   });
 
-  final RouteStop stop;
-  final String departureTime;
-  final bool isBoardingStop;
-  final DriverAssignment? trip;
+  /// The place of a stop in the order; null for the workplace.
+  final int? number;
+  final String name;
+  final String address;
+  final String time;
+  final int delayMinutes;
+
+  /// The worker's own stop of this trip.
+  final bool mine;
 
   @override
   Widget build(BuildContext context) {
-    if (EmployeeMobileScope.maybeOf(context) != null) {
-      final scheme = Theme.of(context).colorScheme;
-      return Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            CircleAvatar(
-              radius: 16,
-              child: Text(
-                '${stop.order}',
-                style: Theme.of(context).textTheme.labelMedium,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    stop.name,
-                    style: Theme.of(context).textTheme.titleSmall,
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    [stop.address, stop.city]
-                        .whereType<String>()
-                        .where((value) => value.isNotEmpty)
-                        .join(' · '),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 10,
-                    runSpacing: 6,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            trip?.arrivalLabelForStop(
-                                  stop.id,
-                                  stop.plannedOffsetMinutes,
-                                ) ??
-                                stop.arrivalTime ??
-                                arrivalTimeFromOffset(
-                                  departureTime,
-                                  stop.plannedOffsetMinutes,
-                                ),
-                            style: Theme.of(context).textTheme.titleMedium
-                                ?.copyWith(color: scheme.primary),
-                          ),
-                          if ((trip?.delayMinutes ?? 0) > 0)
-                            Text(
-                              '+${trip!.delayMinutes} ${S.of(context).m330}',
-                              style: Theme.of(context).textTheme.labelSmall
-                                  ?.copyWith(color: scheme.error),
-                            ),
-                        ],
-                      ),
-                      if (isBoardingStop)
-                        StatusPill(
-                          label: S.of(context).m534,
-                          color: scheme.primary,
-                        ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return ListTile(
-      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       leading: CircleAvatar(
-        backgroundColor: isBoardingStop
-            ? Theme.of(context).colorScheme.primaryContainer
-            : null,
-        child: Text('${stop.order}'),
+        radius: 16,
+        backgroundColor: mine ? scheme.primaryContainer : null,
+        child: number == null
+            ? const Icon(Icons.factory_outlined, size: 16)
+            : Text('$number', style: theme.textTheme.labelMedium),
       ),
-      title: Text(stop.name),
-      subtitle: Text(
-        [
-          stop.address,
-          stop.city,
-        ].whereType<String>().where((value) => value.isNotEmpty).join(' · '),
-      ),
-      trailing: Row(
+      title: Text(name),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          if (isBoardingStop) ...[
-            StatusPill(
-              label: S.of(context).m534,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            const SizedBox(width: 12),
-          ],
-          Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              Text(
-                trip?.arrivalLabelForStop(stop.id, stop.plannedOffsetMinutes) ??
-                    stop.arrivalTime ??
-                    arrivalTimeFromOffset(
-                      departureTime,
-                      stop.plannedOffsetMinutes,
-                    ),
-                style: Theme.of(context).textTheme.titleMedium,
+          if (address.isNotEmpty) Text(address),
+          if (mine)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: StatusPill(
+                key: const ValueKey('commute-my-stop'),
+                label: S.of(context).m512,
+                color: scheme.primary,
               ),
-              if ((trip?.delayMinutes ?? 0) > 0)
-                Text(
-                  '+${trip!.delayMinutes} ${S.of(context).m330}',
-                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                ),
-            ],
+            ),
+        ],
+      ),
+      trailing: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Text(
+            time,
+            style: theme.textTheme.titleMedium?.copyWith(
+              color: mine ? scheme.primary : null,
+            ),
           ),
+          if (delayMinutes > 0)
+            Text(
+              '+$delayMinutes ${S.of(context).m330}',
+              style: theme.textTheme.labelSmall?.copyWith(color: scheme.error),
+            ),
         ],
       ),
     );
@@ -1581,96 +1746,254 @@ class DriverRoutePage extends StatelessWidget {
   }
 }
 
+/// Requests an extra shift: the worker only picks a day off, and the shift is
+/// their own regular one, previewed from the schedule before sending.
 Future<void> showExtraShiftRequestDialog(
   BuildContext pageContext,
   AppController controller,
-  List<ShiftType> shiftTypes,
 ) async {
-  var date = DateTime.now().add(const Duration(days: 2));
-  var typeId = shiftTypes.first.id;
-  var requestNote = '';
-  await showDialog<void>(
+  final created = await showDialog<bool>(
     context: pageContext,
-    builder: (context) => StatefulBuilder(
-      builder: (context, setState) => AppDialog(
+    builder: (_) => _ExtraShiftRequestDialog(controller: controller),
+  );
+  if (created == true && pageContext.mounted) {
+    ScaffoldMessenger.of(
+      pageContext,
+    ).showSnackBar(SnackBar(content: Text(S.of(pageContext).m561)));
+  }
+}
+
+class _ExtraShiftRequestDialog extends StatefulWidget {
+  const _ExtraShiftRequestDialog({required this.controller});
+
+  final AppController controller;
+
+  @override
+  State<_ExtraShiftRequestDialog> createState() =>
+      _ExtraShiftRequestDialogState();
+}
+
+class _ExtraShiftRequestDialogState extends State<_ExtraShiftRequestDialog> {
+  DateTime _date = DateUtils.dateOnly(
+    DateTime.now().add(const Duration(days: 1)),
+  );
+  ExtraShiftResolution? _resolution;
+  String _note = '';
+  String? _error;
+  bool _loading = true;
+  bool _saving = false;
+  int _generation = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _preview(findDayOff: true);
+  }
+
+  /// Loads the shift the extra shift would repeat. On opening, a working day
+  /// is skipped forward to the nearest day off within two weeks.
+  Future<void> _preview({bool findDayOff = false}) async {
+    final generation = ++_generation;
+    setState(() {
+      _loading = true;
+      _resolution = null;
+      _error = null;
+    });
+    try {
+      final requested = _date;
+      var date = requested;
+      var resolution = await widget.controller.previewExtraShift(date);
+      for (
+        var step = 0;
+        findDayOff &&
+            step < 14 &&
+            resolution.problem == ExtraShiftProblem.onWorkday;
+        step++
+      ) {
+        date = date.add(const Duration(days: 1));
+        resolution = await widget.controller.previewExtraShift(date);
+      }
+      if (!mounted || generation != _generation) return;
+      // No free day nearby: report the day the worker actually asked about.
+      if (findDayOff && resolution.shift == null && date != requested) {
+        date = requested;
+        resolution = await widget.controller.previewExtraShift(date);
+        if (!mounted || generation != _generation) return;
+      }
+      setState(() {
+        _date = date;
+        _resolution = resolution;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted || generation != _generation) return;
+      setState(() {
+        _loading = false;
+        _error = S.of(context).extraShiftScheduleFailed;
+      });
+    }
+  }
+
+  Future<void> _submit() async {
+    if (_saving || _resolution?.shift == null) return;
+    FocusScope.of(context).unfocus();
+    setState(() {
+      _saving = true;
+      _error = null;
+    });
+    final created = await widget.controller.requestExtraShift(
+      workDate: _date,
+      requestNote: _note,
+    );
+    if (!mounted) return;
+    if (created) {
+      Navigator.of(context).pop(true);
+    } else {
+      setState(() {
+        _saving = false;
+        _error = widget.controller.error ?? S.of(context).e42;
+      });
+    }
+  }
+
+  String _problemText(S s, ExtraShiftProblem problem) => switch (problem) {
+    ExtraShiftProblem.onWorkday => s.extraShiftOnWorkday,
+    ExtraShiftProblem.unavailable => s.extraShiftUnavailable,
+    ExtraShiftProblem.exists => s.extraShiftExists,
+    ExtraShiftProblem.noSchedule => s.extraShiftNoSchedule,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final resolution = _resolution;
+    final shift = resolution?.shift;
+    final sourceDate = DateTime.tryParse(resolution?.sourceDate ?? '');
+    return PopScope(
+      canPop: !_saving,
+      child: AppDialog(
+        key: const ValueKey('extra-shift-request-dialog'),
         icon: Icons.event_available_outlined,
-        title: Text(S.of(context).m559),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            DropdownButtonFormField<String>(
-              isExpanded: true,
-              initialValue: typeId,
-              decoration: InputDecoration(labelText: S.of(context).m560),
-              items: [
-                for (final type in shiftTypes)
-                  DropdownMenuItem(
-                    value: type.id,
-                    child: Text(
-                      '${type.name} · ${type.scheduleLabel}',
-                      overflow: TextOverflow.ellipsis,
+        scrollable: true,
+        title: Text(s.m559),
+        content: SizedBox(
+          width: 440,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(s.extraShiftHint),
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                key: const ValueKey('extra-shift-date'),
+                onPressed: _saving
+                    ? null
+                    : () async {
+                        final today = DateUtils.dateOnly(DateTime.now());
+                        final selected = await showDatePicker(
+                          context: context,
+                          initialDate: _date,
+                          firstDate: today,
+                          lastDate: today.add(const Duration(days: 90)),
+                        );
+                        if (!mounted || selected == null) return;
+                        _date = DateUtils.dateOnly(selected);
+                        await _preview();
+                      },
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: Text(s.m235(_dateLabel(_date))),
+              ),
+              const SizedBox(height: 12),
+              if (_loading)
+                const LinearProgressIndicator()
+              else if (shift != null)
+                DecoratedBox(
+                  key: const ValueKey('extra-shift-preview'),
+                  decoration: BoxDecoration(
+                    color: colors.primaryContainer,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          color: colors.onPrimaryContainer,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                '${shift.name} · ${shift.scheduleLabel}',
+                                style: theme.textTheme.titleSmall?.copyWith(
+                                  color: colors.onPrimaryContainer,
+                                ),
+                              ),
+                              if (sourceDate != null) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  s.extraShiftAsRegular(_dateLabel(sourceDate)),
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: colors.onPrimaryContainer,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
+                )
+              else if (resolution?.problem case final problem?)
+                Text(
+                  _problemText(s, problem),
+                  key: const ValueKey('extra-shift-problem'),
+                  style: TextStyle(color: colors.error),
+                ),
+              if (shift != null) ...[
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey('extra-shift-note'),
+                  enabled: !_saving,
+                  onChanged: (value) => _note = value,
+                  maxLength: 500,
+                  maxLines: 2,
+                  decoration: InputDecoration(labelText: s.m314),
+                ),
               ],
-              onChanged: (value) => setState(() => typeId = value ?? typeId),
-            ),
-            const SizedBox(height: 14),
-            OutlinedButton.icon(
-              onPressed: () async {
-                final selected = await showDatePicker(
-                  context: context,
-                  initialDate: date,
-                  firstDate: DateTime.now(),
-                  lastDate: DateTime.now().add(const Duration(days: 90)),
-                );
-                if (context.mounted && selected != null) {
-                  setState(() => date = selected);
-                }
-              },
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: Text(S.of(context).m235(_dateLabel(date))),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              onChanged: (value) => requestNote = value,
-              maxLength: 500,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: S.of(context).m314),
-            ),
-          ],
+              if (_error != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(_error!, style: TextStyle(color: colors.error)),
+                ),
+            ],
+          ),
         ),
         actions: [
           TextButton(
-            onPressed: controller.actionLoading
-                ? null
-                : () => Navigator.pop(context),
-            child: Text(S.of(context).m62),
+            onPressed: _saving ? null : () => Navigator.pop(context),
+            child: Text(s.m62),
           ),
           FilledButton(
-            onPressed: controller.actionLoading
-                ? null
-                : () async {
-                    final created = await controller.requestExtraShift(
-                      shiftTypeId: typeId,
-                      workDate: date,
-                      requestNote: requestNote,
-                    );
-                    if (!context.mounted) return;
-                    if (created) {
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(pageContext).showSnackBar(
-                        SnackBar(content: Text(S.of(context).m561)),
-                      );
-                    }
-                  },
-            child: Text(S.of(context).m562),
+            key: const ValueKey('extra-shift-submit'),
+            onPressed: _saving || _loading || shift == null ? null : _submit,
+            child: Text(s.m562),
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 }
+
+/// The least room the bus time on the home card needs beside the countdown,
+/// before text scaling.
+const _minBusTimeWidth = 96.0;
 
 Future<void> showAdvanceRequestDialog(
   BuildContext pageContext,
@@ -1703,17 +2026,66 @@ class _AdvanceRequestDialogState extends State<_AdvanceRequestDialog> {
   bool saving = false;
 
   @override
+  void initState() {
+    super.initState();
+    // What can be taken changes with every decision, with what is earned and
+    // on the day last month's salary is paid; the figures at hand are shown
+    // until the fresh ones arrive.
+    widget.controller.refreshAdvanceBalance().whenComplete(() {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
   void dispose() {
     amountController.dispose();
     noteController.dispose();
     super.dispose();
   }
 
+  /// The figures of the salary the advance is taken from, as the server
+  /// counts them: last month's until it is paid, then this month's. Without
+  /// them, this month's are put together from what is at hand; null when the
+  /// payroll is not known here either, and the server makes the decision.
+  AdvanceBalance? get _balance {
+    final controller = widget.controller;
+    if (controller.advanceBalance case final counted?) return counted;
+    final row = controller.myPayrollReport?.items.firstOrNull;
+    if (row == null) return null;
+    return AdvanceBalance(
+      payableMinor: row.workerTotalIncomeMinor,
+      approvedMinor: row.advanceDeductionMinor,
+    );
+  }
+
+  // Only whole thousands can be requested.
+  int? get _available => _balance?.availableRoundMinor;
+
+  String _problemText(S s, AdvanceProblem problem) => switch (problem) {
+    AdvanceProblem.notRound => s.advanceNotRound,
+    AdvanceProblem.belowMinimum => s.advanceBelowMinimum,
+    AdvanceProblem.aboveMaximum => s.advanceAboveMaximum,
+    AdvanceProblem.notEarned => s.advanceNotEarned,
+    AdvanceProblem.limitReached => s.advanceLimitReached,
+    AdvanceProblem.exceedsEarned => s.advanceExceedsEarned,
+  };
+
+  /// Why the typed amount cannot be requested, or null when it can.
+  String? _problem(S s, int? amountMinor) {
+    if (amountMinor == null) return s.advanceAmountInvalid;
+    // Earnings unknown here: only the fixed bounds are checked.
+    final balance =
+        _balance ?? const AdvanceBalance(payableMinor: maxAdvanceMinor);
+    final problem = balance.problemFor(amountMinor);
+    return problem == null ? null : _problemText(s, problem);
+  }
+
   Future<void> _submit() async {
     if (saving || widget.controller.actionLoading) return;
     final amountMinor = parseKcMinor(amountController.text);
-    if (amountMinor == null || amountMinor < 1 || amountMinor > 100000000) {
-      setState(() => validationError = S.of(context).advanceAmountInvalid);
+    final problem = _problem(S.of(context), amountMinor);
+    if (problem != null) {
+      setState(() => validationError = problem);
       return;
     }
     setState(() {
@@ -1722,7 +2094,7 @@ class _AdvanceRequestDialogState extends State<_AdvanceRequestDialog> {
       saveError = null;
     });
     final created = await widget.controller.requestAdvance(
-      amountMinor: amountMinor,
+      amountMinor: amountMinor!,
       requestNote: noteController.text,
     );
     if (!mounted) return;
@@ -1738,89 +2110,379 @@ class _AdvanceRequestDialogState extends State<_AdvanceRequestDialog> {
     }
   }
 
-  @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: !saving,
-    child: AppDialog(
-      icon: Icons.account_balance_wallet_outlined,
-      title: Text(S.of(context).requestAdvance),
-      scrollable: true,
-      content: SizedBox(
-        width: 420,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              S.of(context).advanceRequestHint,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
-            const SizedBox(height: 20),
-            TextField(
-              key: const ValueKey('advance-amount'),
-              controller: amountController,
-              enabled: !saving,
-              textInputAction: TextInputAction.next,
-              keyboardType: const TextInputType.numberWithOptions(
-                decimal: true,
+  void _setAmount(int minor) => setState(() {
+    amountController.text = formatKcInput(minor);
+    validationError = null;
+  });
+
+  Widget _quick(BuildContext context, String label, int minor, String key) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final available = _available;
+    final enabled =
+        !saving &&
+        minor >= minAdvanceMinor &&
+        (available == null || minor <= available);
+    final selected = enabled && parseKcMinor(amountController.text) == minor;
+    return Expanded(
+      child: Opacity(
+        opacity: enabled ? 1 : .45,
+        child: Material(
+          key: ValueKey(key),
+          color: selected ? colors.primary : colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+            side: selected
+                ? BorderSide.none
+                : BorderSide(color: colors.outlineVariant),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: enabled ? () => _setAmount(minor) : null,
+            child: SizedBox(
+              height: 44,
+              child: Center(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  softWrap: false,
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+                    color: selected ? colors.onPrimary : null,
+                  ),
+                ),
               ),
-              autofocus: true,
-              decoration: InputDecoration(
-                labelText: S.of(context).advanceAmount,
-                errorText: validationError,
-                suffixText: 'Kč',
-              ),
             ),
-            const SizedBox(height: 14),
-            TextField(
-              key: const ValueKey('advance-note'),
-              controller: noteController,
-              enabled: !saving,
-              maxLength: 1_000,
-              maxLines: 2,
-              decoration: InputDecoration(labelText: S.of(context).advanceNote),
-            ),
-            if (saveError case final error?) ...[
-              const SizedBox(height: 12),
-              Text(
-                error,
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
-              ),
-            ],
-          ],
+          ),
         ),
       ),
-      actions: [
-        TextButton(
-          onPressed: saving ? null : () => Navigator.pop(context),
-          child: Text(S.of(context).m62),
-        ),
-        FilledButton(
-          key: const ValueKey('advance-submit'),
-          onPressed: saving ? null : _submit,
-          child: saving
-              ? const SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : Text(S.of(context).requestAdvance),
-        ),
-      ],
-    ),
-  );
-}
+    );
+  }
 
-int _approvedAdvancesForMonth(List<AdvanceRequest> requests, DateTime date) {
-  return requests
-      .where((request) {
-        final reviewed = DateTime.tryParse(request.reviewedAt ?? '')?.toLocal();
-        return request.status == AdvanceRequestStatus.approved &&
-            reviewed != null &&
-            reviewed.year == date.year &&
-            reviewed.month == date.month;
-      })
-      .fold<int>(0, (total, request) => total + request.amountMinor);
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final balance = _balance;
+    final available = balance?.availableRoundMinor;
+    final closedBy = balance?.closedBy;
+    final unavailable = closedBy != null;
+    // The salary the advance is taken from, and the day it is paid when it
+    // is last month's.
+    final month = salaryMonthLabel(
+      balance?.salaryMonth ?? dateOnly(DateTime.now()).substring(0, 7),
+    );
+    final paidOn = DateTime.tryParse(balance?.paymentOn ?? '');
+    final amountMinor = parseKcMinor(amountController.text);
+    final valid = _problem(s, amountMinor) == null;
+    final caption = theme.textTheme.labelMedium?.copyWith(
+      color: colors.onSurfaceVariant,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .5,
+    );
+    return PopScope(
+      canPop: !saving,
+      child: AppDialog(
+        icon: Icons.account_balance_wallet_outlined,
+        title: Text(s.requestAdvance),
+        scrollable: true,
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 4),
+              if (balance != null && available != null) ...[
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.primary.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    s.advanceAvailableLabel.toUpperCase(),
+                                    style: caption?.copyWith(
+                                      color: colors.onSurface,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    s.advanceAvailableHint(
+                                      month,
+                                      formatKc(balance.payableMinor),
+                                    ),
+                                    key: const ValueKey('advance-salary'),
+                                    style: theme.textTheme.bodySmall?.copyWith(
+                                      fontSize: 13,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                            Text(
+                              '${formatKc(available)} Kč',
+                              key: const ValueKey('advance-available'),
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                        if (paidOn != null) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            s.advancePaidOnHint(month, _dateLabel(paidOn)),
+                            key: const ValueKey('advance-paid-on'),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontSize: 13,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              if (unavailable) ...[
+                DecoratedBox(
+                  key: const ValueKey('advance-unavailable'),
+                  decoration: BoxDecoration(
+                    color: dark
+                        ? const Color(0xFF33270F)
+                        : const Color(0xFFFBF3E4),
+                    border: Border.all(color: const Color(0xFFB98A3E)),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    child: DefaultTextStyle.merge(
+                      style: TextStyle(
+                        color: dark
+                            ? const Color(0xFFF0D9A8)
+                            : const Color(0xFF6B4A12),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(
+                            Icons.info_outline_rounded,
+                            size: 20,
+                            color: dark
+                                ? const Color(0xFFF0D9A8)
+                                : const Color(0xFF7A5210),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  s.advanceUnavailableTitle,
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(height: 3),
+                                Text(
+                                  // Not earned yet, or the limit is used up.
+                                  closedBy == AdvanceProblem.limitReached
+                                      ? s.advanceLimitReached
+                                      : s.advanceUnavailableBody,
+                                  style: const TextStyle(fontSize: 13),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 14),
+              ],
+              Opacity(
+                opacity: unavailable ? .55 : 1,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    border: Border.all(color: colors.outlineVariant),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          s.advanceAmountLabel.toUpperCase(),
+                          style: caption,
+                        ),
+                        const SizedBox(height: 8),
+                        TextField(
+                          key: const ValueKey('advance-amount'),
+                          controller: amountController,
+                          enabled: !saving && !unavailable,
+                          textInputAction: TextInputAction.next,
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          autofocus: !unavailable,
+                          onChanged: (_) =>
+                              setState(() => validationError = null),
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontWeight: FontWeight.w700,
+                          ),
+                          decoration: InputDecoration(
+                            hintText: '0',
+                            errorText: validationError,
+                            errorMaxLines: 3,
+                            suffixText: 'Kč',
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            _quick(
+                              context,
+                              '2 000',
+                              200000,
+                              'advance-quick-2000',
+                            ),
+                            const SizedBox(width: 6),
+                            _quick(
+                              context,
+                              '5 000',
+                              500000,
+                              'advance-quick-5000',
+                            ),
+                            const SizedBox(width: 6),
+                            _quick(
+                              context,
+                              '10 000',
+                              1000000,
+                              'advance-quick-10000',
+                            ),
+                            const SizedBox(width: 6),
+                            _quick(
+                              context,
+                              s.advanceAll,
+                              // Unknown earnings: nothing to take in full.
+                              available ?? 0,
+                              'advance-quick-all',
+                            ),
+                          ],
+                        ),
+                        if (available != null && !unavailable) ...[
+                          const SizedBox(height: 8),
+                          Text(
+                            s.advanceRange(
+                              formatKc(minAdvanceMinor),
+                              formatKc(available),
+                            ),
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              if (!unavailable) ...[
+                if (balance != null && valid) ...[
+                  const SizedBox(height: 14),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      border: Border.all(color: colors.outlineVariant),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              s.advanceRemaining,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Text(
+                            '${formatKc(balance.payableMinor - amountMinor!)} Kč',
+                            key: const ValueKey('advance-remaining'),
+                            style: theme.textTheme.titleMedium?.copyWith(
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 14),
+                TextField(
+                  key: const ValueKey('advance-note'),
+                  controller: noteController,
+                  enabled: !saving,
+                  maxLength: 1_000,
+                  maxLines: 2,
+                  decoration: InputDecoration(labelText: s.advanceNote),
+                ),
+              ],
+              if (saveError case final error?) ...[
+                const SizedBox(height: 12),
+                Text(error, style: TextStyle(color: colors.error)),
+              ],
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: saving ? null : () => Navigator.pop(context),
+            child: Text(s.m62),
+          ),
+          FilledButton(
+            key: const ValueKey('advance-submit'),
+            onPressed: saving || unavailable ? null : _submit,
+            child: saving
+                ? const SizedBox(
+                    width: 20,
+                    height: 20,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : Text(s.requestAdvance),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 String _dateLabel(DateTime value) =>
