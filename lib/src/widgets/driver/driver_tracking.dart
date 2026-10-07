@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
@@ -272,7 +273,9 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
                             message:
                                 '${location.displayName}\n${location.routeLabel}',
                             child: GestureDetector(
-                              key: ValueKey('driver-marker-${location.driverId}'),
+                              key: ValueKey(
+                                'driver-marker-${location.driverId}',
+                              ),
                               behavior: HitTestBehavior.opaque,
                               onTap: () => _selectDriver(location.driverId),
                               child: Center(
@@ -280,7 +283,9 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
                                   width: 34,
                                   height: 34,
                                   decoration: BoxDecoration(
-                                    color: Theme.of(context).colorScheme.primary,
+                                    color: Theme.of(
+                                      context,
+                                    ).colorScheme.primary,
                                     shape: BoxShape.circle,
                                     border: Border.all(
                                       color: Colors.white,
@@ -293,10 +298,10 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
                                       ),
                                     ],
                                   ),
-                                  child: const Icon(
-                                    Icons.directions_bus_rounded,
-                                    color: Colors.white,
-                                    size: 18,
+                                  child: _DriverBadge(
+                                    location: location,
+                                    controller: widget.controller,
+                                    size: 30,
                                   ),
                                 ),
                               ),
@@ -327,9 +332,11 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
                 children: [
                   for (final location in locations)
                     ActionChip(
-                      avatar: const Icon(
-                        Icons.directions_bus_rounded,
-                        size: 18,
+                      key: ValueKey('driver-chip-${location.driverId}'),
+                      avatar: _DriverBadge(
+                        location: location,
+                        controller: widget.controller,
+                        size: 24,
                       ),
                       label: Text(
                         '${location.displayName} · ${_locationAge(location)}',
@@ -344,6 +351,77 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
       ),
     );
   }
+}
+
+/// The profile picture of a driver as a round badge: the photo when the
+/// driver has one, the initials otherwise.
+class _DriverBadge extends StatefulWidget {
+  const _DriverBadge({
+    required this.location,
+    required this.controller,
+    required this.size,
+  });
+
+  final DriverLocation location;
+  final AppController controller;
+  final double size;
+
+  @override
+  State<_DriverBadge> createState() => _DriverBadgeState();
+}
+
+class _DriverBadgeState extends State<_DriverBadge> {
+  Future<Uint8List?>? _photo;
+  String? _requestedUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    // The map is drawn again with every position: the photo is asked for
+    // once, and again only when the driver changes it.
+    final url = widget.location.avatarUrl;
+    if (_photo == null || url != _requestedUrl) {
+      _requestedUrl = url;
+      _photo = widget.controller.loadDirectoryAvatar(url);
+    }
+    final scheme = Theme.of(context).colorScheme;
+    return FutureBuilder<Uint8List?>(
+      future: _photo,
+      initialData: widget.controller.keptDirectoryAvatar(url),
+      builder: (context, snapshot) {
+        final photo = snapshot.data;
+        return CircleAvatar(
+          radius: widget.size / 2,
+          backgroundColor: scheme.primary,
+          foregroundColor: scheme.onPrimary,
+          foregroundImage: photo == null ? null : MemoryImage(photo),
+          // The badge has one size whatever the size of the text is set to.
+          child: MediaQuery.withNoTextScaling(
+            child: Text(
+              _initials(widget.location.displayName),
+              maxLines: 1,
+              style: TextStyle(
+                fontSize: widget.size * .4,
+                fontWeight: FontWeight.w700,
+                height: 1,
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The first letters of the first two words of [name].
+String _initials(String name) {
+  final letters = name
+      .trim()
+      .split(RegExp(r'\s+'))
+      .where((part) => part.isNotEmpty)
+      .take(2)
+      .map((part) => part.characters.first.toUpperCase())
+      .join();
+  return letters.isEmpty ? '?' : letters;
 }
 
 String _locationAge(DriverLocation location) {

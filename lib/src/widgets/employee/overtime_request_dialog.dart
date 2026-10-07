@@ -30,6 +30,9 @@ class _OvertimeRequestDialog extends StatefulWidget {
 }
 
 class _OvertimeRequestDialogState extends State<_OvertimeRequestDialog> {
+  /// How far ahead a shift can be chosen; the same as for an extra shift.
+  static const _daysAhead = 90;
+
   DateTime _date = DateUtils.dateOnly(DateTime.now());
   ShiftType? _shift;
   TimeOfDay? _actualStart;
@@ -467,11 +470,16 @@ class _OvertimeRequestDialogState extends State<_OvertimeRequestDialog> {
                   onTap: _saving
                       ? null
                       : () async {
+                          // A shift still to come can be asked for as
+                          // well as one that is over.
+                          final today = DateUtils.dateOnly(DateTime.now());
                           final date = await showAppDatePicker(
                             context: context,
                             initialDate: _date,
                             firstDate: DateTime(2000),
-                            lastDate: DateUtils.dateOnly(DateTime.now()),
+                            lastDate: today.add(
+                              const Duration(days: _daysAhead),
+                            ),
                           );
                           if (!mounted || date == null) return;
                           _date = date;

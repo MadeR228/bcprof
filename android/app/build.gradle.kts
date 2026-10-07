@@ -6,7 +6,7 @@ plugins {
 }
 
 android {
-    namespace = "app.formeyou.bcprof.bcprof"
+    namespace = "app.formeyou.bcprof"
     // flutter_secure_storage compiles against Android API 37.
     // This only affects compilation; the supported device baseline remains minSdk 24.
     compileSdk = 37
@@ -24,7 +24,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "app.formeyou.bcprof.bcprof"
+        applicationId = "app.formeyou.bcprof"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         // url_launcher_android requires API 24+. Keeping the project at this

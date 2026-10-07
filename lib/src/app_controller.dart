@@ -4,6 +4,8 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import 'api/api_repository.dart';
+import 'api/avatar_cache.dart';
+import 'api/avatar_picture.dart';
 import 'api/session_store.dart';
 import 'localization/app_localizations.dart';
 import 'models/admin_overview.dart';
@@ -23,7 +25,9 @@ class AppController extends ChangeNotifier {
     this.repository, {
     SessionStore? sessionStore,
     NotificationDevice? notificationDevice,
+    AvatarCache? avatarCache,
   }) : sessionStore = sessionStore ?? MemorySessionStore(),
+       _avatarCache = avatarCache,
        notifications = NotificationsController(
          repository,
          device: notificationDevice,
@@ -34,6 +38,10 @@ class AppController extends ChangeNotifier {
   final BcRepository repository;
   final SessionStore sessionStore;
   final NotificationsController notifications;
+
+  /// Photos kept on the device between runs of the application. There is
+  /// none in the demo, nor in a browser, which keeps them itself.
+  final AvatarCache? _avatarCache;
 
   Session? _session;
   AccountKind? _activeExperienceKind;
@@ -2233,6 +2241,9 @@ class AppController extends ChangeNotifier {
                 absenceReason: day.absenceReason,
                 resumesOn: day.resumesOn,
                 overtimeMinutes: day.overtimeMinutes,
+                overtimeBeforeMinutes: day.overtimeBeforeMinutes,
+                overtimeDeferredMinutes: day.overtimeDeferredMinutes,
+                extraBreakMinutes: day.extraBreakMinutes,
                 baseShift: day.baseShift?.id == type.id
                     ? updated
                     : day.baseShift,
@@ -2402,6 +2413,21 @@ class AppController extends ChangeNotifier {
 
   Future<bool> deleteShiftOverride(String id) => _perform(() async {
     await repository.deleteShiftOverride(token!, id);
+  });
+
+  /// Adds an unpaid lunch of [minutes] to the shift [user] has on [day], on
+  /// top of the break of the shift type; 0 takes it back.
+  Future<bool> setShiftExtraBreak(
+    AppUser user,
+    ShiftScheduleDay day,
+    int minutes,
+  ) => _perform(() async {
+    await repository.setShiftExtraBreak(
+      token!,
+      userId: user.id,
+      workDate: DateTime.parse(day.date),
+      minutes: minutes,
+    );
   });
 
   Future<bool> deleteShiftRequest(ShiftRequest request) => _perform(() async {
@@ -2705,7 +2731,7 @@ class AppController extends ChangeNotifier {
     _avatarUrl = avatarUrl;
     notifyListeners();
     try {
-      avatarBytes = await repository.getAvatarBytes(authToken, avatarUrl);
+      avatarBytes = await _avatarPhoto(authToken, avatarUrl, fresh: force);
       return true;
     } on RepositoryException catch (exception) {
       await _recordRepositoryError(exception);
@@ -2736,18 +2762,16 @@ class AppController extends ChangeNotifier {
       return kept.loading;
     }
     final avatar = _Avatar();
-    avatar.loading = repository
-        .getAvatarBytes(authToken, avatarUrl)
-        .then<Uint8List?>(
-          (bytes) => avatar.bytes = bytes,
-          onError: (Object _) {
-            // A failed download is retried the next time the photo shows.
-            if (identical(_avatars[avatarUrl], avatar)) {
-              _avatars.remove(avatarUrl);
-            }
-            return null;
-          },
-        );
+    avatar.loading = _avatarPhoto(authToken, avatarUrl).then<Uint8List?>(
+      (bytes) => avatar.bytes = bytes,
+      onError: (Object _) {
+        // A failed download is retried the next time the photo shows.
+        if (identical(_avatars[avatarUrl], avatar)) {
+          _avatars.remove(avatarUrl);
+        }
+        return null;
+      },
+    );
     _avatars[avatarUrl] = avatar;
     if (_avatars.length > _maxKeptAvatars) {
       _avatars.remove(_avatars.keys.first);
@@ -2759,9 +2783,37 @@ class AppController extends ChangeNotifier {
   Uint8List? keptDirectoryAvatar(String? avatarUrl) =>
       _avatars[avatarUrl]?.bytes;
 
+  /// The photo behind [avatarUrl]: the copy kept on the device when there
+  /// is one, otherwise downloaded and then kept. An address names one
+  /// version of a photo, so a kept copy never goes out of date; [fresh]
+  /// asks the server all the same.
+  Future<Uint8List> _avatarPhoto(
+    String authToken,
+    String avatarUrl, {
+    bool fresh = false,
+  }) async {
+    final cache = _avatarCache;
+    if (cache == null) return repository.getAvatarBytes(authToken, avatarUrl);
+    if (!fresh) {
+      final kept = await cache.read(avatarUrl);
+      if (kept != null) return kept;
+    }
+    final bytes = await repository.getAvatarBytes(authToken, avatarUrl);
+    // Kept for the account that asked, unless it has signed out since.
+    if (token == authToken) unawaited(cache.write(avatarUrl, bytes));
+    return bytes;
+  }
+
   Future<bool> uploadCurrentUserAvatar(Uint8List bytes, String mimeType) async {
     return _perform(() async {
-      final updated = await repository.uploadAvatar(token!, bytes, mimeType);
+      // A photo from a camera is many times larger than an avatar needs:
+      // it is brought down on the device and not sent whole.
+      final picture = await prepareAvatarPicture(bytes, mimeType);
+      final updated = await repository.uploadAvatar(
+        token!,
+        picture.bytes,
+        picture.mimeType,
+      );
       await _replaceCurrentUser(updated);
       avatarBytes = null;
       _avatarUrl = null;
@@ -3290,6 +3342,9 @@ class AppController extends ChangeNotifier {
     avatarLoading = false;
     _avatarUrl = null;
     if (clearStore) {
+      // The photos kept on the device were shown to this account.
+      final cache = _avatarCache;
+      if (cache != null) unawaited(cache.clear());
       try {
         await sessionStore.clear();
       } catch (_) {

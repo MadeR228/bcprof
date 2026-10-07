@@ -160,17 +160,25 @@ class _ShiftHistoryPageState extends State<ShiftHistoryPage> {
       (sum, day) =>
           sum + (day.baseShift == null ? 0 : 1) + day.approvedExtras.length,
     );
+    // A lunch added to a day is not paid.
     final paidMinutes = days.fold<int>(
       0,
       (sum, day) =>
           sum +
-          (day.baseShift?.paidDurationMinutes ?? 0) +
-          day.approvedExtras.fold<int>(
-            0,
-            (total, extra) => total + extra.paidDurationMinutes,
-          ),
+          ((day.baseShift?.paidDurationMinutes ?? 0) +
+                  day.approvedExtras.fold<int>(
+                    0,
+                    (total, extra) => total + extra.paidDurationMinutes,
+                  ) -
+                  day.extraBreakMinutes)
+              .clamp(0, 1 << 20),
     );
     final overtime = days.fold<int>(0, (sum, day) => sum + day.overtimeMinutes);
+    // The part of it moved to the salary of a later month.
+    final overtimeDeferred = days.fold<int>(
+      0,
+      (sum, day) => sum + day.overtimeDeferredMinutes,
+    );
     return Theme(
       data: compactSurfaceTheme(Theme.of(context)),
       child: Scaffold(
@@ -282,7 +290,7 @@ class _ShiftHistoryPageState extends State<ShiftHistoryPage> {
                         ],
                       ),
                       if (overtime > 0)
-                        Text(s.scheduleOvertime(formatWorkedMinutes(overtime))),
+                        Text(overtimeLineOf(overtime, overtimeDeferred)),
                       const SizedBox(height: 12),
                       if (visibleDays.isEmpty)
                         Padding(
@@ -402,11 +410,10 @@ class _ScheduleDayCard extends StatelessWidget {
                     if ((day.workplaceName ?? shift.workplaceName)
                         case final workplace?)
                       Text(workplace, style: text.bodySmall),
+                    // The lunch added to the day counts with the shift's
+                    // own, and the overtime of the day is paid time too.
                     Text(
-                      s.m508(
-                        shift.breakMinutes,
-                        formatWorkedMinutes(shift.paidDurationMinutes),
-                      ),
+                      day.lunchLine,
                       style: text.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                       ),
@@ -414,9 +421,7 @@ class _ScheduleDayCard extends StatelessWidget {
                   ],
                   if (day.overtimeMinutes > 0)
                     Text(
-                      s.scheduleOvertime(
-                        formatWorkedMinutes(day.overtimeMinutes),
-                      ),
+                      day.overtimeLine,
                       style: text.bodySmall?.copyWith(color: colors.primary),
                     ),
                   for (final extra in day.approvedExtras) ...[
@@ -432,10 +437,16 @@ class _ScheduleDayCard extends StatelessWidget {
                       Text(workplace, style: text.bodySmall),
                     if (extra.durationMinutes != null)
                       Text(
-                        s.m508(
-                          extra.breakMinutes,
-                          formatWorkedMinutes(extra.paidDurationMinutes),
-                        ),
+                        // On a day off the extra shift is the shift of the
+                        // day: the added lunch and the overtime are its own.
+                        shift == null &&
+                                extra == day.approvedExtras.first &&
+                                extra.startTime != null
+                            ? day.lunchLine
+                            : s.m508(
+                                extra.breakMinutes,
+                                formatWorkedMinutes(extra.paidDurationMinutes),
+                              ),
                         style: text.bodySmall?.copyWith(
                           color: colors.onSurfaceVariant,
                         ),

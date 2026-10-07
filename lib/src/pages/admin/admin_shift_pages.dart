@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../../api/api_repository.dart';
 import '../../app_controller.dart';
@@ -15,6 +16,7 @@ import '../../widgets/admin/workplace_picker.dart';
 import '../../widgets/app_dialog.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/payment_timing.dart';
+import '../../widgets/theme/surface_theme.dart';
 import '../../widgets/app_date_picker.dart';
 
 class AdminShiftsPage extends StatefulWidget {
@@ -922,6 +924,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                   _removeApprovedExtraShift(selectedWorker, day, extra),
               onRestore: (day) => _restoreShiftOverride(selectedWorker, day),
               onNoShow: (day) => _toggleNoShow(selectedWorker, day),
+              onExtraBreak: (day) => _editExtraBreak(selectedWorker, day),
             ),
           ],
           const SizedBox(height: 32),
@@ -1332,6 +1335,31 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           success
               ? S.of(context).m243
               : widget.controller.error ?? S.of(context).m244,
+        ),
+      ),
+    );
+  }
+
+  /// A lunch added to the shift of one day, on top of the shift type's.
+  Future<void> _editExtraBreak(AppUser worker, ShiftScheduleDay day) async {
+    final minutes = await showDialog<int>(
+      context: context,
+      builder: (_) => _ExtraBreakDialog(
+        controller: widget.controller,
+        worker: worker,
+        day: day,
+      ),
+    );
+    if (minutes == null || !mounted) return;
+    await _reloadPayroll();
+    await _reloadSelectedSchedule(worker);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          minutes == 0
+              ? S.of(context).extraBreakRemoved
+              : S.of(context).extraBreakSaved,
         ),
       ),
     );
@@ -2635,6 +2663,7 @@ class _SchedulePreview extends StatelessWidget {
     required this.onDeleteExtra,
     required this.onRestore,
     required this.onNoShow,
+    required this.onExtraBreak,
   });
 
   final ShiftSchedule? schedule;
@@ -2643,6 +2672,7 @@ class _SchedulePreview extends StatelessWidget {
   final void Function(ShiftScheduleDay, ShiftRequest) onDeleteExtra;
   final ValueChanged<ShiftScheduleDay> onRestore;
   final ValueChanged<ShiftScheduleDay> onNoShow;
+  final ValueChanged<ShiftScheduleDay> onExtraBreak;
 
   @override
   Widget build(BuildContext context) {
@@ -2701,16 +2731,15 @@ class _SchedulePreview extends StatelessWidget {
                               ?extra.scheduleLabel,
                             ].join(' · '),
                           ),
-                    if (day.overtimeMinutes > 0)
-                      S
-                          .of(context)
-                          .scheduleOvertime(
-                            formatWorkedMinutes(day.overtimeMinutes),
-                          ),
+                    if (day.overtimeMinutes > 0) day.overtimeLine,
+                    if (day.extraBreakMinutes > 0)
+                      S.of(context).extraBreakLine(day.extraBreakMinutes),
                   ].join('\n'),
                 ),
-                trailing: Row(
-                  mainAxisSize: MainAxisSize.min,
+                // Up to six actions a day: on a narrow phone they take a
+                // second line instead of running off the edge.
+                trailing: Wrap(
+                  alignment: WrapAlignment.end,
                   children: [
                     if (day.isNoShow ||
                         ((day.baseShift != null ||
@@ -2726,6 +2755,21 @@ class _SchedulePreview extends StatelessWidget {
                           day.isNoShow
                               ? Icons.undo_rounded
                               : Icons.person_off_outlined,
+                        ),
+                      ),
+                    // A lunch is added to a shift: a day off has none.
+                    if (works(day))
+                      IconButton(
+                        key: ValueKey('extra-break-${day.date}'),
+                        tooltip: S.of(context).extraBreakTitle,
+                        onPressed: () => onExtraBreak(day),
+                        icon: Icon(
+                          day.extraBreakMinutes > 0
+                              ? Icons.restaurant_rounded
+                              : Icons.restaurant_outlined,
+                          color: day.extraBreakMinutes > 0
+                              ? Theme.of(context).colorScheme.primary
+                              : null,
                         ),
                       ),
                     if (day.approvedExtras.isNotEmpty)
@@ -2770,6 +2814,594 @@ class _SchedulePreview extends StatelessWidget {
               if (day != days.last) const Divider(height: 1),
             ],
         ],
+      ),
+    );
+  }
+}
+
+/// A lunch added to the shift of one worker on one day, on top of the break
+/// of the shift type. Pops with the minutes that were saved: 0 when the
+/// lunch was taken back.
+class _ExtraBreakDialog extends StatefulWidget {
+  const _ExtraBreakDialog({
+    required this.controller,
+    required this.worker,
+    required this.day,
+  });
+
+  final AppController controller;
+  final AppUser worker;
+  final ShiftScheduleDay day;
+
+  @override
+  State<_ExtraBreakDialog> createState() => _ExtraBreakDialogState();
+}
+
+class _ExtraBreakDialogState extends State<_ExtraBreakDialog> {
+  static const _quick = [15, 30, 45, 60];
+  static const _step = 5;
+  static const _longest = 240;
+
+  // The colours of the shift card a worker sees: the result of the lunch is
+  // shown the way it will read there.
+  static const _heroFill = Color(0xFF4C1D95);
+  static const _heroSoft = Color(0xFFDDD6FE);
+
+  late int minutes;
+  bool saving = false;
+  String? error;
+
+  @override
+  void initState() {
+    super.initState();
+    final current = widget.day.extraBreakMinutes;
+    minutes = current > 0 ? current : 30;
+  }
+
+  void _set(int value) => setState(() {
+    minutes = value.clamp(_step, _longest);
+    error = null;
+  });
+
+  /// Sets the lunch to [value] minutes; 0 takes it back.
+  Future<void> _save(int value) async {
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    final saved = await widget.controller.setShiftExtraBreak(
+      widget.worker,
+      widget.day,
+      value,
+    );
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context, value);
+    } else {
+      setState(() {
+        saving = false;
+        error = widget.controller.error ?? S.of(context).extraBreakSaveFailed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: compactSurfaceTheme(Theme.of(context)),
+    child: Builder(builder: _dialog),
+  );
+
+  Widget _dialog(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final mobile = MediaQuery.sizeOf(context).width < 720;
+    final day = widget.day;
+    final shift = day.workedShift;
+    final existing = day.extraBreakMinutes > 0;
+    // A lunch is not paid, so it has to leave some paid time of the shift.
+    final tooLong = shift != null && minutes >= shift.paidDurationMinutes;
+    final message = error ?? (tooLong ? s.extraBreakTooLong : null);
+    final gap = SizedBox(height: mobile ? 14 : 16);
+    final date = DateFormat(
+      'E, d MMMM',
+      Localizations.localeOf(context).languageCode,
+    ).format(DateTime.parse(day.date));
+    final label = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .5,
+      color: colors.onSurfaceVariant,
+    );
+
+    Widget chip(String text, {required bool tinted}) => Container(
+      padding: EdgeInsets.symmetric(horizontal: 8, vertical: tinted ? 4 : 3),
+      decoration: BoxDecoration(
+        color: tinted ? colors.primaryContainer : colors.surface,
+        border: tinted ? null : Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: tinted ? colors.onPrimaryContainer : colors.onSurface,
+        ),
+      ),
+    );
+
+    Widget stepButton({
+      required String id,
+      required String tooltip,
+      required IconData icon,
+      required VoidCallback? onPressed,
+    }) {
+      final shape = RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: colors.outlineVariant),
+      );
+      return Tooltip(
+        message: tooltip,
+        child: Material(
+          color: colors.surface,
+          shape: shape,
+          child: InkWell(
+            key: ValueKey('extra-break-$id'),
+            customBorder: shape,
+            onTap: onPressed,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Icon(
+                icon,
+                size: 20,
+                color: onPressed == null
+                    ? colors.onSurface.withValues(alpha: .38)
+                    : colors.onSurface,
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget preset(int value) {
+      final selected = minutes == value;
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected
+              ? colors.primary
+              : dark
+              ? colors.surfaceContainerHighest
+              : colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: ValueKey('extra-break-quick-$value'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: saving ? null : () => _set(value),
+            child: SizedBox(
+              height: 44,
+              child: Center(
+                child: Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? colors.onPrimary : colors.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    Widget figure(String id, String name, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name.toUpperCase(), style: label.copyWith(color: _heroSoft)),
+        const SizedBox(height: 3),
+        Text(
+          value,
+          key: ValueKey('extra-break-result-$id'),
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+            color: Colors.white,
+          ),
+        ),
+      ],
+    );
+
+    final chips = shift == null
+        ? const <Widget>[]
+        : [
+            if (shift.breakMinutes > 0)
+              chip(s.extraBreakShiftBreak(shift.breakMinutes), tinted: false),
+            if (day.overtimeMinutes > 0)
+              chip(
+                s.scheduleOvertime(formatWorkedMinutes(day.overtimeMinutes)),
+                tinted: true,
+              ),
+          ];
+    final shiftName = shift == null
+        ? null
+        : Text(
+            shift.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurfaceVariant,
+            ),
+          );
+    final shiftTimes = shift == null
+        ? null
+        : Text(
+            day.scheduleLabel ?? shift.scheduleLabel,
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: -.3,
+              color: colors.onSurface,
+            ),
+          );
+    // What the whole day is paid for without the added lunch: the shift and
+    // all of its overtime, whichever month the overtime is paid with.
+    final paidBefore = shift == null
+        ? 0
+        : shift.paidDurationMinutes + day.overtimeMinutes;
+
+    final textButton = TextButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    );
+    final remove = TextButton.icon(
+      key: const ValueKey('extra-break-remove'),
+      style: textButton.copyWith(
+        foregroundColor: WidgetStatePropertyAll(colors.error),
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 12),
+        ),
+      ),
+      onPressed: saving ? null : () => _save(0),
+      icon: const Icon(Icons.delete_outline_rounded, size: 18),
+      label: Text(s.extraBreakRemove),
+    );
+    final cancel = TextButton(
+      key: const ValueKey('extra-break-cancel'),
+      style: textButton.copyWith(
+        padding: const WidgetStatePropertyAll(
+          EdgeInsets.symmetric(horizontal: 16),
+        ),
+      ),
+      onPressed: saving ? null : () => Navigator.pop(context),
+      child: Text(s.m62),
+    );
+    final save = FilledButton(
+      key: const ValueKey('extra-break-save'),
+      style: FilledButton.styleFrom(
+        minimumSize: Size(0, mobile ? 48 : 44),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(mobile ? 14 : 12),
+        ),
+        textStyle: TextStyle(
+          fontSize: mobile ? 16 : 15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: saving || tooLong ? null : () => _save(minutes),
+      child: Text(saving ? s.m171 : s.m105),
+    );
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: dark ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        key: const ValueKey('extra-break-dialog'),
+        constraints: const BoxConstraints(maxWidth: 420),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(mobile ? 20 : 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.primaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.restaurant_outlined,
+                      size: 22,
+                      color: dark ? colors.onPrimaryContainer : colors.primary,
+                    ),
+                  ),
+                  SizedBox(width: mobile ? 12 : 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.extraBreakTitle,
+                          style: TextStyle(
+                            fontSize: mobile ? 19 : 20,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '${widget.worker.displayName} · $date',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              if (shift != null) ...[
+                gap,
+                Container(
+                  key: const ValueKey('extra-break-shift'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.surfaceContainerLow,
+                    border: Border.all(color: colors.outlineVariant),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: mobile
+                      // On a phone the hours come first, the marks below.
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              spacing: 8,
+                              children: [
+                                shiftTimes!,
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 2),
+                                  child: shiftName!,
+                                ),
+                              ],
+                            ),
+                            if (chips.isNotEmpty) ...[
+                              const SizedBox(height: 8),
+                              Wrap(spacing: 6, runSpacing: 6, children: chips),
+                            ],
+                          ],
+                        )
+                      : LayoutBuilder(
+                          builder: (context, box) => Row(
+                            children: [
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    shiftName!,
+                                    const SizedBox(height: 2),
+                                    shiftTimes!,
+                                  ],
+                                ),
+                              ),
+                              if (chips.isNotEmpty) ...[
+                                const SizedBox(width: 12),
+                                // Not flexible: the marks end at the edge.
+                                ConstrainedBox(
+                                  constraints: BoxConstraints(
+                                    maxWidth: box.maxWidth * .56,
+                                  ),
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      for (final item in chips) ...[
+                                        if (item != chips.first)
+                                          const SizedBox(height: 6),
+                                        item,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                ),
+              ],
+              gap,
+              Text(s.extraBreakLength.toUpperCase(), style: label),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  stepButton(
+                    id: 'less',
+                    tooltip: s.extraBreakLess,
+                    icon: Icons.remove_rounded,
+                    onPressed: saving || minutes <= _step
+                        ? null
+                        : () => _set(minutes - _step),
+                  ),
+                  Expanded(
+                    // Made smaller, not cut, where large text leaves no room.
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.baseline,
+                        textBaseline: TextBaseline.alphabetic,
+                        children: [
+                          Text(
+                            '$minutes',
+                            key: const ValueKey('extra-break-minutes'),
+                            style: TextStyle(
+                              fontSize: 40,
+                              fontWeight: FontWeight.w800,
+                              letterSpacing: -1,
+                              height: 1,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            s.m330,
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w500,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  stepButton(
+                    id: 'more',
+                    tooltip: s.extraBreakMore,
+                    icon: Icons.add_rounded,
+                    onPressed: saving || minutes >= _longest
+                        ? null
+                        : () => _set(minutes + _step),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (final value in _quick) ...[
+                    if (value != _quick.first) const SizedBox(width: 8),
+                    Expanded(child: preset(value)),
+                  ],
+                ],
+              ),
+              if (message != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  key: const ValueKey('extra-break-error'),
+                  style: TextStyle(fontSize: 13, color: colors.error),
+                ),
+              ],
+              if (shift != null) ...[
+                gap,
+                Container(
+                  key: const ValueKey('extra-break-preview'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _heroFill,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: figure(
+                              'lunch',
+                              s.extraBreakResultLunch,
+                              lunchCountLabel(
+                                shiftBreakMinutes: shift.breakMinutes,
+                                extraBreakMinutes: minutes,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: figure(
+                              'paid',
+                              s.extraBreakResultPaid,
+                              formatWorkedMinutes(
+                                (paidBefore - minutes).clamp(0, paidBefore),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        s.extraBreakWas(
+                          formatWorkedMinutes(paidBefore),
+                          minutes,
+                        ),
+                        style: const TextStyle(fontSize: 12, color: _heroSoft),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              gap,
+              Text(
+                s.extraBreakHint,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              SizedBox(height: mobile ? 16 : 20),
+              if (mobile) ...[
+                save,
+                const SizedBox(height: 4),
+                // Removing at the left edge, leaving at the right one; one
+                // under the other when both do not fit.
+                OverflowBar(
+                  alignment: existing
+                      ? MainAxisAlignment.spaceBetween
+                      : MainAxisAlignment.end,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: [if (existing) remove, cancel],
+                ),
+              ] else
+                OverflowBar(
+                  alignment: existing
+                      ? MainAxisAlignment.spaceBetween
+                      : MainAxisAlignment.end,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  overflowSpacing: 4,
+                  children: [
+                    if (existing) remove,
+                    OverflowBar(
+                      spacing: 8,
+                      overflowSpacing: 4,
+                      overflowAlignment: OverflowBarAlignment.end,
+                      children: [cancel, save],
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }

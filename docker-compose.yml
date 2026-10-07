@@ -132,6 +132,8 @@ services:
       - /migrations/045_advance_salary_month.sql
       - -f
       - /migrations/046_shared_stops_and_schedule_commute.sql
+      - -f
+      - /migrations/047_shift_extra_breaks.sql
 
   api:
     build:

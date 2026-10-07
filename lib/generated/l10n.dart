@@ -1614,10 +1614,10 @@ class S {
     );
   }
 
-  /// `+{p0} сверхурочно · оплачивается отдельно`
+  /// `+{p0} сверхурочно`
   String scheduleOvertime(Object p0) {
     return Intl.message(
-      '+$p0 сверхурочно · оплачивается отдельно',
+      '+$p0 сверхурочно',
       name: 'scheduleOvertime',
       desc: '',
       args: [p0],
@@ -2089,21 +2089,11 @@ class S {
     );
   }
 
-  /// `Укажите уже отработанные сверхчасы: от 1 минуты до 12 часов до начала или после окончания смены.`
+  /// `Укажите сверхчасы: от 1 минуты до 12 часов до начала или после окончания смены.`
   String get overtimeInvalidTime {
     return Intl.message(
-      'Укажите уже отработанные сверхчасы: от 1 минуты до 12 часов до начала или после окончания смены.',
+      'Укажите сверхчасы: от 1 минуты до 12 часов до начала или после окончания смены.',
       name: 'overtimeInvalidTime',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Заявку можно подать после окончания смены.`
-  String get overtimeShiftNotOver {
-    return Intl.message(
-      'Заявку можно подать после окончания смены.',
-      name: 'overtimeShiftNotOver',
       desc: '',
       args: [],
     );
@@ -12809,10 +12799,10 @@ class S {
     );
   }
 
-  /// `Укажите, сколько отработали до начала или после окончания смены`
+  /// `Укажите, сколько отработали или отработаете до начала или после окончания смены`
   String get overtimeEmptyHint {
     return Intl.message(
-      'Укажите, сколько отработали до начала или после окончания смены',
+      'Укажите, сколько отработали или отработаете до начала или после окончания смены',
       name: 'overtimeEmptyHint',
       desc: '',
       args: [],
@@ -13141,6 +13131,221 @@ class S {
       name: 'relativeArrival',
       desc: '',
       args: [],
+    );
+  }
+
+  /// `Дополнительный обед`
+  String get extraBreakTitle {
+    return Intl.message(
+      'Дополнительный обед',
+      name: 'extraBreakTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Прибавляется к обеду смены в этот день и не оплачивается. Сотрудник получит уведомление.`
+  String get extraBreakHint {
+    return Intl.message(
+      'Прибавляется к обеду смены в этот день и не оплачивается. Сотрудник получит уведомление.',
+      name: 'extraBreakHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доп. обед {p0} мин · не оплачивается`
+  String extraBreakLine(Object p0) {
+    return Intl.message(
+      'Доп. обед $p0 мин · не оплачивается',
+      name: 'extraBreakLine',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Обед по смене · {p0} мин`
+  String extraBreakShiftBreak(Object p0) {
+    return Intl.message(
+      'Обед по смене · $p0 мин',
+      name: 'extraBreakShiftBreak',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Убрать обед`
+  String get extraBreakRemove {
+    return Intl.message(
+      'Убрать обед',
+      name: 'extraBreakRemove',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дополнительный обед назначен`
+  String get extraBreakSaved {
+    return Intl.message(
+      'Дополнительный обед назначен',
+      name: 'extraBreakSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дополнительный обед убран`
+  String get extraBreakRemoved {
+    return Intl.message(
+      'Дополнительный обед убран',
+      name: 'extraBreakRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось сохранить дополнительный обед`
+  String get extraBreakSaveFailed {
+    return Intl.message(
+      'Не удалось сохранить дополнительный обед',
+      name: 'extraBreakSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Укажите от 1 до 240 минут`
+  String get extraBreakInvalid {
+    return Intl.message(
+      'Укажите от 1 до 240 минут',
+      name: 'extraBreakInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `В этот день у сотрудника нет смены`
+  String get extraBreakRequiresShift {
+    return Intl.message(
+      'В этот день у сотрудника нет смены',
+      name: 'extraBreakRequiresShift',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Обед должен быть короче оплачиваемого времени смены`
+  String get extraBreakTooLong {
+    return Intl.message(
+      'Обед должен быть короче оплачиваемого времени смены',
+      name: 'extraBreakTooLong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Обед: {p0} ({p1} мин) · оплачивается {p2}`
+  String lunchesPaid(Object p0, Object p1, Object p2) {
+    return Intl.message(
+      'Обед: $p0 ($p1 мин) · оплачивается $p2',
+      name: 'lunchesPaid',
+      desc: '',
+      args: [p0, p1, p2],
+    );
+  }
+
+  /// `Длительность`
+  String get extraBreakLength {
+    return Intl.message(
+      'Длительность',
+      name: 'extraBreakLength',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Меньше на 5 минут`
+  String get extraBreakLess {
+    return Intl.message(
+      'Меньше на 5 минут',
+      name: 'extraBreakLess',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Больше на 5 минут`
+  String get extraBreakMore {
+    return Intl.message(
+      'Больше на 5 минут',
+      name: 'extraBreakMore',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Обед`
+  String get extraBreakResultLunch {
+    return Intl.message(
+      'Обед',
+      name: 'extraBreakResultLunch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Оплачивается`
+  String get extraBreakResultPaid {
+    return Intl.message(
+      'Оплачивается',
+      name: 'extraBreakResultPaid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} ({p1} мин)`
+  String lunchesCount(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 ($p1 мин)',
+      name: 'lunchesCount',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `{p0} мин`
+  String lunchLength(Object p0) {
+    return Intl.message('$p0 мин', name: 'lunchLength', desc: '', args: [p0]);
+  }
+
+  /// `Было {p0} · −{p1} мин`
+  String extraBreakWas(Object p0, Object p1) {
+    return Intl.message(
+      'Было $p0 · −$p1 мин',
+      name: 'extraBreakWas',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `+{p0} сверхурочно · оплачивается отдельно`
+  String scheduleOvertimeSeparate(Object p0) {
+    return Intl.message(
+      '+$p0 сверхурочно · оплачивается отдельно',
+      name: 'scheduleOvertimeSeparate',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `+{p0} сверхурочно · {p1} оплачивается отдельно`
+  String scheduleOvertimePartlySeparate(Object p0, Object p1) {
+    return Intl.message(
+      '+$p0 сверхурочно · $p1 оплачивается отдельно',
+      name: 'scheduleOvertimePartlySeparate',
+      desc: '',
+      args: [p0, p1],
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 
 import 'api/api_repository.dart';
+import 'api/avatar_cache.dart';
 import 'api/session_store.dart';
 import 'app_controller.dart';
 import 'dashboard/dashboard_shell.dart';
@@ -41,6 +42,7 @@ class _BcProfessionAppState extends State<BcProfessionApp>
       widget.repository,
       sessionStore: widget.sessionStore ?? MemorySessionStore(),
       notificationDevice: widget.demoMode ? null : LocalNotificationDevice(),
+      avatarCache: widget.demoMode ? null : AvatarCache.onDevice(),
     );
     controller.initialize();
     _liveSyncTimer = Timer.periodic(

@@ -56,7 +56,10 @@ class WorkerHomePage extends StatelessWidget {
             .toList(growable: false) ??
         const <ShiftScheduleDay>[];
     final accruedMinutes = monthDays.fold<int>(0, (total, day) {
-      final baseMinutes = day.baseShift?.paidDurationMinutes ?? 0;
+      // A lunch added to the day is not paid.
+      final baseMinutes =
+          ((day.baseShift?.paidDurationMinutes ?? 0) - day.extraBreakMinutes)
+              .clamp(0, 1440);
       final extraMinutes = day.approvedExtras.fold<int>(0, (sum, request) {
         final type = controller.shiftTypes
             .where((item) => item.name == request.shiftTypeName)
@@ -754,14 +757,13 @@ class _ShiftHero extends StatelessWidget {
                           ),
                       ],
                     ),
+                    // Overtime moved to the salary of a later month says it
+                    // is paid separately.
                     if ((day?.overtimeMinutes ?? 0) > 0) ...[
                       const SizedBox(height: 4),
                       Text(
-                        S
-                            .of(context)
-                            .scheduleOvertime(
-                              formatWorkedMinutes(day!.overtimeMinutes),
-                            ),
+                        day!.overtimeLine,
+                        key: const ValueKey('shift-hero-overtime'),
                         style: _whiteMuted(context),
                       ),
                     ],
@@ -785,15 +787,13 @@ class _ShiftHero extends StatelessWidget {
                         color: const Color(0xFFE0CFFF),
                         semanticsLabel: status,
                       ),
-                      if (shift.breakMinutes > 0) ...[
+                      // Every lunch of the day, and what the whole day is
+                      // paid for, its overtime included.
+                      if (day!.breakMinutes > 0) ...[
                         const SizedBox(height: 8),
                         Text(
-                          S
-                              .of(context)
-                              .m508(
-                                shift.breakMinutes,
-                                formatWorkedMinutes(shift.paidDurationMinutes),
-                              ),
+                          day!.lunchLine,
+                          key: const ValueKey('shift-hero-paid'),
                           style: _whiteMuted(context),
                         ),
                       ],
@@ -859,11 +859,8 @@ class _ShiftHero extends StatelessWidget {
               const SizedBox(height: 8),
               if ((day?.overtimeMinutes ?? 0) > 0)
                 Text(
-                  S
-                      .of(context)
-                      .scheduleOvertime(
-                        formatWorkedMinutes(day!.overtimeMinutes),
-                      ),
+                  day!.overtimeLine,
+                  key: const ValueKey('shift-hero-overtime'),
                   style: _whiteMuted(context),
                 ),
               Text(
@@ -874,15 +871,11 @@ class _ShiftHero extends StatelessWidget {
                   color: Colors.white.withValues(alpha: .82),
                 ),
               ),
-              if (shift != null && shift.breakMinutes > 0) ...[
+              if (shift != null && day!.breakMinutes > 0) ...[
                 const SizedBox(height: 8),
                 Text(
-                  S
-                      .of(context)
-                      .m508(
-                        shift.breakMinutes,
-                        formatWorkedMinutes(shift.paidDurationMinutes),
-                      ),
+                  day!.lunchLine,
+                  key: const ValueKey('shift-hero-paid'),
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                     color: Colors.white.withValues(alpha: .82),
                   ),

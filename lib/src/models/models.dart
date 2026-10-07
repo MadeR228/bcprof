@@ -659,6 +659,8 @@ class ShiftScheduleDay {
     this.resumesOn,
     this.overtimeMinutes = 0,
     this.overtimeBeforeMinutes = 0,
+    this.overtimeDeferredMinutes = 0,
+    this.extraBreakMinutes = 0,
     this.workplaceName,
   });
 
@@ -674,6 +676,41 @@ class ShiftScheduleDay {
 
   /// Part of overtimeMinutes worked before the planned start.
   final int overtimeBeforeMinutes;
+
+  /// Part of overtimeMinutes paid with the salary of a later month.
+  final int overtimeDeferredMinutes;
+
+  /// A lunch an administrator added to this day's shift, on top of the
+  /// break of the shift type. It is not paid.
+  final int extraBreakMinutes;
+
+  /// Every break of the day together: the shift's own and the added one.
+  int get breakMinutes => (workedShift?.breakMinutes ?? 0) + extraBreakMinutes;
+
+  /// What the whole day is paid for: the shift less its breaks, and all of
+  /// its overtime - also the overtime moved to the salary of a later month,
+  /// which [overtimeLine] marks as paid separately.
+  int get paidMinutes {
+    final shift = workedShift;
+    final shiftMinutes = shift == null
+        ? 0
+        : (shift.paidDurationMinutes - extraBreakMinutes).clamp(
+            0,
+            shift.durationMinutes,
+          );
+    return shiftMinutes + overtimeMinutes;
+  }
+
+  /// The overtime of the day as one line; see [overtimeLineOf].
+  String get overtimeLine =>
+      overtimeLineOf(overtimeMinutes, overtimeDeferredMinutes);
+
+  /// The lunches of the day and what it is paid for, as one line.
+  String get lunchLine => lunchPaidLine(
+    shiftBreakMinutes: workedShift?.breakMinutes ?? 0,
+    extraBreakMinutes: extraBreakMinutes,
+    paidMinutes: paidMinutes,
+  );
 
   /// The first approved extra shift of the day as a shift with its own
   /// times; nothing when the day has none or its times are not known.
@@ -740,6 +777,10 @@ class ShiftScheduleDay {
       overtimeBeforeMinutes: _jsonInt(
         json['overtimeBeforeMinutes'],
       ).clamp(0, _jsonInt(json['overtimeMinutes'])),
+      overtimeDeferredMinutes: _jsonInt(
+        json['overtimeDeferredMinutes'],
+      ).clamp(0, _jsonInt(json['overtimeMinutes'])),
+      extraBreakMinutes: _jsonInt(json['extraBreakMinutes']).clamp(0, 1440),
       workplaceName: _blankToNull(json['workplaceName']?.toString()),
       baseShift: rawBase is Map
           ? ShiftType.fromJson(Map<String, dynamic>.from(rawBase))
@@ -1683,6 +1724,56 @@ double? _nullableJsonDouble(Object? value) => value == null
 
 String formatWorkedMinutes(int minutes) =>
     S.current.m612(minutes ~/ 60, minutes % 60);
+
+/// Overtime as one line. What an administrator moved to the salary of a
+/// later month ([deferredMinutes]) is paid separately from the shift, and
+/// the line says so - for all of the overtime or for the part of it.
+String overtimeLineOf(int minutes, int deferredMinutes) {
+  final total = formatWorkedMinutes(minutes);
+  if (deferredMinutes <= 0) return S.current.scheduleOvertime(total);
+  if (deferredMinutes >= minutes) {
+    return S.current.scheduleOvertimeSeparate(total);
+  }
+  return S.current.scheduleOvertimePartlySeparate(
+    total,
+    formatWorkedMinutes(deferredMinutes),
+  );
+}
+
+/// The lunches of a shift on their own: one by its length, the shift's own
+/// and one added to the day by their number and lengths.
+String lunchCountLabel({
+  required int shiftBreakMinutes,
+  required int extraBreakMinutes,
+}) => shiftBreakMinutes > 0 && extraBreakMinutes > 0
+    ? S.current.lunchesCount(
+        2,
+        shiftBreakMinutes == extraBreakMinutes
+            ? '$shiftBreakMinutes'
+            : '$shiftBreakMinutes+$extraBreakMinutes',
+      )
+    : S.current.lunchLength(shiftBreakMinutes + extraBreakMinutes);
+
+/// The lunches of a shift and what the day is paid for. One lunch is named
+/// by its length; the shift's own and one added to the day by their number
+/// and lengths: "2 (30 min)" when they are alike, "2 (30+40 min)" when not.
+String lunchPaidLine({
+  required int shiftBreakMinutes,
+  required int extraBreakMinutes,
+  required int paidMinutes,
+}) {
+  final paid = formatWorkedMinutes(paidMinutes);
+  if (shiftBreakMinutes > 0 && extraBreakMinutes > 0) {
+    return S.current.lunchesPaid(
+      2,
+      shiftBreakMinutes == extraBreakMinutes
+          ? '$shiftBreakMinutes'
+          : '$shiftBreakMinutes+$extraBreakMinutes',
+      paid,
+    );
+  }
+  return S.current.m508(shiftBreakMinutes + extraBreakMinutes, paid);
+}
 
 String dateOnly(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';

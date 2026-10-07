@@ -420,6 +420,15 @@ abstract interface class BcRepository implements NotificationsRepository {
   });
   Future<void> deleteShiftOverride(String token, String id);
 
+  /// Adds an unpaid lunch of [minutes] to the shift [userId] has on
+  /// [workDate], on top of the break of the shift type; 0 takes it back.
+  Future<void> setShiftExtraBreak(
+    String token, {
+    required String userId,
+    required DateTime workDate,
+    required int minutes,
+  });
+
   /// Requests the worker's own regular shift on a day off; the server picks
   /// the shift from the schedule (see `resolveExtraShift`).
   Future<ShiftRequest> requestExtraShift(
@@ -2317,6 +2326,25 @@ class ApiRepository implements BcRepository {
   @override
   Future<void> deleteShiftOverride(String token, String id) async {
     await _request('DELETE', 'shifts/overrides/$id', token: token);
+  }
+
+  @override
+  Future<void> setShiftExtraBreak(
+    String token, {
+    required String userId,
+    required DateTime workDate,
+    required int minutes,
+  }) async {
+    await _request(
+      'PUT',
+      'shifts/extra-breaks',
+      token: token,
+      body: {
+        'userId': userId,
+        'workDate': dateOnly(workDate),
+        'minutes': minutes,
+      },
+    );
   }
 
   @override
@@ -7198,6 +7226,59 @@ class DemoRepository implements BcRepository {
     _shiftOverrides.remove(key);
   }
 
+  /// Minutes of lunch added to a shift, by `userId:date`.
+  final Map<String, int> _extraBreaks = {};
+
+  /// [shift] with [minutes] more of unpaid break: how a lunch added to one
+  /// day shows in the pay of that day.
+  ShiftType _withExtraBreak(ShiftType shift, int minutes) => minutes <= 0
+      ? shift
+      : ShiftType(
+          id: shift.id,
+          code: shift.code,
+          name: shift.name,
+          startTime: shift.startTime,
+          endTime: shift.endTime,
+          durationMinutes: shift.durationMinutes,
+          breakMinutes: shift.breakMinutes + minutes,
+          agencyHourlyRateMinor: shift.agencyHourlyRateMinor,
+          agencyHourlyBonusMinor: shift.agencyHourlyBonusMinor,
+          workingWeekdays: shift.workingWeekdays,
+          useWeekdayPriority: shift.useWeekdayPriority,
+          workplaceId: shift.workplaceId,
+          workplaceName: shift.workplaceName,
+          isExtra: shift.isExtra,
+          active: shift.active,
+        );
+
+  @override
+  Future<void> setShiftExtraBreak(
+    String token, {
+    required String userId,
+    required DateTime workDate,
+    required int minutes,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final user = _requireRotationUser(userId);
+    final key = '${user.id}:${dateOnly(workDate)}';
+    if (minutes < 0 || minutes > 240) {
+      throw RepositoryException(S.current.extraBreakInvalid);
+    }
+    if (minutes == 0) {
+      _extraBreaks.remove(key);
+      return;
+    }
+    final shift = _buildSchedule(user, workDate, 1).items.single.workedShift;
+    if (shift == null) {
+      throw RepositoryException(S.current.extraBreakRequiresShift);
+    }
+    if (minutes >= shift.paidDurationMinutes) {
+      throw RepositoryException(S.current.extraBreakTooLong);
+    }
+    _extraBreaks[key] = minutes;
+  }
+
   /// Every extra-shift request the signed-in account may see; see
   /// [getSickLeaveRequests].
   Future<List<ShiftRequest>> getShiftRequests(String token) async {
@@ -7646,22 +7727,9 @@ class DemoRepository implements BcRepository {
                   1440) %
               1440;
     final extra = before + after;
-    final actualEnd = date.add(
-      Duration(
-        minutes:
-            startParts[0] * 60 + startParts[1] + shift.durationMinutes + after,
-      ),
-    );
+    // As on the server, the shift may still be ahead.
     if (extra < 1 || extra > 720) {
       throw RepositoryException(S.current.overtimeInvalidTime);
-    }
-    // The same rule as the server: not before the shift is over.
-    if (actualEnd.isAfter(DateTime.now())) {
-      throw RepositoryException(
-        S.current.overtimeShiftNotOver,
-        statusCode: 400,
-        code: 'overtime_shift_not_over',
-      );
     }
     final request = OvertimeRequest(
       id: 'demo-overtime-request-${_overtimeRequests.length + 1}',
@@ -8241,10 +8309,16 @@ class DemoRepository implements BcRepository {
     )) {
       final schedule = _buildSchedule(user, start, days);
       final isDriver = user.roles.contains('driver');
+      // A lunch added to a day is not paid: it comes off the regular shift
+      // or, on a day off, the first extra one.
       final regularEntries = <({String date, ShiftType shift})>[
         if (!isDriver)
           for (final day in schedule.items)
-            if (day.baseShift case final shift?) (date: day.date, shift: shift),
+            if (day.baseShift case final shift?)
+              (
+                date: day.date,
+                shift: _withExtraBreak(shift, day.extraBreakMinutes),
+              ),
       ];
       final extraEntries = <({String date, ShiftType shift})>[
         if (!isDriver)
@@ -8254,7 +8328,14 @@ class DemoRepository implements BcRepository {
                       .where((type) => type.name == request.shiftTypeName)
                       .firstOrNull
                   case final shift?)
-                (date: day.date, shift: shift),
+                (
+                  date: day.date,
+                  shift:
+                      day.baseShift == null &&
+                          request == day.approvedExtras.first
+                      ? _withExtraBreak(shift, day.extraBreakMinutes)
+                      : shift,
+                ),
       ];
       final regularShifts = regularEntries
           .map((entry) => entry.shift)
@@ -8901,6 +8982,16 @@ class DemoRepository implements BcRepository {
                         1440) %
                     1440,
           );
+      final approvedExtras = blocked
+          ? const <ShiftRequest>[]
+          : _shiftRequests
+                .where(
+                  (request) =>
+                      request.userName == user.displayName &&
+                      request.status == 'approved' &&
+                      request.workDate == key,
+                )
+                .toList(growable: false);
       items.add(
         ShiftScheduleDay(
           date: key,
@@ -8916,17 +9007,16 @@ class DemoRepository implements BcRepository {
             (sum, a) => sum + a.minutes,
           ),
           overtimeBeforeMinutes: overtimeBeforeMinutes,
+          // Overtime moved to the salary of a later month.
+          overtimeDeferredMinutes: overtimeForDay
+              .where((a) => a.effectivePaymentMonth != key.substring(0, 7))
+              .fold<int>(0, (sum, a) => sum + a.minutes),
+          // A day off has no shift to add a lunch to.
+          extraBreakMinutes: baseShift != null || approvedExtras.isNotEmpty
+              ? _extraBreaks['${user.id}:$key'] ?? 0
+              : 0,
           baseShift: baseShift,
-          approvedExtras: blocked
-              ? const []
-              : _shiftRequests
-                    .where(
-                      (request) =>
-                          request.userName == user.displayName &&
-                          request.status == 'approved' &&
-                          request.workDate == key,
-                    )
-                    .toList(growable: false),
+          approvedExtras: approvedExtras,
           override: blocked ? null : override,
         ),
       );
