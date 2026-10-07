@@ -13,7 +13,7 @@ Future<void> main() async {
   const demoMode = bool.fromEnvironment('BC_DEMO');
   const apiUrl = String.fromEnvironment(
     'BC_API_URL',
-    defaultValue: 'http://localhost:8080/api/',
+    defaultValue: 'https://api.bcprof.space/api/',
   );
 
   runApp(
