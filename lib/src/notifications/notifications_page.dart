@@ -379,7 +379,9 @@ class _NotificationsPageState extends State<NotificationsPage> {
 
 IconData _eventIcon(String kind) {
   if (kind == 'admin_announcement') return Icons.campaign_outlined;
-  if (kind.startsWith('advance_') || kind.contains('pay')) {
+  if (kind.startsWith('advance_') ||
+      kind.startsWith('salary_') ||
+      kind.contains('pay')) {
     return Icons.account_balance_wallet_outlined;
   }
   if (kind.startsWith('trip_') ||

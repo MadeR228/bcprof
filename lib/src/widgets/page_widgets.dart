@@ -356,6 +356,20 @@ class MetricCard extends StatelessWidget {
   final String? deduction;
   final List<String> deductions;
 
+  /// What is taken off the value: one amount under another, beside it.
+  Widget? _taken(TextStyle? style) {
+    final lines = [?deduction, ...deductions];
+    if (lines.isEmpty) return null;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 2),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [for (final item in lines) Text('−$item', style: style)],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -382,21 +396,21 @@ class MetricCard extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               Wrap(
-                spacing: 8,
+                spacing: 12,
                 runSpacing: 4,
-                crossAxisAlignment: WrapCrossAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.end,
                 children: [
                   Text(
                     value,
                     style: Theme.of(context).textTheme.headlineMedium,
                   ),
-                  for (final item in [?deduction, ...deductions])
-                    Text(
-                      '−$item',
-                      style: Theme.of(
-                        context,
-                      ).textTheme.labelMedium?.copyWith(color: scheme.error),
+                  ?_taken(
+                    Theme.of(context).textTheme.labelMedium?.copyWith(
+                      color: scheme.error,
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
                     ),
+                  ),
                 ],
               ),
               if (note != null) ...[
@@ -431,18 +445,16 @@ class MetricCard extends StatelessWidget {
             const SizedBox(height: 20),
             Wrap(
               crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 8,
+              spacing: 10,
               runSpacing: 2,
               children: [
                 Text(value, style: Theme.of(context).textTheme.headlineSmall),
-                for (final item in [?deduction, ...deductions])
-                  Text(
-                    '−$item',
-                    style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                      color: scheme.error,
-                      fontWeight: FontWeight.w700,
-                    ),
+                ?_taken(
+                  Theme.of(context).textTheme.labelMedium?.copyWith(
+                    color: scheme.error,
+                    fontWeight: FontWeight.w700,
                   ),
+                ),
               ],
             ),
             const SizedBox(height: 4),

@@ -25,6 +25,7 @@ class WorkplacePicker extends StatelessWidget {
     required this.allSubtitle,
     this.allIcon = Icons.public_rounded,
     this.enabled = true,
+    this.showLabel = true,
   });
 
   final List<Workplace> workplaces;
@@ -37,6 +38,9 @@ class WorkplacePicker extends StatelessWidget {
   final String allSubtitle;
   final IconData allIcon;
   final bool enabled;
+
+  /// See [OptionPicker.showLabel].
+  final bool showLabel;
 
   @override
   Widget build(BuildContext context) => OptionPicker(
@@ -58,6 +62,7 @@ class WorkplacePicker extends StatelessWidget {
     searchHint: S.of(context).workplaceSearchHint,
     emptyText: S.of(context).workplaceSearchEmpty,
     enabled: enabled,
+    showLabel: showLabel,
     onChanged: (id) => onChanged(id ?? ''),
   );
 }

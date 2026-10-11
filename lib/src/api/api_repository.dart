@@ -302,6 +302,15 @@ abstract interface class BcRepository implements NotificationsRepository {
     int limit = tripPageSize,
   });
 
+  /// The trips [userId] rides between two days, each with that person's
+  /// stop as [DriverAssignment.myStopId]. An administrator's question.
+  Future<List<DriverAssignment>> getPassengerTrips(
+    String token, {
+    required String userId,
+    required DateTime from,
+    required DateTime to,
+  });
+
   /// What a calendar shows of a standing trip or a commute by schedule
   /// between two days: which days have trips, how many, and whether one was
   /// changed or cancelled by hand. The trips themselves are not read.
@@ -517,6 +526,23 @@ abstract interface class BcRepository implements NotificationsRepository {
     String? paymentOn, {
     String? workplaceId,
   });
+
+  /// Every deduction of the salary month [month] (`YYYY-MM`) the
+  /// administrator may see, the latest first, with the ones taken back.
+  Future<List<SalaryDeduction>> getSalaryDeductions(String token, String month);
+
+  /// The salaries (`YYYY-MM`) a deduction can be taken from for [userId],
+  /// the older first: this month's, and last month's until it is paid.
+  Future<List<String>> getSalaryDeductionMonths(String token, String userId);
+
+  /// Takes an amount off a salary; the employee is told, with the reason.
+  Future<SalaryDeduction> createSalaryDeduction(
+    String token,
+    SalaryDeductionInput input,
+  );
+
+  /// Takes a deduction back. It stays in the list as cancelled.
+  Future<SalaryDeduction> cancelSalaryDeduction(String token, String id);
 
   Future<PayrollReport> getPayrollReport(
     String token, {
@@ -1799,6 +1825,27 @@ class ApiRepository implements BcRepository {
   }
 
   @override
+  Future<List<DriverAssignment>> getPassengerTrips(
+    String token, {
+    required String userId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final path = Uri(
+      path: 'driver-assignments',
+      queryParameters: {
+        'from': dateOnly(from),
+        'to': dateOnly(to),
+        'passengerUserId': userId,
+      },
+    ).toString();
+    final json = _decode(await _request('GET', path, token: token));
+    return DriverAssignmentSchedule.fromJson(
+      json as Map<String, dynamic>,
+    ).items;
+  }
+
+  @override
   Future<DriverAssignment> createDriverAssignment(
     String token,
     DriverAssignmentInput input,
@@ -2723,6 +2770,79 @@ class ApiRepository implements BcRepository {
             as Map<String, dynamic>;
     return OvertimeAssignment.fromJson(
       Map<String, dynamic>.from(json['assignment'] as Map),
+    );
+  }
+
+  @override
+  Future<List<SalaryDeduction>> getSalaryDeductions(
+    String token,
+    String month,
+  ) async {
+    final query = Uri(queryParameters: {'month': month}).query;
+    final json =
+        _decode(await _request('GET', 'salary-deductions?$query', token: token))
+            as Map<String, dynamic>;
+    return (json['items'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) => SalaryDeduction.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList(growable: false);
+  }
+
+  @override
+  Future<List<String>> getSalaryDeductionMonths(
+    String token,
+    String userId,
+  ) async {
+    final query = Uri(queryParameters: {'userId': userId}).query;
+    final json =
+        _decode(
+              await _request(
+                'GET',
+                'salary-deductions/months?$query',
+                token: token,
+              ),
+            )
+            as Map<String, dynamic>;
+    return (json['months'] as List? ?? const [])
+        .map((month) => '$month')
+        .toList(growable: false);
+  }
+
+  @override
+  Future<SalaryDeduction> createSalaryDeduction(
+    String token,
+    SalaryDeductionInput input,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'salary-deductions',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return SalaryDeduction.fromJson(
+      Map<String, dynamic>.from(json['deduction'] as Map),
+    );
+  }
+
+  @override
+  Future<SalaryDeduction> cancelSalaryDeduction(String token, String id) async {
+    final json =
+        _decode(
+              await _request(
+                'DELETE',
+                'salary-deductions/${Uri.encodeComponent(id)}',
+                token: token,
+              ),
+            )
+            as Map<String, dynamic>;
+    return SalaryDeduction.fromJson(
+      Map<String, dynamic>.from(json['deduction'] as Map),
     );
   }
 
@@ -5636,6 +5756,42 @@ class DemoRepository implements BcRepository {
     );
   }
 
+  @override
+  Future<List<DriverAssignment>> getPassengerTrips(
+    String token, {
+    required String userId,
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    _checkToken(token);
+    if (!_activeUser().isAdmin) {
+      throw const RepositoryException('Forbidden', statusCode: 403);
+    }
+    final first = _dateOnly(from);
+    final last = _dateOnly(to);
+    _materializeTripSeries(from, to);
+    final items = <DriverAssignment>[];
+    for (final trip in _driverAssignments) {
+      if (trip.serviceDate.compareTo(first) < 0 ||
+          trip.serviceDate.compareTo(last) > 0) {
+        continue;
+      }
+      final riders = _frozenPassengers[trip.id] ?? _demoPassengers(trip);
+      final rider = riders.where((item) => item.userId == userId).firstOrNull;
+      if (rider == null) continue;
+      items.add(
+        trip.withRiders(
+          stops: _forReader(trip).stops,
+          passengerCount: riders.length,
+          isPassenger: true,
+          myStopId: rider.stopId,
+        ),
+      );
+    }
+    return items
+      ..sort((left, right) => left.departureAt.compareTo(right.departureAt));
+  }
+
   /// How far ahead the server keeps the days of standing trips ready.
   static const _demoHorizonDays = 42;
 
@@ -5962,7 +6118,7 @@ class DemoRepository implements BcRepository {
       to: DateTime(today.year, today.month + 1, 0),
       includeAgency: true,
     );
-    var payable = 0, advances = 0, housing = 0;
+    var payable = 0, advances = 0, housing = 0, deducted = 0;
     for (final row in payroll.items.where(
       (row) => _users.any(
         (user) => user.id == row.userId && _visibleDemoAccount(user),
@@ -5971,6 +6127,7 @@ class DemoRepository implements BcRepository {
       payable += row.workerTotalIncomeMinor;
       advances += row.advanceDeductionMinor;
       housing += row.housingDeductionMinor;
+      deducted += row.salaryDeductionMinor;
     }
 
     final requests = await _visibleRequests(token);
@@ -6034,10 +6191,11 @@ class DemoRepository implements BcRepository {
       payroll: OverviewPayroll(
         month: dateOnly(month).substring(0, 7),
         currency: payroll.currency,
-        accruedMinor: payable + advances + housing,
+        accruedMinor: payable + advances + housing + deducted,
         payableMinor: payable,
         advanceMinor: advances,
         housingMinor: housing,
+        deductionMinor: deducted,
       ),
       requests: OverviewRequests(
         pending: counts.pending,
@@ -7997,7 +8155,95 @@ class DemoRepository implements BcRepository {
                 ? byDate
                 : right.createdAt.compareTo(left.createdAt);
           });
-    return List.unmodifiable(items);
+    return List.unmodifiable(items.map(_withEarlyPart));
+  }
+
+  /// The early part an administrator named with an assignment, by its id.
+  /// Without one it is what the approved request of the assignment asked for.
+  final Map<String, int> _overtimeBefore = {};
+
+  /// Of the minutes of [assignment], what was worked before the shift.
+  int _earlyMinutes(OvertimeAssignment assignment) {
+    final named = _overtimeBefore[assignment.id];
+    final early =
+        named ??
+        _overtimeRequests
+            .where(
+              (request) =>
+                  request.status == 'approved' &&
+                  request.actualStartTime != null &&
+                  request.overtimeAssignmentId == assignment.id,
+            )
+            .map(
+              (request) =>
+                  ((parseClockMinutes(request.plannedStartTime) ?? 0) -
+                      (parseClockMinutes(request.actualStartTime!) ?? 0) +
+                      1440) %
+                  1440,
+            )
+            .firstOrNull ??
+        0;
+    return early.clamp(0, assignment.minutes);
+  }
+
+  /// [assignment] as it is answered: with its early part.
+  OvertimeAssignment _withEarlyPart(OvertimeAssignment assignment) =>
+      OvertimeAssignment(
+        id: assignment.id,
+        userId: assignment.userId,
+        userName: assignment.userName,
+        workDate: assignment.workDate,
+        paymentMonth: assignment.paymentMonth,
+        minutes: assignment.minutes,
+        beforeMinutes: _earlyMinutes(assignment),
+        workerHourlyRateMinor: assignment.workerHourlyRateMinor,
+        workerIncomeMinor: assignment.workerIncomeMinor,
+        agencyHourlyRateMinor: assignment.agencyHourlyRateMinor,
+        agencyIncomeMinor: assignment.agencyIncomeMinor,
+        note: assignment.note,
+        cancelledAt: assignment.cancelledAt,
+        createdAt: assignment.createdAt,
+        updatedAt: assignment.updatedAt,
+      );
+
+  /// The overtime of the shift [user] has on [date] when it is worked
+  /// through the named hours: all of it, and the part before the shift.
+  ({int minutes, int before}) _shiftOvertime(
+    AppUser user,
+    DateTime date,
+    String? actualStartTime,
+    String actualEndTime,
+  ) {
+    final shift = _buildSchedule(user, date, 1).items.firstOrNull?.baseShift;
+    if (shift == null) {
+      throw RepositoryException(
+        S.current.overtimeNoShift,
+        statusCode: 400,
+        code: 'overtime_no_shift',
+      );
+    }
+    final start = actualStartTime == null
+        ? null
+        : parseClockMinutes(actualStartTime);
+    final end = parseClockMinutes(actualEndTime);
+    final before = start == null
+        ? 0
+        : ((parseClockMinutes(shift.startTime) ?? 0) - start + 1440) % 1440;
+    final after = end == null
+        ? 0
+        : (end - (parseClockMinutes(shift.plannedEndClock) ?? 0) + 1440) % 1440;
+    final minutes = before + after;
+    if (end == null ||
+        (actualStartTime != null && start == null) ||
+        minutes < 1 ||
+        minutes > 720) {
+      throw RepositoryException(
+        S.current.overtimeInvalidTime,
+        statusCode: 400,
+        code: 'invalid_overtime_time',
+      );
+    }
+    return (minutes: minutes, before: before);
   }
 
   @override
@@ -8013,11 +8259,21 @@ class DemoRepository implements BcRepository {
         !worker.roles.any(const {'worker', 'driver'}.contains)) {
       throw RepositoryException(S.current.e52);
     }
-    if (input.minutes < 1 || input.minutes > 720) {
+    // By the hours the shift was worked, or in minutes alone.
+    final worked = input.actualEndTime == null
+        ? null
+        : _shiftOvertime(
+            worker,
+            input.workDate,
+            input.actualStartTime,
+            input.actualEndTime!,
+          );
+    final minutes = worked?.minutes ?? input.minutes ?? 0;
+    if (minutes < 1 || minutes > 720) {
       throw RepositoryException(S.current.e53);
     }
     final now = DateTime.now().toUtc().toIso8601String();
-    final workerIncome = input.minutes * worker.hourlyRateMinor ~/ 60;
+    final workerIncome = minutes * worker.hourlyRateMinor ~/ 60;
     final agencyRate = worker.agencyHourlyRateMinor ?? 0;
     final assignment = OvertimeAssignment(
       id: 'demo-overtime-${_overtimeAssignments.length + 1}',
@@ -8025,17 +8281,18 @@ class DemoRepository implements BcRepository {
       userName: worker.displayName,
       workDate: _dateOnly(input.workDate),
       paymentMonth: input.paymentMonth,
-      minutes: input.minutes,
+      minutes: minutes,
       workerHourlyRateMinor: worker.hourlyRateMinor,
       workerIncomeMinor: workerIncome,
       agencyHourlyRateMinor: agencyRate,
-      agencyIncomeMinor: input.minutes * agencyRate ~/ 60,
+      agencyIncomeMinor: minutes * agencyRate ~/ 60,
       note: _normalizedNote(input.note),
       createdAt: now,
       updatedAt: now,
     );
     _overtimeAssignments.add(assignment);
-    return assignment;
+    if (worked != null) _overtimeBefore[assignment.id] = worked.before;
+    return _withEarlyPart(assignment);
   }
 
   @override
@@ -8187,9 +8444,26 @@ class DemoRepository implements BcRepository {
     if (current.isCancelled) {
       throw RepositoryException(S.current.e55);
     }
-    final minutes = input.minutes ?? current.minutes;
+    final workDate = input.workDate ?? DateTime.parse(current.workDate);
+    final worker = _users.where((item) => item.id == current.userId);
+    final worked = input.actualEndTime == null || worker.isEmpty
+        ? null
+        : _shiftOvertime(
+            worker.first,
+            workDate,
+            input.actualStartTime,
+            input.actualEndTime!,
+          );
+    final minutes = worked?.minutes ?? input.minutes ?? current.minutes;
     if (minutes < 1 || minutes > 720) {
       throw RepositoryException(S.current.e53);
+    }
+    // The early part is named with the hours and forgotten when the minutes
+    // alone are set anew; a change of anything else keeps it.
+    if (worked != null) {
+      _overtimeBefore[current.id] = worked.before;
+    } else if (input.minutes != null) {
+      _overtimeBefore.remove(current.id);
     }
     final updated = OvertimeAssignment(
       id: current.id,
@@ -8216,7 +8490,7 @@ class DemoRepository implements BcRepository {
       updatedAt: DateTime.now().toUtc().toIso8601String(),
     );
     _overtimeAssignments[index] = updated;
-    return updated;
+    return _withEarlyPart(updated);
   }
 
   @override
@@ -8229,7 +8503,7 @@ class DemoRepository implements BcRepository {
     final index = _overtimeAssignments.indexWhere((item) => item.id == id);
     if (index < 0) throw RepositoryException(S.current.e54);
     final current = _overtimeAssignments[index];
-    if (current.isCancelled) return current;
+    if (current.isCancelled) return _withEarlyPart(current);
     final updated = OvertimeAssignment(
       id: current.id,
       userId: current.userId,
@@ -8247,7 +8521,186 @@ class DemoRepository implements BcRepository {
       updatedAt: DateTime.now().toUtc().toIso8601String(),
     );
     _overtimeAssignments[index] = updated;
-    return updated;
+    return _withEarlyPart(updated);
+  }
+
+  /// What administrators took off salaries, the latest first.
+  final List<SalaryDeduction> _salaryDeductions = [];
+
+  /// The salaries a deduction of [user] can be taken from or taken back
+  /// from: the months an advance can come out of.
+  List<String> _openDeductionMonths(AppUser user) {
+    final today = dateOnly(DateTime.now());
+    final previous = previousSalaryMonth(today.substring(0, 7));
+    return advanceSalaryMonths(today, _salaryPaymentOn(user, previous));
+  }
+
+  /// [item] with whether it can still be taken back today.
+  SalaryDeduction _deductionAsShown(SalaryDeduction item) {
+    final user = _users.where((user) => user.id == item.userId).firstOrNull;
+    return SalaryDeduction(
+      id: item.id,
+      userId: item.userId,
+      userName: item.userName,
+      month: item.month,
+      amountMinor: item.amountMinor,
+      comment: item.comment,
+      createdAt: item.createdAt,
+      createdByName: item.createdByName,
+      cancelledAt: item.cancelledAt,
+      cancelledByName: item.cancelledByName,
+      cancellable:
+          !item.isCancelled &&
+          user != null &&
+          _openDeductionMonths(user).contains(item.month),
+    );
+  }
+
+  @override
+  Future<List<SalaryDeduction>> getSalaryDeductions(
+    String token,
+    String month,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    return [
+      for (final item in _salaryDeductions)
+        if (item.month == month) _deductionAsShown(item),
+    ];
+  }
+
+  @override
+  Future<List<String>> getSalaryDeductionMonths(
+    String token,
+    String userId,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    final user = _users.where((item) => item.id == userId).firstOrNull;
+    if (user == null) throw RepositoryException(S.current.e11);
+    return _openDeductionMonths(user);
+  }
+
+  @override
+  Future<SalaryDeduction> createSalaryDeduction(
+    String token,
+    SalaryDeductionInput input,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    final administrator = _activeUser();
+    final user = _users.where((item) => item.id == input.userId).firstOrNull;
+    if (user == null ||
+        !user.active ||
+        !(user.roles.contains('worker') || user.roles.contains('driver'))) {
+      throw RepositoryException(
+        S.current.deductionInvalidUser,
+        statusCode: 400,
+        code: 'invalid_deduction_user',
+      );
+    }
+    if (input.amountMinor < 1 || input.amountMinor > 100000000) {
+      throw RepositoryException(
+        S.current.deductionInvalidAmount,
+        statusCode: 400,
+        code: 'invalid_deduction_amount',
+      );
+    }
+    final comment = input.comment.trim();
+    if (comment.isEmpty || comment.length > 300) {
+      throw RepositoryException(
+        S.current.deductionInvalidComment,
+        statusCode: 400,
+        code: 'invalid_deduction_comment',
+      );
+    }
+    if (!_openDeductionMonths(user).contains(input.month)) {
+      throw RepositoryException(
+        S.current.deductionMonthClosed,
+        statusCode: 409,
+        code: 'deduction_month_closed',
+      );
+    }
+    final deduction = SalaryDeduction(
+      id: 'demo-deduction-${_salaryDeductions.length + 1}',
+      userId: user.id,
+      userName: user.displayName,
+      month: input.month,
+      amountMinor: input.amountMinor,
+      comment: comment,
+      createdAt: DateTime.now().toUtc().toIso8601String(),
+      createdByName: administrator.displayName,
+      cancellable: true,
+    );
+    _salaryDeductions.insert(0, deduction);
+    return deduction;
+  }
+
+  @override
+  Future<SalaryDeduction> cancelSalaryDeduction(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    final index = _salaryDeductions.indexWhere((item) => item.id == id);
+    if (index < 0) {
+      throw RepositoryException(
+        S.current.deductionNotFound,
+        statusCode: 404,
+        code: 'salary_deduction_not_found',
+      );
+    }
+    final current = _salaryDeductions[index];
+    if (current.isCancelled) return _deductionAsShown(current);
+    final user = _users.where((item) => item.id == current.userId).firstOrNull;
+    if (user == null || !_openDeductionMonths(user).contains(current.month)) {
+      throw RepositoryException(
+        S.current.deductionMonthClosed,
+        statusCode: 409,
+        code: 'deduction_month_closed',
+      );
+    }
+    final cancelled = SalaryDeduction(
+      id: current.id,
+      userId: current.userId,
+      userName: current.userName,
+      month: current.month,
+      amountMinor: current.amountMinor,
+      comment: current.comment,
+      createdAt: current.createdAt,
+      createdByName: current.createdByName,
+      cancelledAt: DateTime.now().toUtc().toIso8601String(),
+      cancelledByName: _activeUser().displayName,
+    );
+    _salaryDeductions[index] = cancelled;
+    return cancelled;
+  }
+
+  /// What was taken off the salary of [user] in a period, the earlier first:
+  /// a deduction counts from the day it was made, and one made for last
+  /// month after it ended belongs to the last day of that month.
+  List<SalaryDeductionAmount> _salaryDeductionsIn(
+    AppUser user,
+    DateTime start,
+    DateTime afterPeriod,
+  ) {
+    final taken = <SalaryDeductionAmount>[];
+    for (final item in _salaryDeductions.reversed) {
+      if (item.userId != user.id || item.isCancelled) continue;
+      var counted = item.createdDateTime;
+      final month = DateTime.tryParse('${item.month}-01');
+      if (counted == null || month == null) continue;
+      counted = DateTime(counted.year, counted.month, counted.day);
+      final monthEnd = DateTime(month.year, month.month + 1, 0);
+      if (counted.isAfter(monthEnd)) counted = monthEnd;
+      if (counted.isBefore(start) || !counted.isBefore(afterPeriod)) continue;
+      taken.add(
+        SalaryDeductionAmount(
+          amountMinor: item.amountMinor,
+          deductedOn: dateOnly(counted),
+          comment: item.comment,
+        ),
+      );
+    }
+    return taken;
   }
 
   @override
@@ -8488,6 +8941,11 @@ class DemoRepository implements BcRepository {
             return !counted.isBefore(start) && counted.isBefore(afterPeriod);
           })
           .fold<int>(0, (total, item) => total + item.amountMinor);
+      final salaryDeductions = _salaryDeductionsIn(user, start, afterPeriod);
+      final salaryDeductionMinor = salaryDeductions.fold<int>(
+        0,
+        (total, item) => total + item.amountMinor,
+      );
       rows.add(
         PayrollRow(
           userId: user.id,
@@ -8525,12 +8983,15 @@ class DemoRepository implements BcRepository {
           deferredOvertime: deferred,
           housingDeductionMinor: housingDeductionMinor,
           advanceDeductionMinor: advanceDeductionMinor,
+          salaryDeductionMinor: salaryDeductionMinor,
+          salaryDeductions: salaryDeductions,
           workerTotalIncomeMinor:
               (isDriver
                   ? fixedSalaryIncomeMinor
                   : accruedIncome + overtime.workerGrossIncomeMinor) -
               housingDeductionMinor -
-              advanceDeductionMinor,
+              advanceDeductionMinor -
+              salaryDeductionMinor,
           agencyHourlyRateMinor: includeAgency ? agencyRate : null,
           agencyActualIncomeMinor: includeAgency ? agencyAccruedIncome : null,
           agencyTotalIncomeMinor: includeAgency
@@ -8964,24 +9425,11 @@ class DemoRepository implements BcRepository {
                       !a.isCancelled,
                 )
                 .toList();
-      final activeOvertimeIds = overtimeForDay.map((a) => a.id).toSet();
-      final overtimeBeforeMinutes = _overtimeRequests
-          .where(
-            (r) =>
-                r.status == 'approved' &&
-                r.actualStartTime != null &&
-                r.overtimeAssignmentId != null &&
-                activeOvertimeIds.contains(r.overtimeAssignmentId),
-          )
-          .fold<int>(
-            0,
-            (sum, r) =>
-                sum +
-                ((parseClockMinutes(r.plannedStartTime) ?? 0) -
-                        (parseClockMinutes(r.actualStartTime!) ?? 0) +
-                        1440) %
-                    1440,
-          );
+      // Named with the assignment, or asked for by its approved request.
+      final overtimeBeforeMinutes = overtimeForDay.fold<int>(
+        0,
+        (sum, assignment) => sum + _earlyMinutes(assignment),
+      );
       final approvedExtras = blocked
           ? const <ShiftRequest>[]
           : _shiftRequests

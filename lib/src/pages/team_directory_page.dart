@@ -401,21 +401,15 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
             child: AnimatedOpacity(
               opacity: refreshing ? .55 : 1,
               duration: const Duration(milliseconds: 150),
-              child: MediaQuery.sizeOf(context).width >= 720
-                  ? ResponsiveGrid(
-                      minItemWidth: 340,
-                      spacing: 12,
-                      children: [for (final person in people) card(person)],
-                    )
-                  : Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final person in people) ...[
-                          card(person),
-                          const SizedBox(height: 10),
-                        ],
-                      ],
-                    ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final person in people) ...[
+                    card(person),
+                    const SizedBox(height: 10),
+                  ],
+                ],
+              ),
             ),
           ),
         if (people.isNotEmpty && controller.directoryError != null)

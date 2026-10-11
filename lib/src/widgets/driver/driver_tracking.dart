@@ -258,7 +258,7 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
                   TileLayer(
                     urlTemplate:
                         'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                    userAgentPackageName: 'app.formeyou.bcprof.bcprof',
+                    userAgentPackageName: 'app.formeyou.bcprof',
                     maxNativeZoom: 19,
                   ),
                   MarkerLayer(

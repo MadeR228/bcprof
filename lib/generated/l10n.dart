@@ -4724,26 +4724,6 @@ class S {
     );
   }
 
-  /// `Рабочие дни и их порядок берутся из настроек каждого типа смены.`
-  String get rotationDaysFromTypes {
-    return Intl.message(
-      'Рабочие дни и их порядок берутся из настроек каждого типа смены.',
-      name: 'rotationDaysFromTypes',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Новый цикл заменит график с выбранной даты. Более ранние дни и места работы сохранятся в истории.`
-  String get rotationReplaceHint {
-    return Intl.message(
-      'Новый цикл заменит график с выбранной даты. Более ранние дни и места работы сохранятся в истории.',
-      name: 'rotationReplaceHint',
-      desc: '',
-      args: [],
-    );
-  }
-
   /// `Отсутствие / увольнение`
   String get rotationInterruption {
     return Intl.message(
@@ -7884,31 +7864,6 @@ class S {
     return Intl.message(
       'Не удалось удалить дополнительную смену',
       name: 'm253',
-      desc: '',
-      args: [],
-    );
-  }
-
-  /// `Цикл смен · {p0}`
-  String m254(Object p0) {
-    return Intl.message('Цикл смен · $p0', name: 'm254', desc: '', args: [p0]);
-  }
-
-  /// `Дата начала цикла: {p0}`
-  String m255(Object p0) {
-    return Intl.message(
-      'Дата начала цикла: $p0',
-      name: 'm255',
-      desc: '',
-      args: [p0],
-    );
-  }
-
-  /// `С даты первого выхода`
-  String get m256 {
-    return Intl.message(
-      'С даты первого выхода',
-      name: 'm256',
       desc: '',
       args: [],
     );
@@ -13346,6 +13301,785 @@ class S {
       name: 'scheduleOvertimePartlySeparate',
       desc: '',
       args: [p0, p1],
+    );
+  }
+
+  /// `Вычесть из зарплаты`
+  String get deductionAction {
+    return Intl.message(
+      'Вычесть из зарплаты',
+      name: 'deductionAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `вычет`
+  String get deductionShort {
+    return Intl.message('вычет', name: 'deductionShort', desc: '', args: []);
+  }
+
+  /// `Вычеты за {p0}`
+  String deductionsFor(Object p0) {
+    return Intl.message(
+      'Вычеты за $p0',
+      name: 'deductionsFor',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Назначено: {p0} · {p1}`
+  String deductionCreatedBy(Object p0, Object p1) {
+    return Intl.message(
+      'Назначено: $p0 · $p1',
+      name: 'deductionCreatedBy',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Назначено · {p0}`
+  String deductionCreatedAt(Object p0) {
+    return Intl.message(
+      'Назначено · $p0',
+      name: 'deductionCreatedAt',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Отменено: {p0} · {p1}`
+  String deductionCancelledBy(Object p0, Object p1) {
+    return Intl.message(
+      'Отменено: $p0 · $p1',
+      name: 'deductionCancelledBy',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Отменено · {p0}`
+  String deductionCancelledAt(Object p0) {
+    return Intl.message(
+      'Отменено · $p0',
+      name: 'deductionCancelledAt',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Отменить вычет?`
+  String get deductionCancelTitle {
+    return Intl.message(
+      'Отменить вычет?',
+      name: 'deductionCancelTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} Kč вернутся в зарплату за {p1}. Сотрудник получит уведомление.`
+  String deductionCancelText(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 Kč вернутся в зарплату за $p1. Сотрудник получит уведомление.',
+      name: 'deductionCancelText',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Сумма снята с зарплаты`
+  String get deductionSaved {
+    return Intl.message(
+      'Сумма снята с зарплаты',
+      name: 'deductionSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет отменён`
+  String get deductionCancelled {
+    return Intl.message(
+      'Вычет отменён',
+      name: 'deductionCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось снять сумму`
+  String get deductionSaveFailed {
+    return Intl.message(
+      'Не удалось снять сумму',
+      name: 'deductionSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось отменить вычет`
+  String get deductionCancelFailed {
+    return Intl.message(
+      'Не удалось отменить вычет',
+      name: 'deductionCancelFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет из зарплаты`
+  String get deductionTitle {
+    return Intl.message(
+      'Вычет из зарплаты',
+      name: 'deductionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} · к выплате {p1} Kč`
+  String deductionSubtitle(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 · к выплате $p1 Kč',
+      name: 'deductionSubtitle',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Сумма`
+  String get deductionAmount {
+    return Intl.message('Сумма', name: 'deductionAmount', desc: '', args: []);
+  }
+
+  /// `Из зарплаты за`
+  String get deductionMonth {
+    return Intl.message(
+      'Из зарплаты за',
+      name: 'deductionMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Комментарий`
+  String get deductionComment {
+    return Intl.message(
+      'Комментарий',
+      name: 'deductionComment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Было к выплате`
+  String get deductionWas {
+    return Intl.message(
+      'Было к выплате',
+      name: 'deductionWas',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Станет`
+  String get deductionBecomes {
+    return Intl.message('Станет', name: 'deductionBecomes', desc: '', args: []);
+  }
+
+  /// `Сотрудник увидит: «Снято администратором −{p0} Kč»`
+  String deductionEmployeeSees(Object p0) {
+    return Intl.message(
+      'Сотрудник увидит: «Снято администратором −$p0 Kč»',
+      name: 'deductionEmployeeSees',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Сотрудник получит уведомление с суммой и комментарием.`
+  String get deductionHint {
+    return Intl.message(
+      'Сотрудник получит уведомление с суммой и комментарием.',
+      name: 'deductionHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычесть {p0} Kč`
+  String deductionSubmit(Object p0) {
+    return Intl.message(
+      'Вычесть $p0 Kč',
+      name: 'deductionSubmit',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Вычесть`
+  String get deductionSubmitEmpty {
+    return Intl.message(
+      'Вычесть',
+      name: 'deductionSubmitEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Больше, чем к выплате: зарплата за месяц уйдёт в минус`
+  String get deductionExceeds {
+    return Intl.message(
+      'Больше, чем к выплате: зарплата за месяц уйдёт в минус',
+      name: 'deductionExceeds',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Укажите сумму от 1 до 1 000 000 Kč`
+  String get deductionInvalidAmount {
+    return Intl.message(
+      'Укажите сумму от 1 до 1 000 000 Kč',
+      name: 'deductionInvalidAmount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Напишите комментарий: до 300 символов`
+  String get deductionInvalidComment {
+    return Intl.message(
+      'Напишите комментарий: до 300 символов',
+      name: 'deductionInvalidComment',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Зарплата за этот месяц закрыта: вычет можно назначить за текущий месяц или за прошлый, пока он не выплачен`
+  String get deductionMonthClosed {
+    return Intl.message(
+      'Зарплата за этот месяц закрыта: вычет можно назначить за текущий месяц или за прошлый, пока он не выплачен',
+      name: 'deductionMonthClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет можно назначить только активному рабочему или водителю`
+  String get deductionInvalidUser {
+    return Intl.message(
+      'Вычет можно назначить только активному рабочему или водителю',
+      name: 'deductionInvalidUser',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет не найден`
+  String get deductionNotFound {
+    return Intl.message(
+      'Вычет не найден',
+      name: 'deductionNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Снято администратором`
+  String get deductionByAdmin {
+    return Intl.message(
+      'Снято администратором',
+      name: 'deductionByAdmin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Из зарплаты снята сумма`
+  String get notificationSalaryDeducted {
+    return Intl.message(
+      'Из зарплаты снята сумма',
+      name: 'notificationSalaryDeducted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет из зарплаты отменён`
+  String get notificationSalaryDeductionCancelled {
+    return Intl.message(
+      'Вычет из зарплаты отменён',
+      name: 'notificationSalaryDeductionCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сумма, назначенная администратором`
+  String get housingSetByAdmin {
+    return Intl.message(
+      'Сумма, назначенная администратором',
+      name: 'housingSetByAdmin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `вычеты {p0} %`
+  String overviewDeductions(Object p0) {
+    return Intl.message(
+      'вычеты $p0 %',
+      name: 'overviewDeductions',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `К назначению`
+  String get overtimeAssignTotal {
+    return Intl.message(
+      'К назначению',
+      name: 'overtimeAssignTotal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Укажите, сколько сотрудник отработал или отработает до начала или после окончания смены`
+  String get overtimeAssignEmptyHint {
+    return Intl.message(
+      'Укажите, сколько сотрудник отработал или отработает до начала или после окончания смены',
+      name: 'overtimeAssignEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `На эту дату у сотрудника нет рабочей смены. Выберите день начала смены или укажите сверхчасы в минутах.`
+  String get overtimeAssignNoShift {
+    return Intl.message(
+      'На эту дату у сотрудника нет рабочей смены. Выберите день начала смены или укажите сверхчасы в минутах.',
+      name: 'overtimeAssignNoShift',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите сотрудника, чтобы увидеть его смену в этот день`
+  String get overtimeAssignPickWorker {
+    return Intl.message(
+      'Выберите сотрудника, чтобы увидеть его смену в этот день',
+      name: 'overtimeAssignPickWorker',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудник увидит этот комментарий`
+  String get deductionCommentShown {
+    return Intl.message(
+      'Сотрудник увидит этот комментарий',
+      name: 'deductionCommentShown',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Цикл смен`
+  String get rotationTitle {
+    return Intl.message('Цикл смен', name: 'rotationTitle', desc: '', args: []);
+  }
+
+  /// `Начало цикла`
+  String get rotationStartLabel {
+    return Intl.message(
+      'Начало цикла',
+      name: 'rotationStartLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `С даты первого выхода · {p0}`
+  String rotationFromFirstDay(Object p0) {
+    return Intl.message(
+      'С даты первого выхода · $p0',
+      name: 'rotationFromFirstDay',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Недели цикла`
+  String get rotationWeeksLabel {
+    return Intl.message(
+      'Недели цикла',
+      name: 'rotationWeeksLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Каждая строка — следующая неделя. Рабочие дни берутся из настроек типа смены.`
+  String get rotationWeeksHint {
+    return Intl.message(
+      'Каждая строка — следующая неделя. Рабочие дни берутся из настроек типа смены.',
+      name: 'rotationWeeksHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Длина цикла`
+  String get rotationLengthLabel {
+    return Intl.message(
+      'Длина цикла',
+      name: 'rotationLengthLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0, plural, one{{p0} неделя} few{{p0} недели} many{{p0} недель} other{{p0} недели}}`
+  String rotationWeeks(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 неделя',
+      few: '$p0 недели',
+      many: '$p0 недель',
+      other: '$p0 недели',
+      name: 'rotationWeeks',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Начнётся`
+  String get rotationStartsLabel {
+    return Intl.message(
+      'Начнётся',
+      name: 'rotationStartsLabel',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `снова {p0}`
+  String rotationOrderAgain(Object p0) {
+    return Intl.message(
+      'снова $p0',
+      name: 'rotationOrderAgain',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Смена недели {p0}`
+  String rotationWeekShift(Object p0) {
+    return Intl.message(
+      'Смена недели $p0',
+      name: 'rotationWeekShift',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Личные данные`
+  String get userSectionPersonal {
+    return Intl.message(
+      'Личные данные',
+      name: 'userSectionPersonal',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вход в приложение`
+  String get userSectionLogin {
+    return Intl.message(
+      'Вход в приложение',
+      name: 'userSectionLogin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Роль и оплата`
+  String get userSectionRolePay {
+    return Intl.message(
+      'Роль и оплата',
+      name: 'userSectionRolePay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Оплата`
+  String get userSectionPay {
+    return Intl.message('Оплата', name: 'userSectionPay', desc: '', args: []);
+  }
+
+  /// `Работа`
+  String get userSectionWork {
+    return Intl.message('Работа', name: 'userSectionWork', desc: '', args: []);
+  }
+
+  /// `Жильё`
+  String get userHousing {
+    return Intl.message('Жильё', name: 'userHousing', desc: '', args: []);
+  }
+
+  /// `Предоставляется`
+  String get userHousingProvided {
+    return Intl.message(
+      'Предоставляется',
+      name: 'userHousingProvided',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доступ`
+  String get userAccess {
+    return Intl.message('Доступ', name: 'userAccess', desc: '', args: []);
+  }
+
+  /// `Первый выход на работу`
+  String get userFirstDay {
+    return Intl.message(
+      'Первый выход на работу',
+      name: 'userFirstDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не указан`
+  String get userFirstDayNone {
+    return Intl.message(
+      'Не указан',
+      name: 'userFirstDayNone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Детали`
+  String get userDetails {
+    return Intl.message('Детали', name: 'userDetails', desc: '', args: []);
+  }
+
+  /// `Зарплата за месяц`
+  String get detailsSalaryMonth {
+    return Intl.message(
+      'Зарплата за месяц',
+      name: 'detailsSalaryMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `План`
+  String get detailsPlan {
+    return Intl.message('План', name: 'detailsPlan', desc: '', args: []);
+  }
+
+  /// `Начислено`
+  String get detailsAccrued {
+    return Intl.message(
+      'Начислено',
+      name: 'detailsAccrued',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Удержано`
+  String get detailsWithheld {
+    return Intl.message(
+      'Удержано',
+      name: 'detailsWithheld',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `жильё {p0}`
+  String detailsHousing(Object p0) {
+    return Intl.message(
+      'жильё $p0',
+      name: 'detailsHousing',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `вычеты {p0}`
+  String detailsDeductions(Object p0) {
+    return Intl.message(
+      'вычеты $p0',
+      name: 'detailsDeductions',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `аванс {p0}`
+  String detailsAdvance(Object p0) {
+    return Intl.message(
+      'аванс $p0',
+      name: 'detailsAdvance',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `К выплате`
+  String get detailsPayable {
+    return Intl.message(
+      'К выплате',
+      name: 'detailsPayable',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сегодня, {p0}`
+  String detailsToday(Object p0) {
+    return Intl.message(
+      'Сегодня, $p0',
+      name: 'detailsToday',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0} мин · оплачивается {p1}`
+  String detailsLunchValue(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 мин · оплачивается $p1',
+      name: 'detailsLunchValue',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `с {p0}`
+  String detailsFrom(Object p0) {
+    return Intl.message('с $p0', name: 'detailsFrom', desc: '', args: [p0]);
+  }
+
+  /// `до {p0}`
+  String detailsUntil(Object p0) {
+    return Intl.message('до $p0', name: 'detailsUntil', desc: '', args: [p0]);
+  }
+
+  /// `Довоз в этот день`
+  String get detailsRides {
+    return Intl.message(
+      'Довоз в этот день',
+      name: 'detailsRides',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `На этот день довоз не назначен`
+  String get detailsNoRides {
+    return Intl.message(
+      'На этот день довоз не назначен',
+      name: 'detailsNoRides',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Остановка «{p0}»`
+  String detailsRideStop(Object p0) {
+    return Intl.message(
+      'Остановка «$p0»',
+      name: 'detailsRideStop',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `До остановки «{p0}»`
+  String detailsRideToStop(Object p0) {
+    return Intl.message(
+      'До остановки «$p0»',
+      name: 'detailsRideToStop',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `водитель {p0}`
+  String detailsRideDriver(Object p0) {
+    return Intl.message(
+      'водитель $p0',
+      name: 'detailsRideDriver',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Рейсы в этот день`
+  String get detailsDriverTrips {
+    return Intl.message(
+      'Рейсы в этот день',
+      name: 'detailsDriverTrips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `На этот день рейсов нет`
+  String get detailsNoTrips {
+    return Intl.message(
+      'На этот день рейсов нет',
+      name: 'detailsNoTrips',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вернуть`
+  String get detailsReturn {
+    return Intl.message('Вернуть', name: 'detailsReturn', desc: '', args: []);
+  }
+
+  /// `PDF зарплаты`
+  String get detailsPayrollPdf {
+    return Intl.message(
+      'PDF зарплаты',
+      name: 'detailsPayrollPdf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `PDF смен`
+  String get detailsShiftsPdf {
+    return Intl.message(
+      'PDF смен',
+      name: 'detailsShiftsPdf',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось загрузить данные`
+  String get detailsLoadFailed {
+    return Intl.message(
+      'Не удалось загрузить данные',
+      name: 'detailsLoadFailed',
+      desc: '',
+      args: [],
     );
   }
 }

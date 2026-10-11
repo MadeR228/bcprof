@@ -706,6 +706,7 @@ class _PayrollKpi extends StatelessWidget {
           (payable, colors.primary),
           (payroll.advanceMinor, statusTone(context, handChangedColor)),
           (payroll.housingMinor, colors.outline),
+          (payroll.deductionMinor, colors.error),
         ],
       ),
       note: accrued <= 0
@@ -716,6 +717,8 @@ class _PayrollKpi extends StatelessWidget {
                 s.overviewAdvances(_percent(payroll.advanceMinor, accrued)),
               if (payroll.housingMinor > 0)
                 s.overviewHousing(_percent(payroll.housingMinor, accrued)),
+              if (payroll.deductionMinor > 0)
+                s.overviewDeductions(_percent(payroll.deductionMinor, accrued)),
             ].join(' · '),
     );
   }

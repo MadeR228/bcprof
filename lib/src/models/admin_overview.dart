@@ -224,6 +224,7 @@ class OverviewPayroll {
     this.payableMinor = 0,
     this.advanceMinor = 0,
     this.housingMinor = 0,
+    this.deductionMinor = 0,
   });
 
   /// `YYYY-MM`.
@@ -238,6 +239,9 @@ class OverviewPayroll {
   final int advanceMinor;
   final int housingMinor;
 
+  /// Taken off the salaries by administrators.
+  final int deductionMinor;
+
   factory OverviewPayroll.fromJson(Map<String, dynamic> json) =>
       OverviewPayroll(
         month: _text(json['month']),
@@ -246,6 +250,7 @@ class OverviewPayroll {
         payableMinor: _int(json['payableMinor']),
         advanceMinor: _int(json['advanceMinor']),
         housingMinor: _int(json['housingMinor']),
+        deductionMinor: _int(json['deductionMinor']),
       );
 }
 

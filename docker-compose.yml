@@ -134,6 +134,10 @@ services:
       - /migrations/046_shared_stops_and_schedule_commute.sql
       - -f
       - /migrations/047_shift_extra_breaks.sql
+      - -f
+      - /migrations/048_salary_deductions.sql
+      - -f
+      - /migrations/049_overtime_assignment_times.sql
 
   api:
     build:

@@ -206,6 +206,9 @@ class _PayrollHistoryPageState extends State<PayrollHistoryPage> {
                             ? s.m201(formatKc(row.housingDeductionMinor))
                             : null,
                         deductions: [
+                          // Without a reason: the list below names it.
+                          if (row.salaryDeductionMinor > 0)
+                            '${formatKc(row.salaryDeductionMinor)} Kč',
                           if (row.advanceDeductionMinor > 0)
                             '${formatKc(row.advanceDeductionMinor)} Kč · ${s.advance}',
                         ],
@@ -237,6 +240,54 @@ class _PayrollHistoryPageState extends State<PayrollHistoryPage> {
                                 '−${formatKc(row.housingDeductionMinor)} Kč',
                               ),
                             ),
+                            // Each deduction with its day and what it was
+                            // taken for; the sum alone where a server does
+                            // not list them.
+                            for (final item in row.salaryDeductions)
+                              ListTile(
+                                key: ValueKey(
+                                  'payroll-history-deducted-${row.salaryDeductions.indexOf(item)}',
+                                ),
+                                title: Text(s.deductionByAdmin),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '−${formatKc(item.amountMinor)} Kč',
+                                      style: TextStyle(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.error,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      [
+                                        if (DateTime.tryParse(item.deductedOn)
+                                            case final day?)
+                                          MaterialLocalizations.of(
+                                            context,
+                                          ).formatMediumDate(day),
+                                        if (item.comment.isNotEmpty)
+                                          item.comment,
+                                      ].join(' · '),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            if (row.salaryDeductions.isEmpty &&
+                                row.salaryDeductionMinor > 0)
+                              ListTile(
+                                key: const ValueKey('payroll-history-deducted'),
+                                title: Text(s.deductionByAdmin),
+                                subtitle: Text(
+                                  '−${formatKc(row.salaryDeductionMinor)} Kč',
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
                             ListTile(
                               title: Text(s.advanceTaken),
                               subtitle: Text(

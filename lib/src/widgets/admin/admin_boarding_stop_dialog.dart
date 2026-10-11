@@ -5,9 +5,9 @@ import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart' show dateOnly;
 import '../../models/transport_models.dart';
+import '../app_date_picker.dart';
 import 'admin_components.dart';
 import 'stop_widgets.dart';
-import '../app_date_picker.dart';
 
 /// Gives a worker a stop of the shared list from a date on, and shows the
 /// stops the worker has had. The stop depends on no route and on no
@@ -202,7 +202,6 @@ class _BoardingStopDialogState extends State<_BoardingStopDialog> {
                 children: [
                   Text(widget.userName, style: theme.textTheme.titleSmall),
                   const SizedBox(height: 4),
-                  Text(s.userStopHint, style: muted),
                   const SizedBox(height: 14),
                   InkWell(
                     key: const ValueKey('user-stop-choose'),

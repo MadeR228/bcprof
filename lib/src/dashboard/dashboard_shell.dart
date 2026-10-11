@@ -82,6 +82,7 @@ class _DashboardShellState extends State<DashboardShell> {
     final isRequest =
         kind.startsWith('advance_') ||
         kind.startsWith('extra_') ||
+        kind.startsWith('sick_leave_') ||
         kind.startsWith('overtime_request_');
     final isTransport =
         kind.startsWith('trip_') ||
@@ -95,29 +96,38 @@ class _DashboardShellState extends State<DashboardShell> {
       await _openWorkerRequests();
       return;
     }
+    // A page is found by what it is, not by its number: the menu has gained
+    // and lost pages, and a number written here goes on pointing at whatever
+    // took its place - requests once opened the settings.
+    final destinations = _destinations(experience, S.of(context));
+    int page(IconData icon) {
+      final found = destinations.indexWhere((item) => item.icon == icon);
+      return found < 0 ? 0 : found;
+    }
+
     setState(() {
       index = switch (experience) {
         AccountKind.admin =>
           isRequest
-              ? 7
+              ? page(Icons.inbox_outlined)
               : isTransport
-              ? 5
+              ? page(Icons.directions_bus_outlined)
               : isAccount
-              ? 1
+              ? page(Icons.groups_outlined)
               : kind == 'workplace_changed'
-              ? 2
-              : 3,
+              ? page(Icons.tune_outlined)
+              : page(Icons.event_repeat_outlined),
         AccountKind.driver =>
           isRequest
-              ? 2
+              ? page(Icons.inbox_outlined)
               : isAccount
-              ? 3
+              ? page(Icons.settings_outlined)
               : 0,
         AccountKind.worker =>
           isTransport
-              ? 1
+              ? page(Icons.directions_bus_outlined)
               : isAccount
-              ? 3
+              ? page(Icons.settings_outlined)
               : 0,
       };
     });

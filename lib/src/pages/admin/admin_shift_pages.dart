@@ -1,5 +1,6 @@
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
 import '../../api/api_repository.dart';
@@ -14,6 +15,7 @@ import '../../widgets/admin/shift_day_choice.dart';
 import '../../widgets/admin/worker_search_options.dart';
 import '../../widgets/admin/workplace_picker.dart';
 import '../../widgets/app_dialog.dart';
+import '../../widgets/overtime_times.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/payment_timing.dart';
 import '../../widgets/theme/surface_theme.dart';
@@ -165,6 +167,82 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     final to = DateTime(_month.year, _month.month + 1, 0);
     await widget.controller.loadPayrollReport(from: from, to: to);
     await widget.controller.loadOvertimeAssignments(from: from, to: to);
+    await widget.controller.loadSalaryDeductions(
+      dateOnly(from).substring(0, 7),
+    );
+  }
+
+  /// Whether money can still be taken off a salary of the month on screen:
+  /// of this month, or of the last one. Which of the two is still open for
+  /// one employee, the dialog asks the server.
+  bool get _deductionMonthOpen {
+    final now = DateTime.now();
+    final months = (now.year - _month.year) * 12 + now.month - _month.month;
+    return months == 0 || months == 1;
+  }
+
+  Future<void> _deductSalary(PayrollRow row) async {
+    final month = dateOnly(_month).substring(0, 7);
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) => _SalaryDeductionDialog(
+        controller: widget.controller,
+        row: row,
+        month: month,
+      ),
+    );
+    if (saved != true || !mounted) return;
+    await _reloadPayroll();
+    if (!mounted) return;
+    ScaffoldMessenger.of(
+      context,
+    ).showSnackBar(SnackBar(content: Text(S.of(context).deductionSaved)));
+  }
+
+  Future<void> _cancelSalaryDeduction(SalaryDeduction deduction) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AdminDialog(
+        title: Text(S.of(dialogContext).deductionCancelTitle),
+        content: Text(
+          S
+              .of(dialogContext)
+              .deductionCancelText(
+                formatKc(deduction.amountMinor),
+                // Ends a sentence, so not the form that ends in "г.".
+                _monthLabel(DateTime.parse('${deduction.month}-01')),
+              ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(S.of(dialogContext).m62),
+          ),
+          FilledButton(
+            key: const ValueKey('deduction-cancel-confirm'),
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(dialogContext).colorScheme.error,
+              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+            ),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(S.of(dialogContext).m304),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final success = await widget.controller.cancelSalaryDeduction(deduction);
+    if (success) await _reloadPayroll();
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? S.of(context).deductionCancelled
+              : widget.controller.error ?? S.of(context).deductionCancelFailed,
+        ),
+      ),
+    );
   }
 
   Future<void> _setSalaryPaymentDate() async {
@@ -436,7 +514,14 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           (total, row) => total + row.advanceDeductionMinor,
         ) ??
         0;
-    final totalGross = totalActual + totalHousing + totalAdvances;
+    final totalDeducted =
+        report?.items.fold<int>(
+          0,
+          (total, row) => total + row.salaryDeductionMinor,
+        ) ??
+        0;
+    final totalGross =
+        totalActual + totalHousing + totalAdvances + totalDeducted;
     final totalOvertimeMinutes = controller.overtimeAssignments.fold<int>(
       0,
       (total, item) => total + item.minutes,
@@ -471,6 +556,8 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
               ? S.of(context).m201(formatKc(totalHousing))
               : null,
           deductions: [
+            if (totalDeducted > 0)
+              '${formatKc(totalDeducted)} Kč ${S.of(context).deductionShort}',
             if (totalAdvances > 0)
               '${formatKc(totalAdvances)} Kč · ${S.of(context).advance}',
           ],
@@ -1257,6 +1344,20 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                         ) ...[
                           _PayrollTile(
                             row: filteredPayrollRows[index],
+                            deductions: [
+                              for (final item in controller.salaryDeductions)
+                                if (item.userId ==
+                                        filteredPayrollRows[index].userId &&
+                                    item.month ==
+                                        dateOnly(_month).substring(0, 7))
+                                  item,
+                            ],
+                            monthLabel: _monthName(_month),
+                            onDeduct: _deductionMonthOpen
+                                ? () =>
+                                      _deductSalary(filteredPayrollRows[index])
+                                : null,
+                            onCancelDeduction: _cancelSalaryDeduction,
                             onPayrollPdf: () => _downloadUserPayrollPdf(
                               filteredPayrollRows[index],
                             ),
@@ -1779,8 +1880,6 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     if (types.isEmpty) return;
     final now = DateTime.now();
     final employmentDate = DateTime.tryParse(worker.employmentStartedOn ?? '');
-    final earliestDate = DateTime(1900);
-    final latestDate = DateTime(2200, 12, 31);
     final today = DateTime(now.year, now.month, now.day);
     final currentPlan =
         controller.selectedShiftRotations
@@ -1788,7 +1887,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
             .firstOrNull ??
         controller.selectedShiftRotations.firstOrNull;
     // Editing a cycle starts a new version today, never silently rewrites its origin.
-    var effectiveFrom = currentPlan == null ? employmentDate ?? today : today;
+    final effectiveFrom = currentPlan == null ? employmentDate ?? today : today;
     var steps =
         currentPlan?.steps
             .where((step) => types.any((type) => type.id == step.id))
@@ -1799,183 +1898,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
 
     final saved = await showDialog<bool>(
       context: pageContext,
-      builder: (dialogContext) => ListenableBuilder(
-        listenable: controller,
-        builder: (context, _) => StatefulBuilder(
-          builder: (context, setDialogState) => AdminDialog(
-            title: Text(S.of(context).m254(worker.displayName)),
-            content: SizedBox(
-              width: 560,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Wrap(
-                      spacing: 10,
-                      runSpacing: 10,
-                      children: [
-                        OutlinedButton.icon(
-                          key: const ValueKey('rotation-start-date'),
-                          onPressed: () async {
-                            final selected = await showAppDatePicker(
-                              context: context,
-                              initialDate: effectiveFrom,
-                              firstDate: earliestDate,
-                              lastDate: latestDate,
-                            );
-                            if (selected != null && context.mounted) {
-                              setDialogState(() => effectiveFrom = selected);
-                            }
-                          },
-                          icon: const Icon(Icons.calendar_month_outlined),
-                          label: Text(
-                            S.of(context).m255(dateOnly(effectiveFrom)),
-                          ),
-                        ),
-                        if (employmentDate != null)
-                          FilledButton.tonalIcon(
-                            key: const ValueKey(
-                              'rotation-start-from-employment',
-                            ),
-                            onPressed: () => setDialogState(
-                              () => effectiveFrom = employmentDate,
-                            ),
-                            icon: const Icon(Icons.event_available_outlined),
-                            label: Text(S.of(context).m256),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      S.of(context).rotationDaysFromTypes,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      S.of(context).rotationReplaceHint,
-                      style: Theme.of(context).textTheme.bodySmall,
-                    ),
-                    const SizedBox(height: 16),
-                    for (var index = 0; index < steps.length; index++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 10),
-                        child: Row(
-                          children: [
-                            SizedBox(
-                              width: 82,
-                              child: Text(S.of(context).m259(index + 1)),
-                            ),
-                            Expanded(
-                              child: DropdownButtonFormField<String>(
-                                key: ValueKey('$index-${steps[index]}'),
-                                isExpanded: true,
-                                initialValue: steps[index],
-                                items: [
-                                  for (final type in types)
-                                    DropdownMenuItem(
-                                      value: type.id,
-                                      child: Text(
-                                        '${type.name} · ${type.scheduleLabel}',
-                                        overflow: TextOverflow.ellipsis,
-                                      ),
-                                    ),
-                                ],
-                                onChanged: (value) {
-                                  if (value != null) {
-                                    setDialogState(() => steps[index] = value);
-                                  }
-                                },
-                              ),
-                            ),
-                            IconButton(
-                              tooltip: S.of(context).m108,
-                              onPressed: index == 0
-                                  ? null
-                                  : () => setDialogState(() {
-                                      final value = steps.removeAt(index);
-                                      steps.insert(index - 1, value);
-                                    }),
-                              icon: const Icon(Icons.arrow_upward_rounded),
-                            ),
-                            IconButton(
-                              tooltip: S.of(context).m109,
-                              onPressed: index == steps.length - 1
-                                  ? null
-                                  : () => setDialogState(() {
-                                      final value = steps.removeAt(index);
-                                      steps.insert(index + 1, value);
-                                    }),
-                              icon: const Icon(Icons.arrow_downward_rounded),
-                            ),
-                            IconButton(
-                              tooltip: S.of(context).m260,
-                              onPressed: steps.length == 1
-                                  ? null
-                                  : () => setDialogState(
-                                      () => steps.removeAt(index),
-                                    ),
-                              icon: const Icon(Icons.close_rounded),
-                            ),
-                          ],
-                        ),
-                      ),
-                    Align(
-                      alignment: Alignment.centerLeft,
-                      child: TextButton.icon(
-                        onPressed: steps.length >= 52
-                            ? null
-                            : () => setDialogState(
-                                () => steps = [...steps, types.first.id],
-                              ),
-                        icon: const Icon(Icons.add_rounded),
-                        label: Text(S.of(context).m261),
-                      ),
-                    ),
-                    if (controller.error case final error?) ...[
-                      const SizedBox(height: 12),
-                      Text(
-                        error,
-                        style: TextStyle(
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: () => Navigator.pop(context, false),
-                child: Text(S.of(context).m62),
-              ),
-              FilledButton(
-                key: const ValueKey('rotation-save'),
-                onPressed: controller.actionLoading
-                    ? null
-                    : () async {
-                        final success = await controller.saveShiftRotation(
-                          worker,
-                          effectiveFrom: effectiveFrom,
-                          shiftTypeIds: steps,
-                          workingWeekdays: const [1, 2, 3, 4, 5, 6, 7],
-                          typeDaysOnly: true,
-                        );
-                        if (!context.mounted) return;
-                        if (controller.currentUser == null) {
-                          Navigator.of(
-                            context,
-                          ).popUntil((route) => route.isFirst);
-                        } else if (success) {
-                          Navigator.pop(context, true);
-                        }
-                      },
-                child: Text(S.of(context).m262),
-              ),
-            ],
-          ),
-        ),
+      builder: (_) => _RotationDialog(
+        controller: controller,
+        worker: worker,
+        types: types,
+        employmentDate: employmentDate,
+        initialFrom: effectiveFrom,
+        initialSteps: steps,
       ),
     );
     if (saved == true && mounted) {
@@ -1986,6 +1915,772 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       ).showSnackBar(SnackBar(content: Text(S.of(context).m263)));
     }
   }
+}
+
+/// The weekly cycle of the shifts of one worker: the day it starts on and
+/// the shift of each of its weeks, in their order. Pops with true once the
+/// cycle was saved.
+class _RotationDialog extends StatefulWidget {
+  const _RotationDialog({
+    required this.controller,
+    required this.worker,
+    required this.types,
+    required this.initialFrom,
+    required this.initialSteps,
+    this.employmentDate,
+  });
+
+  final AppController controller;
+  final AppUser worker;
+
+  /// The shift types a week can be given: the active regular ones of the
+  /// worker's workplace and of no workplace.
+  final List<ShiftType> types;
+  final DateTime initialFrom;
+
+  /// The shift type of each week, by its id.
+  final List<String> initialSteps;
+
+  /// The first working day of the worker, when it is known.
+  final DateTime? employmentDate;
+
+  @override
+  State<_RotationDialog> createState() => _RotationDialogState();
+}
+
+class _RotationDialogState extends State<_RotationDialog> {
+  static const _mostWeeks = 52;
+
+  // The colours of the shift card a worker sees.
+  static const _heroFill = Color(0xFF4C1D95);
+  static const _heroSoft = Color(0xFFDDD6FE);
+  static const _tint = Color(0xFFEDE9FE);
+
+  late DateTime effectiveFrom = widget.initialFrom;
+  late List<String> steps = [...widget.initialSteps];
+
+  /// The week whose list of shifts is open.
+  int? _openWeek;
+
+  ShiftType _type(String id) => widget.types.firstWhere(
+    (type) => type.id == id,
+    orElse: () => widget.types.first,
+  );
+
+  Future<void> _pickDate() async {
+    final selected = await showAppDatePicker(
+      context: context,
+      initialDate: effectiveFrom,
+      firstDate: DateTime(1900),
+      lastDate: DateTime(2200, 12, 31),
+    );
+    if (selected != null && mounted) setState(() => effectiveFrom = selected);
+  }
+
+  Future<void> _save() async {
+    final controller = widget.controller;
+    final success = await controller.saveShiftRotation(
+      widget.worker,
+      effectiveFrom: effectiveFrom,
+      shiftTypeIds: steps,
+      workingWeekdays: const [1, 2, 3, 4, 5, 6, 7],
+      typeDaysOnly: true,
+    );
+    if (!mounted) return;
+    if (controller.currentUser == null) {
+      Navigator.of(context).popUntil((route) => route.isFirst);
+    } else if (success) {
+      Navigator.pop(context, true);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: compactSurfaceTheme(Theme.of(context)),
+    // The error of a refused save and the busy state come from the controller.
+    child: ListenableBuilder(
+      listenable: widget.controller,
+      builder: (context, _) => _dialog(context),
+    ),
+  );
+
+  Widget _dialog(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final mobile = MediaQuery.sizeOf(context).width < 720;
+    final locale = Localizations.localeOf(context).languageCode;
+    final busy = widget.controller.actionLoading;
+    final tint = dark ? colors.primaryContainer : _tint;
+    final ink = dark ? colors.onPrimaryContainer : _heroFill;
+    final gap = SizedBox(height: mobile ? 14 : 16);
+    final label = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .5,
+      color: colors.onSurfaceVariant,
+    );
+    String capitalized(String text) =>
+        text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+    final employment = widget.employmentDate;
+    final workplace = widget.worker.workplaceName;
+
+    final quickStyle = OutlinedButton.styleFrom(
+      foregroundColor: colors.onSurface,
+      backgroundColor: colors.surface,
+      side: BorderSide(color: colors.outlineVariant),
+      minimumSize: const Size(0, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 14),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+    );
+    final todayButton = OutlinedButton(
+      key: const ValueKey('rotation-start-today'),
+      style: quickStyle,
+      onPressed: busy
+          ? null
+          : () => setState(
+              () => effectiveFrom = DateUtils.dateOnly(DateTime.now()),
+            ),
+      child: Text(s.m497),
+    );
+    final employmentButton = employment == null
+        ? null
+        : OutlinedButton(
+            key: const ValueKey('rotation-start-from-employment'),
+            style: quickStyle,
+            onPressed: busy
+                ? null
+                : () => setState(() => effectiveFrom = employment),
+            child: Text(
+              s.rotationFromFirstDay(
+                DateFormat('d MMMM', locale).format(employment),
+              ),
+              textAlign: TextAlign.center,
+            ),
+          );
+
+    Widget option(ShiftType type, bool selected) => Container(
+      constraints: const BoxConstraints(minHeight: 60),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: selected ? tint : null,
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  type.name,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? ink : colors.onSurface,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${type.scheduleLabel} · ${_weekdaysLabel(type.workingWeekdays)}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: selected ? ink : colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (selected) ...[
+            const SizedBox(width: 12),
+            Icon(Icons.check_rounded, size: 20, color: ink),
+          ],
+        ],
+      ),
+    );
+
+    Widget week(int index) {
+      final type = _type(steps[index]);
+      final open = _openWeek == index;
+      final name = Text(
+        type.name,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: colors.onSurface,
+        ),
+      );
+      final hours = Text(
+        type.scheduleLabel,
+        style: TextStyle(
+          fontSize: mobile ? 13 : 14,
+          color: colors.onSurfaceVariant,
+        ),
+      );
+      Widget control(
+        String id,
+        String tooltip,
+        IconData icon,
+        VoidCallback? onPressed,
+      ) => IconButton(
+        key: ValueKey('rotation-week-$id-$index'),
+        tooltip: tooltip,
+        onPressed: busy ? null : onPressed,
+        iconSize: 20,
+        padding: EdgeInsets.zero,
+        constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+        color: colors.onSurfaceVariant,
+        style: IconButton.styleFrom(
+          // 44 is the size to touch as well as the size to see.
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        icon: Icon(icon),
+      );
+      Widget pill(int weekday) {
+        final working = type.workingWeekdays.contains(weekday);
+        final box = Container(
+          constraints: const BoxConstraints(minWidth: 36, minHeight: 24),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: working ? tint : null,
+            border: working ? null : Border.all(color: colors.outlineVariant),
+            borderRadius: BorderRadius.circular(8),
+          ),
+          child: Text(
+            _weekdayShortLabel(weekday),
+            maxLines: 1,
+            softWrap: false,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: working ? FontWeight.w600 : FontWeight.w400,
+              color: working ? ink : colors.onSurfaceVariant,
+            ),
+          ),
+        );
+        // On a phone the seven days share the width of the card.
+        return mobile ? Expanded(child: box) : box;
+      }
+
+      return Container(
+        key: ValueKey('rotation-week-$index'),
+        padding: mobile
+            ? const EdgeInsets.fromLTRB(12, 4, 4, 12)
+            : const EdgeInsets.fromLTRB(14, 4, 6, 12),
+        decoration: BoxDecoration(
+          border: Border.all(color: colors.outlineVariant),
+          borderRadius: BorderRadius.circular(16),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    s.m259(index + 1),
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: dark ? colors.primary : _heroFill,
+                    ),
+                  ),
+                ),
+                control(
+                  'up',
+                  s.m108,
+                  Icons.arrow_upward_rounded,
+                  index == 0
+                      ? null
+                      : () => setState(
+                          () => steps.insert(index - 1, steps.removeAt(index)),
+                        ),
+                ),
+                control(
+                  'down',
+                  s.m109,
+                  Icons.arrow_downward_rounded,
+                  index == steps.length - 1
+                      ? null
+                      : () => setState(
+                          () => steps.insert(index + 1, steps.removeAt(index)),
+                        ),
+                ),
+                control(
+                  'remove',
+                  s.m260,
+                  Icons.close_rounded,
+                  steps.length == 1
+                      ? null
+                      : () => setState(() => steps.removeAt(index)),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              // The list opens under the field, as wide as it.
+              child: LayoutBuilder(
+                builder: (context, box) => PopupMenuButton<String>(
+                  key: ValueKey('rotation-week-shift-$index'),
+                  enabled: !busy,
+                  tooltip: '',
+                  padding: EdgeInsets.zero,
+                  position: PopupMenuPosition.under,
+                  offset: const Offset(0, 6),
+                  menuPadding: const EdgeInsets.all(6),
+                  constraints: BoxConstraints.tightFor(width: box.maxWidth),
+                  color: colors.surface,
+                  surfaceTintColor: Colors.transparent,
+                  elevation: 6,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: BorderSide(color: colors.outlineVariant),
+                  ),
+                  onOpened: () => setState(() => _openWeek = index),
+                  onCanceled: () => setState(() => _openWeek = null),
+                  onSelected: (value) => setState(() {
+                    steps[index] = value;
+                    _openWeek = null;
+                  }),
+                  itemBuilder: (context) => [
+                    for (final item in widget.types)
+                      PopupMenuItem<String>(
+                        key: ValueKey('rotation-week-option-$index-${item.id}'),
+                        value: item.id,
+                        height: 60,
+                        padding: EdgeInsets.zero,
+                        child: option(item, item.id == steps[index]),
+                      ),
+                  ],
+                  child: Semantics(
+                    button: true,
+                    label: s.rotationWeekShift(index + 1),
+                    child: Container(
+                      constraints: BoxConstraints(minHeight: mobile ? 56 : 52),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: open ? 13 : 14,
+                        vertical: open ? 5 : 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        border: Border.all(
+                          color: open ? colors.primary : colors.outlineVariant,
+                          width: open ? 2 : 1,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            // On a phone the hours stand under the name.
+                            child: mobile
+                                ? Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      name,
+                                      const SizedBox(height: 1),
+                                      hours,
+                                    ],
+                                  )
+                                : name,
+                          ),
+                          if (!mobile) ...[const SizedBox(width: 12), hours],
+                          const SizedBox(width: 12),
+                          Icon(
+                            open
+                                ? Icons.expand_less_rounded
+                                : Icons.expand_more_rounded,
+                            size: 18,
+                            color: open
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              // The working days of the shift type of this week.
+              child: Semantics(
+                label: _weekdaysLabel(type.workingWeekdays),
+                child: ExcludeSemantics(
+                  child: Row(
+                    key: ValueKey('rotation-week-days-$index'),
+                    children: [
+                      for (var weekday = 1; weekday <= 7; weekday++) ...[
+                        if (weekday > 1) const SizedBox(width: 4),
+                        pill(weekday),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    Widget figure(String id, String name, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name.toUpperCase(), style: label.copyWith(color: _heroSoft)),
+        const SizedBox(height: 3),
+        // Made smaller, not cut, where large text leaves no room.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            value,
+            key: ValueKey('rotation-result-$id'),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final textButton = TextButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    );
+    final cancel = TextButton(
+      key: const ValueKey('rotation-cancel'),
+      style: textButton,
+      onPressed: () => Navigator.pop(context, false),
+      child: Text(s.m62),
+    );
+    final save = FilledButton(
+      key: const ValueKey('rotation-save'),
+      style: FilledButton.styleFrom(
+        minimumSize: Size(0, mobile ? 48 : 44),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(mobile ? 14 : 12),
+        ),
+        textStyle: TextStyle(
+          fontSize: mobile ? 16 : 15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: busy ? null : _save,
+      child: Text(s.m262),
+    );
+    final canAdd = !busy && steps.length < _mostWeeks;
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: dark ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        key: const ValueKey('rotation-dialog'),
+        constraints: const BoxConstraints(maxWidth: 520),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(mobile ? 20 : 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: tint,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(Icons.repeat_rounded, size: 22, color: ink),
+                  ),
+                  SizedBox(width: mobile ? 12 : 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.rotationTitle,
+                          style: TextStyle(
+                            fontSize: mobile ? 19 : 20,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          [
+                            widget.worker.displayName,
+                            if (workplace != null && workplace.isNotEmpty)
+                              workplace,
+                          ].join(' · '),
+                          key: const ValueKey('rotation-subtitle'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              gap,
+              Text(s.rotationStartLabel.toUpperCase(), style: label),
+              const SizedBox(height: 8),
+              Material(
+                color: colors.surface,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  side: BorderSide(color: colors.outlineVariant),
+                ),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  key: const ValueKey('rotation-start-date'),
+                  onTap: busy ? null : _pickDate,
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 52),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 8,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.calendar_month_outlined,
+                            size: 20,
+                            color: colors.primary,
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              capitalized(
+                                DateFormat(
+                                  mobile ? 'EE, d MMMM y' : 'EEEE, d MMMM y',
+                                  locale,
+                                ).format(effectiveFrom),
+                              ),
+                              key: const ValueKey('rotation-start-label'),
+                              style: TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w500,
+                                color: colors.onSurface,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            Icons.expand_more_rounded,
+                            size: 18,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              // Quick choices of the start: on a phone only the first working
+              // day; beside "today" it takes the rest of the row.
+              if (mobile) ...[
+                if (employmentButton != null) ...[
+                  const SizedBox(height: 8),
+                  employmentButton,
+                ],
+              ] else ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    todayButton,
+                    if (employmentButton != null) ...[
+                      const SizedBox(width: 8),
+                      Expanded(child: employmentButton),
+                    ],
+                  ],
+                ),
+              ],
+              gap,
+              Text(s.rotationWeeksLabel.toUpperCase(), style: label),
+              const SizedBox(height: 2),
+              Text(
+                s.rotationWeeksHint,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.4,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              for (var index = 0; index < steps.length; index++) ...[
+                const SizedBox(height: 8),
+                week(index),
+              ],
+              const SizedBox(height: 8),
+              CustomPaint(
+                painter: _DashedBorderPainter(
+                  color: colors.primary.withValues(alpha: canAdd ? .5 : .25),
+                  radius: 14,
+                ),
+                child: TextButton.icon(
+                  key: const ValueKey('rotation-add-week'),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.primary,
+                    minimumSize: const Size.fromHeight(44),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  onPressed: canAdd
+                      ? () => setState(
+                          () => steps = [...steps, widget.types.first.id],
+                        )
+                      : null,
+                  icon: const Icon(Icons.add_rounded, size: 18),
+                  label: Text(s.m261),
+                ),
+              ),
+              gap,
+              Container(
+                key: const ValueKey('rotation-summary'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 14,
+                ),
+                decoration: BoxDecoration(
+                  color: _heroFill,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: figure(
+                            'length',
+                            s.rotationLengthLabel,
+                            s.rotationWeeks(steps.length),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: figure(
+                            'start',
+                            s.rotationStartsLabel,
+                            DateFormat('d MMMM', locale).format(effectiveFrom),
+                          ),
+                        ),
+                      ],
+                    ),
+                    // On a phone the order of the weeks is spelled out too.
+                    if (mobile) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        [
+                          for (final id in steps) _type(id).name,
+                          if (steps.length > 1)
+                            s.rotationOrderAgain(_type(steps.first).name),
+                        ].join(' → '),
+                        key: const ValueKey('rotation-order'),
+                        style: const TextStyle(
+                          fontSize: 13,
+                          height: 1.4,
+                          color: _heroSoft,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              if (widget.controller.error case final error?) ...[
+                const SizedBox(height: 12),
+                Text(
+                  error,
+                  key: const ValueKey('rotation-error'),
+                  style: TextStyle(fontSize: 13, color: colors.error),
+                ),
+              ],
+              SizedBox(height: mobile ? 16 : 20),
+              if (mobile) ...[
+                save,
+                const SizedBox(height: 4),
+                cancel,
+              ] else
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowSpacing: 4,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: [cancel, save],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A rounded outline drawn in dashes: a place where something is added.
+class _DashedBorderPainter extends CustomPainter {
+  const _DashedBorderPainter({required this.color, required this.radius});
+
+  final Color color;
+  final double radius;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1;
+    final outline = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(
+          (Offset.zero & size).deflate(.5),
+          Radius.circular(radius),
+        ),
+      );
+    for (final metric in outline.computeMetrics()) {
+      for (var at = 0.0; at < metric.length; at += 7) {
+        final end = at + 4 > metric.length ? metric.length : at + 4;
+        canvas.drawPath(metric.extractPath(at, end), paint);
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(_DashedBorderPainter oldDelegate) =>
+      oldDelegate.color != color || oldDelegate.radius != radius;
 }
 
 /// Assigns one day of a worker: a day off, a shift of the worker's workplace
@@ -3407,16 +4102,644 @@ class _ExtraBreakDialogState extends State<_ExtraBreakDialog> {
   }
 }
 
+/// Takes an amount off the salary of one employee, with the reason the
+/// employee is shown too. Pops with true once it was taken.
+class _SalaryDeductionDialog extends StatefulWidget {
+  const _SalaryDeductionDialog({
+    required this.controller,
+    required this.row,
+    required this.month,
+  });
+
+  final AppController controller;
+
+  /// The salary of [month] as the report on screen has it.
+  final PayrollRow row;
+
+  /// The month on screen, `YYYY-MM`.
+  final String month;
+
+  @override
+  State<_SalaryDeductionDialog> createState() => _SalaryDeductionDialogState();
+}
+
+class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
+  static const _largestKc = 1000000;
+  static const _longestComment = 300;
+  static const _quick = [100, 300, 500, 1000];
+
+  // The colours of the pay card an employee sees.
+  static const _heroFill = Color(0xFF4C1D95);
+  static const _heroSoft = Color(0xFFDDD6FE);
+
+  final _amount = TextEditingController();
+  final _comment = TextEditingController();
+
+  /// The salaries the amount can be taken from, the older first.
+  late List<String> months = [widget.month];
+  late String month = widget.month;
+
+  /// What the employee is paid for [month] now; null while it is not known.
+  late int? payable = widget.row.workerTotalIncomeMinor;
+  bool saving = false;
+  String? error;
+
+  int get _amountMinor => (int.tryParse(_amount.text) ?? 0) * 100;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadMonths();
+  }
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    _comment.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadMonths() async {
+    final open = await widget.controller.salaryDeductionMonths(
+      widget.row.userId,
+    );
+    if (!mounted || open.isEmpty) return;
+    setState(() => months = open);
+    // The month on screen was paid meanwhile: the amount goes to the next.
+    if (!open.contains(month)) await _setMonth(open.last);
+  }
+
+  Future<void> _setMonth(String value) async {
+    if (value == month) return;
+    setState(() {
+      month = value;
+      payable = value == widget.month
+          ? widget.row.workerTotalIncomeMinor
+          : null;
+      error = null;
+    });
+    if (value == widget.month) return;
+    final amount = await widget.controller.salaryPayable(
+      widget.row.userId,
+      value,
+    );
+    if (mounted && month == value) setState(() => payable = amount);
+  }
+
+  /// The same month choice as the payment month of overtime, within the
+  /// salaries that are still open.
+  Future<void> _pickMonth() async {
+    final picked = await showPaymentMonthPicker(
+      context,
+      initialMonth: DateTime.parse('$month-01'),
+      firstMonth: DateTime.parse('${months.first}-01'),
+      lastMonth: DateTime.parse('${months.last}-01'),
+      title: S.of(context).deductionMonth,
+    );
+    if (picked == null || !mounted) return;
+    final value = dateOnly(picked).substring(0, 7);
+    if (months.contains(value)) await _setMonth(value);
+  }
+
+  Future<void> _submit() async {
+    final s = S.of(context);
+    final amountMinor = _amountMinor;
+    final comment = _comment.text.trim();
+    final problem = amountMinor < 100 || amountMinor > _largestKc * 100
+        ? s.deductionInvalidAmount
+        : comment.isEmpty || comment.length > _longestComment
+        ? s.deductionInvalidComment
+        : null;
+    if (problem != null) {
+      setState(() => error = problem);
+      return;
+    }
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    final saved = await widget.controller.createSalaryDeduction(
+      SalaryDeductionInput(
+        userId: widget.row.userId,
+        month: month,
+        amountMinor: amountMinor,
+        comment: comment,
+      ),
+    );
+    if (!mounted) return;
+    if (saved) {
+      Navigator.pop(context, true);
+    } else {
+      setState(() {
+        saving = false;
+        error = widget.controller.error ?? S.of(context).deductionSaveFailed;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => Theme(
+    data: compactSurfaceTheme(Theme.of(context)),
+    child: Builder(builder: _dialog),
+  );
+
+  Widget _dialog(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    final mobile = MediaQuery.sizeOf(context).width < 720;
+    final amountMinor = _amountMinor;
+    final before = payable;
+    final gap = SizedBox(height: mobile ? 14 : 16);
+    final label = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w600,
+      letterSpacing: .5,
+      color: colors.onSurfaceVariant,
+    );
+    final message =
+        error ??
+        (before != null && amountMinor > before ? s.deductionExceeds : null);
+
+    Widget figure(String id, String name, String value) => Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name.toUpperCase(), style: label.copyWith(color: _heroSoft)),
+        const SizedBox(height: 3),
+        // Made smaller, not cut, where a long amount leaves no room.
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            value,
+            key: ValueKey('deduction-result-$id'),
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
+        ),
+      ],
+    );
+
+    Widget preset(int value) {
+      final selected = amountMinor == value * 100;
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected
+              ? colors.primary
+              : dark
+              ? colors.surfaceContainerHighest
+              : colors.surfaceContainer,
+          borderRadius: BorderRadius.circular(12),
+          child: InkWell(
+            key: ValueKey('deduction-quick-$value'),
+            borderRadius: BorderRadius.circular(12),
+            onTap: saving
+                ? null
+                : () => setState(() {
+                    _amount.text = '$value';
+                    error = null;
+                  }),
+            child: SizedBox(
+              height: 44,
+              child: Center(
+                child: Text(
+                  '$value',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                    color: selected ? colors.onPrimary : colors.onSurface,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final textButton = TextButton.styleFrom(
+      minimumSize: const Size(0, 44),
+      padding: EdgeInsets.symmetric(horizontal: mobile ? 14 : 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+    );
+    final cancel = TextButton(
+      key: const ValueKey('deduction-cancel'),
+      style: textButton,
+      onPressed: saving ? null : () => Navigator.pop(context),
+      child: Text(s.m62),
+    );
+    final submit = FilledButton(
+      key: const ValueKey('deduction-submit'),
+      style: FilledButton.styleFrom(
+        backgroundColor: colors.error,
+        foregroundColor: colors.onError,
+        minimumSize: Size(0, mobile ? 48 : 44),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(mobile ? 14 : 12),
+        ),
+        textStyle: TextStyle(
+          fontSize: mobile ? 16 : 15,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+      onPressed: saving ? null : _submit,
+      child: Text(
+        saving
+            ? s.m171
+            : amountMinor > 0
+            ? s.deductionSubmit(formatKc(amountMinor))
+            : s.deductionSubmitEmpty,
+      ),
+    );
+
+    final monthShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(14),
+      side: BorderSide(color: colors.outlineVariant),
+    );
+    final monthField = Material(
+      color: colors.surface,
+      shape: monthShape,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        child: SizedBox(
+          height: 52,
+          child: Row(
+            children: [
+              Icon(
+                Icons.calendar_month_outlined,
+                size: 20,
+                color: colors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  _salaryMonthLabel(month),
+                  key: const ValueKey('deduction-month-label'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: colors.onSurface,
+                  ),
+                ),
+              ),
+              Icon(
+                Icons.expand_more_rounded,
+                size: 18,
+                color: colors.onSurfaceVariant,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    return Dialog(
+      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+      backgroundColor: colors.surface,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(24),
+        side: dark ? BorderSide(color: colors.outlineVariant) : BorderSide.none,
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: ConstrainedBox(
+        key: const ValueKey('deduction-dialog'),
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          padding: EdgeInsets.all(mobile ? 20 : 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: colors.errorContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.remove_circle_outline_rounded,
+                      size: 22,
+                      color: dark ? colors.onErrorContainer : colors.error,
+                    ),
+                  ),
+                  SizedBox(width: mobile ? 12 : 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.deductionTitle,
+                          style: TextStyle(
+                            fontSize: mobile ? 19 : 20,
+                            fontWeight: FontWeight.w700,
+                            height: 1.2,
+                            color: colors.onSurface,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          before == null
+                              ? widget.row.userName
+                              : s.deductionSubtitle(
+                                  widget.row.userName,
+                                  formatKc(before),
+                                ),
+                          key: const ValueKey('deduction-subtitle'),
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              gap,
+              Text(s.deductionAmount.toUpperCase(), style: label),
+              const SizedBox(height: 8),
+              Container(
+                height: mobile ? 60 : 64,
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                decoration: BoxDecoration(
+                  color: colors.surface,
+                  border: Border.all(color: colors.primary, width: 2),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        key: const ValueKey('deduction-amount'),
+                        controller: _amount,
+                        enabled: !saving,
+                        autofocus: true,
+                        keyboardType: TextInputType.number,
+                        textInputAction: TextInputAction.next,
+                        inputFormatters: [
+                          FilteringTextInputFormatter.digitsOnly,
+                          LengthLimitingTextInputFormatter(7),
+                        ],
+                        onChanged: (_) => setState(() => error = null),
+                        style: TextStyle(
+                          fontSize: mobile ? 30 : 32,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: -.5,
+                          height: 1.1,
+                          color: colors.onSurface,
+                        ),
+                        decoration: InputDecoration(
+                          filled: false,
+                          isCollapsed: true,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          disabledBorder: InputBorder.none,
+                          hintText: '0',
+                          hintStyle: TextStyle(
+                            fontSize: mobile ? 30 : 32,
+                            fontWeight: FontWeight.w800,
+                            letterSpacing: -.5,
+                            height: 1.1,
+                            color: colors.onSurface.withValues(alpha: .28),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Kč',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w500,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              // The usual amounts are a tap away where typing is slow.
+              if (mobile) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    for (final value in _quick) ...[
+                      if (value != _quick.first) const SizedBox(width: 8),
+                      Expanded(child: preset(value)),
+                    ],
+                  ],
+                ),
+              ],
+              gap,
+              Text(s.deductionMonth.toUpperCase(), style: label),
+              const SizedBox(height: 8),
+              InkWell(
+                key: const ValueKey('deduction-month'),
+                customBorder: monthShape,
+                onTap: saving ? null : _pickMonth,
+                child: monthField,
+              ),
+              gap,
+              Text(s.deductionComment.toUpperCase(), style: label),
+              const SizedBox(height: 8),
+              TextField(
+                key: const ValueKey('deduction-comment'),
+                controller: _comment,
+                enabled: !saving,
+                minLines: mobile ? 2 : 3,
+                maxLines: mobile ? 2 : 3,
+                maxLength: _longestComment,
+                textCapitalization: TextCapitalization.sentences,
+                onChanged: (_) => setState(() => error = null),
+                // The count stands under the field, beside who sees the text.
+                buildCounter:
+                    (
+                      context, {
+                      required currentLength,
+                      required isFocused,
+                      required maxLength,
+                    }) => null,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.4,
+                  color: colors.onSurface,
+                ),
+                decoration: const InputDecoration(
+                  contentPadding: EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  // The employee reads the comment beside the amount.
+                  Icon(
+                    Icons.visibility_outlined,
+                    size: 14,
+                    color: colors.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      s.deductionCommentShown,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Text(
+                    '${_comment.text.characters.length} / $_longestComment',
+                    key: const ValueKey('deduction-comment-count'),
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: colors.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+              if (message != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  message,
+                  key: const ValueKey('deduction-error'),
+                  style: TextStyle(fontSize: 13, color: colors.error),
+                ),
+              ],
+              if (before != null) ...[
+                gap,
+                Container(
+                  key: const ValueKey('deduction-preview'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _heroFill,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Expanded(
+                            child: figure(
+                              'was',
+                              s.deductionWas,
+                              '${formatKc(before)} Kč',
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: figure(
+                              'becomes',
+                              s.deductionBecomes,
+                              '${_signedKc(before - amountMinor)} Kč',
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (amountMinor > 0) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          s.deductionEmployeeSees(formatKc(amountMinor)),
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: _heroSoft,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              gap,
+              Text(
+                s.deductionHint,
+                style: TextStyle(
+                  fontSize: 13,
+                  height: 1.45,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+              SizedBox(height: mobile ? 16 : 20),
+              if (mobile) ...[
+                submit,
+                const SizedBox(height: 4),
+                Align(alignment: Alignment.centerRight, child: cancel),
+              ] else
+                OverflowBar(
+                  alignment: MainAxisAlignment.end,
+                  spacing: 8,
+                  overflowSpacing: 4,
+                  overflowAlignment: OverflowBarAlignment.end,
+                  children: [cancel, submit],
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// An amount that may be below zero, with a real minus sign.
+String _signedKc(int minor) =>
+    minor < 0 ? '−${formatKc(-minor)}' : formatKc(minor);
+
+/// A salary month (`YYYY-MM`) as a field names it: "Октябрь 2026".
+String _salaryMonthLabel(String month) {
+  final label = _monthLabel(DateTime.parse('$month-01'));
+  return label.isEmpty ? label : label[0].toUpperCase() + label.substring(1);
+}
+
 class _PayrollTile extends StatelessWidget {
   const _PayrollTile({
     required this.row,
     required this.onPayrollPdf,
     required this.onShiftPdf,
+    this.deductions = const [],
+    this.monthLabel = '',
+    this.onDeduct,
+    this.onCancelDeduction,
   });
 
   final PayrollRow row;
   final VoidCallback onPayrollPdf;
   final VoidCallback onShiftPdf;
+
+  /// What was taken off this salary in the month on screen, the latest
+  /// first, with what was taken back.
+  final List<SalaryDeduction> deductions;
+
+  /// The month on screen as the list of deductions names it.
+  final String monthLabel;
+
+  /// Opens the dialog that takes money off this salary; null in a month
+  /// whose salary can no longer be changed.
+  final VoidCallback? onDeduct;
+  final ValueChanged<SalaryDeduction>? onCancelDeduction;
 
   @override
   Widget build(BuildContext context) => ExpansionTile(
@@ -3482,6 +4805,9 @@ class _PayrollTile extends StatelessWidget {
                 ? S.of(context).m201(formatKc(row.housingDeductionMinor))
                 : null,
             deductions: [
+              // Under the housing: what an administrator took off.
+              if (row.salaryDeductionMinor > 0)
+                '${formatKc(row.salaryDeductionMinor)} Kč ${S.of(context).deductionShort}',
               if (row.advanceDeductionMinor > 0)
                 '${formatKc(row.advanceDeductionMinor)} Kč · ${S.of(context).advance}',
             ],
@@ -3525,31 +4851,248 @@ class _PayrollTile extends StatelessWidget {
         ],
       ),
       DeferredOvertimeCard(items: row.deferredOvertime),
-      const SizedBox(height: 14),
-      Align(
-        alignment: Alignment.centerRight,
-        child: Wrap(
-          spacing: 10,
-          runSpacing: 10,
-          children: [
-            AdminHeaderAction(
-              key: ValueKey('payroll-user-pdf-${row.userId}'),
-              onPressed: onPayrollPdf,
-              icon: Icons.picture_as_pdf_outlined,
-              label: S.of(context).m297,
-            ),
-            if (!row.isDriver)
-              AdminHeaderAction(
-                key: ValueKey('shift-user-pdf-${row.userId}'),
-                onPressed: onShiftPdf,
-                icon: Icons.calendar_month_outlined,
-                label: S.of(context).m298,
-              ),
-          ],
+      if (deductions.isNotEmpty) ...[
+        const SizedBox(height: 18),
+        _SalaryDeductionList(
+          deductions: deductions,
+          monthLabel: monthLabel,
+          onCancel: onCancelDeduction,
         ),
+      ],
+      const SizedBox(height: 14),
+      // Taking money off stands apart from the exports, at the other edge;
+      // one under the other, at the right edge, where both do not fit.
+      OverflowBar(
+        alignment: onDeduct == null
+            ? MainAxisAlignment.end
+            : MainAxisAlignment.spaceBetween,
+        overflowAlignment: OverflowBarAlignment.end,
+        overflowSpacing: 10,
+        children: [
+          if (onDeduct != null)
+            OutlinedButton.icon(
+              key: ValueKey('payroll-deduct-${row.userId}'),
+              onPressed: onDeduct,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.error,
+                side: BorderSide(
+                  color: Theme.of(
+                    context,
+                  ).colorScheme.error.withValues(alpha: .4),
+                ),
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+              icon: const Icon(Icons.remove_circle_outline_rounded, size: 18),
+              label: Text(S.of(context).deductionAction),
+            ),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: [
+              AdminHeaderAction(
+                key: ValueKey('payroll-user-pdf-${row.userId}'),
+                onPressed: onPayrollPdf,
+                icon: Icons.picture_as_pdf_outlined,
+                label: S.of(context).m297,
+              ),
+              if (!row.isDriver)
+                AdminHeaderAction(
+                  key: ValueKey('shift-user-pdf-${row.userId}'),
+                  onPressed: onShiftPdf,
+                  icon: Icons.calendar_month_outlined,
+                  label: S.of(context).m298,
+                ),
+            ],
+          ),
+        ],
       ),
     ],
   );
+}
+
+/// What was taken off one salary in a month: the amount, the reason, who
+/// took it and when. A deduction that was taken back stays, struck out, so
+/// the pay of the month can be explained.
+class _SalaryDeductionList extends StatelessWidget {
+  const _SalaryDeductionList({
+    required this.deductions,
+    required this.monthLabel,
+    required this.onCancel,
+  });
+
+  final List<SalaryDeduction> deductions;
+  final String monthLabel;
+  final ValueChanged<SalaryDeduction>? onCancel;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final locale = Localizations.localeOf(context).languageCode;
+    String when(DateTime? date) =>
+        date == null ? '' : DateFormat('d MMMM, HH:mm', locale).format(date);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          s.deductionsFor(monthLabel).toUpperCase(),
+          style: TextStyle(
+            fontSize: 12,
+            fontWeight: FontWeight.w600,
+            letterSpacing: .5,
+            color: colors.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 10),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border.all(color: colors.outlineVariant),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            children: [
+              for (final item in deductions) ...[
+                if (item != deductions.first)
+                  Divider(height: 1, color: colors.outlineVariant),
+                Padding(
+                  key: ValueKey('deduction-row-${item.id}'),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 12,
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 36,
+                        height: 36,
+                        decoration: BoxDecoration(
+                          color: item.isCancelled
+                              ? colors.surfaceContainer
+                              : colors.errorContainer,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Icon(
+                          Icons.remove_circle_outline_rounded,
+                          size: 18,
+                          color: item.isCancelled
+                              ? colors.onSurfaceVariant
+                              : colors.error,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.end,
+                              spacing: 10,
+                              children: [
+                                Text(
+                                  '−${formatKc(item.amountMinor)} Kč',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w700,
+                                    color: item.isCancelled
+                                        ? colors.onSurfaceVariant
+                                        : colors.error,
+                                    decoration: item.isCancelled
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                Text(
+                                  item.comment,
+                                  style: TextStyle(
+                                    fontSize: 14,
+                                    color: item.isCancelled
+                                        ? colors.onSurfaceVariant
+                                        : colors.onSurface,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              item.isCancelled
+                                  ? item.cancelledByName == null
+                                        ? s.deductionCancelledAt(
+                                            when(item.cancelledDateTime),
+                                          )
+                                        : s.deductionCancelledBy(
+                                            item.cancelledByName!,
+                                            when(item.cancelledDateTime),
+                                          )
+                                  : item.createdByName == null
+                                  ? s.deductionCreatedAt(
+                                      when(item.createdDateTime),
+                                    )
+                                  : s.deductionCreatedBy(
+                                      item.createdByName!,
+                                      when(item.createdDateTime),
+                                    ),
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (item.isCancelled) ...[
+                        const SizedBox(width: 12),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: colors.surfaceContainer,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            s.m616,
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: colors.onSurfaceVariant,
+                            ),
+                          ),
+                        ),
+                      ] else if (item.cancellable && onCancel != null) ...[
+                        const SizedBox(width: 4),
+                        TextButton(
+                          key: ValueKey('deduction-cancel-${item.id}'),
+                          style: TextButton.styleFrom(
+                            foregroundColor: colors.error,
+                            minimumSize: const Size(0, 44),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          onPressed: () => onCancel!(item),
+                          child: Text(s.m304),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _OvertimeAssignmentTile extends StatelessWidget {
@@ -3563,6 +5106,20 @@ class _OvertimeAssignmentTile extends StatelessWidget {
   final AppController controller;
   final Future<void> Function() onChanged;
 
+  /// Where the overtime lies when some of it was worked before the shift:
+  /// " (2 ч до смены + 1 ч после)". Overtime after the shift needs no word.
+  String _earlyPart(BuildContext context) {
+    final before = assignment.beforeMinutes;
+    if (before <= 0) return '';
+    final s = S.of(context);
+    final after = assignment.minutes - before;
+    final parts = [
+      s.overtimeBreakdownBefore(overtimeDurationLabel(s, before)),
+      if (after > 0) s.overtimeBreakdownAfter(overtimeDurationLabel(s, after)),
+    ];
+    return ' (${parts.join(' + ')})';
+  }
+
   @override
   Widget build(BuildContext context) => ExpansionTile(
     leading: CircleAvatar(
@@ -3572,7 +5129,7 @@ class _OvertimeAssignmentTile extends StatelessWidget {
     ),
     title: Text('${assignment.userName} · ${assignment.workDate}'),
     subtitle: Text(
-      '${formatWorkedMinutes(assignment.minutes)} · ${assignment.note ?? S.of(context).m299}'
+      '${formatWorkedMinutes(assignment.minutes)}${_earlyPart(context)} · ${assignment.note ?? S.of(context).m299}'
       '\n${S.of(context).overtimePaymentLabel(paymentMonthLabel(context, assignment.effectivePaymentMonth))}'
       '${MediaQuery.sizeOf(context).width < 720 ? '\n${formatKc(assignment.workerIncomeMinor)} Kč' : ''}',
     ),
@@ -3672,6 +5229,49 @@ class _OvertimeAssignmentTile extends StatelessWidget {
   );
 }
 
+/// Opens the dialog that assigns overtime to [worker], on [workDate] unless
+/// another day is chosen there. True when it was saved.
+Future<bool> showOvertimeAssignDialog(
+  BuildContext context,
+  AppController controller, {
+  required AppUser worker,
+  DateTime? workDate,
+}) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    barrierDismissible: false,
+    builder: (_) => _OvertimeDialog(
+      controller: controller,
+      worker: worker,
+      initialDate: workDate,
+    ),
+  );
+  return saved ?? false;
+}
+
+/// Opens the dialog that takes money off the salary [row] of [month]
+/// (`YYYY-MM`). True when it was saved.
+Future<bool> showSalaryDeductionDialog(
+  BuildContext context,
+  AppController controller, {
+  required PayrollRow row,
+  required String month,
+}) async {
+  final saved = await showDialog<bool>(
+    context: context,
+    builder: (_) =>
+        _SalaryDeductionDialog(controller: controller, row: row, month: month),
+  );
+  return saved ?? false;
+}
+
+/// The month of [date] as the salary pages name it: «Октябрь 2026».
+String adminMonthLabel(DateTime date) =>
+    _salaryMonthLabel(dateOnly(date).substring(0, 7));
+
+/// The month of [date] on its own: «Октябрь».
+String adminMonthName(DateTime date) => _monthName(date);
+
 Future<bool> _showOvertimeDialog(
   BuildContext pageContext,
   AppController controller, {
@@ -3694,15 +5294,30 @@ Future<bool> _showOvertimeDialog(
 }
 
 class _OvertimeDialog extends StatefulWidget {
-  const _OvertimeDialog({required this.controller, this.assignment});
+  const _OvertimeDialog({
+    required this.controller,
+    this.assignment,
+    this.worker,
+    this.initialDate,
+  });
 
   final AppController controller;
   final OvertimeAssignment? assignment;
+
+  /// The worker the overtime is for, when the dialog is opened for one
+  /// person: nobody else can be chosen then.
+  final AppUser? worker;
+
+  /// The day a new entry starts on; today when not given.
+  final DateTime? initialDate;
 
   @override
   State<_OvertimeDialog> createState() => _OvertimeDialogState();
 }
 
+/// Overtime is assigned the way a worker asks for it: by the hours the shift
+/// of the day was really worked. A day without a shift has no hours to go
+/// by, and takes the overtime in minutes.
 class _OvertimeDialogState extends State<_OvertimeDialog> {
   final formKey = GlobalKey<FormState>();
   late final TextEditingController minutes;
@@ -3712,19 +5327,36 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
   late DateTime paymentMonth;
   bool saving = false;
 
+  /// The shift the chosen worker has on [workDate]; null while it is not
+  /// known or the day has none.
+  ShiftType? shift;
+  OvertimeTimes times = const OvertimeTimes();
+  bool loadingShift = false;
+  String? shiftError;
+  int _shiftGeneration = 0;
+
+  /// The overtime that was named - all of it and its part before the shift:
+  /// what an edited entry holds, then what the administrator chose. Another
+  /// day or worker keeps it, around the shift found there.
+  ({int minutes, int before})? _named;
+
   @override
   void initState() {
     super.initState();
-    minutes = TextEditingController(
-      text: '${widget.assignment?.minutes ?? 60}',
-    );
-    note = TextEditingController(text: widget.assignment?.note);
-    selectedUserId = widget.assignment?.userId;
+    final assignment = widget.assignment;
+    minutes = TextEditingController(text: '${assignment?.minutes ?? 60}');
+    note = TextEditingController(text: assignment?.note);
+    selectedUserId = assignment?.userId ?? widget.worker?.id;
     workDate =
-        DateTime.tryParse(widget.assignment?.workDate ?? '') ?? DateTime.now();
+        DateTime.tryParse(assignment?.workDate ?? '') ??
+        widget.initialDate ??
+        DateTime.now();
     paymentMonth = DateTime.tryParse(
-      '${widget.assignment?.effectivePaymentMonth ?? dateOnly(workDate).substring(0, 7)}-01',
+      '${assignment?.effectivePaymentMonth ?? dateOnly(workDate).substring(0, 7)}-01',
     )!;
+    if (assignment != null) {
+      _named = (minutes: assignment.minutes, before: assignment.beforeMinutes);
+    }
     // An edited entry shows its worker's rate, read if not seen yet.
     final userId = selectedUserId;
     if (userId != null && widget.controller.knownUser(userId) == null) {
@@ -3732,6 +5364,64 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
         if (mounted) setState(() {});
       });
     }
+    if (userId != null) {
+      loadingShift = true;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _loadShift());
+    }
+  }
+
+  /// Reads the shift of the chosen worker on the chosen day.
+  Future<void> _loadShift() async {
+    final generation = ++_shiftGeneration;
+    final userId = selectedUserId;
+    if (!mounted) return;
+    setState(() {
+      shift = null;
+      times = const OvertimeTimes();
+      shiftError = null;
+      loadingShift = userId != null;
+    });
+    if (userId == null) return;
+    try {
+      final schedule = await widget.controller.repository.getShiftSchedule(
+        widget.controller.token!,
+        from: workDate,
+        days: 1,
+        userId: userId,
+      );
+      if (!mounted || generation != _shiftGeneration) return;
+      final found = schedule.items.firstOrNull?.baseShift;
+      final named = _named;
+      setState(() {
+        shift = found;
+        loadingShift = false;
+        if (found != null && named != null) {
+          times = OvertimeTimes.around(
+            found,
+            minutes: named.minutes,
+            beforeMinutes: named.before,
+          );
+        }
+      });
+    } catch (_) {
+      if (!mounted || generation != _shiftGeneration) return;
+      setState(() {
+        loadingShift = false;
+        shiftError = S.of(context).overtimeScheduleFailed;
+      });
+    }
+  }
+
+  void _setTimes(OvertimeTimes value) {
+    final current = shift;
+    if (current == null) return;
+    final total = value.minutes(current);
+    setState(() {
+      times = value;
+      _named = total == null
+          ? null
+          : (minutes: total, before: value.before(current));
+    });
   }
 
   @override
@@ -3771,8 +5461,9 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
   Widget _userPicker(BuildContext context) {
     final s = S.of(context);
     // Chosen from a search answer, or already seen when an entry is edited.
-    final selected = widget.controller.knownUser(selectedUserId);
-    if (widget.assignment != null) {
+    final selected =
+        widget.controller.knownUser(selectedUserId) ?? widget.worker;
+    if (widget.assignment != null || widget.worker != null) {
       return TextFormField(
         initialValue: selected?.displayName ?? widget.assignment!.userName,
         readOnly: true,
@@ -3788,7 +5479,9 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
       displayStringForOption: (user) => '${user.displayName} (@${user.login})',
       optionsBuilder: _searchUsers,
       onSelected: (user) {
-        if (!saving) setState(() => selectedUserId = user.id);
+        if (saving) return;
+        selectedUserId = user.id;
+        _loadShift();
       },
       optionsViewBuilder: (context, onSelected, options) => WorkerSearchOptions(
         users: options.toList(growable: false),
@@ -3796,7 +5489,7 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
         query: _workerQuery,
         selectedUserId: selectedUserId,
         optionKeyPrefix: 'overtime-worker-option',
-        maxWidth: (MediaQuery.sizeOf(context).width - 72).clamp(0.0, 500.0),
+        maxWidth: (MediaQuery.sizeOf(context).width - 72).clamp(0.0, 440.0),
         maxHeight: 260,
         enabled: !saving,
         detailsOf: (user) => [
@@ -3813,10 +5506,12 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
           controller: textController,
           focusNode: focusNode,
           enabled: !saving,
-          onChanged: (_) => setState(() {
-            selectedUserId = null;
+          onChanged: (_) {
             _workerMatches = null;
-          }),
+            // Typing again lets go of the worker, and of the shift with it.
+            selectedUserId = null;
+            _loadShift();
+          },
           onFieldSubmitted: (_) => onSubmitted(),
           validator: (_) =>
               selectedUserId == null ? s.overtimeSelectWorker : null,
@@ -3840,7 +5535,8 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
                         ? null
                         : () {
                             textController.clear();
-                            setState(() => selectedUserId = null);
+                            selectedUserId = null;
+                            _loadShift();
                             focusNode.requestFocus();
                           },
                     icon: const Icon(Icons.close_rounded),
@@ -3869,14 +5565,27 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
           paymentMonth = month;
         }
       });
+      // Another day has another shift.
+      await _loadShift();
     }
   }
 
   Future<void> save() async {
     if (formKey.currentState?.validate() != true) return;
+    final current = shift;
+    if (loadingShift ||
+        shiftError != null ||
+        (current != null && !times.isValidFor(current))) {
+      return;
+    }
     FocusScope.of(context).unfocus(disposition: UnfocusDisposition.scope);
     setState(() => saving = true);
-    final parsedMinutes = int.parse(minutes.text.trim());
+    // By the hours of the shift, or in minutes on a day without one.
+    final parsedMinutes = current == null
+        ? int.parse(minutes.text.trim())
+        : null;
+    final actualStartTime = current == null ? null : times.startClock;
+    final actualEndTime = current == null ? null : times.endClock(current);
     final assignment = widget.assignment;
     final success = assignment == null
         ? await widget.controller.createOvertimeAssignment(
@@ -3885,6 +5594,8 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
               workDate: workDate,
               paymentMonth: dateOnly(paymentMonth).substring(0, 7),
               minutes: parsedMinutes,
+              actualStartTime: actualStartTime,
+              actualEndTime: actualEndTime,
               note: note.text,
             ),
           )
@@ -3894,6 +5605,8 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
               workDate: workDate,
               paymentMonth: dateOnly(paymentMonth).substring(0, 7),
               minutes: parsedMinutes,
+              actualStartTime: actualStartTime,
+              actualEndTime: actualEndTime,
               note: note.text,
               clearNote: note.text.trim().isEmpty,
             ),
@@ -3907,43 +5620,83 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AdminDialog(
-    title: Text(
-      widget.assignment == null ? S.of(context).m309 : S.of(context).m310,
-    ),
-    content: SizedBox(
-      width: 500,
-      child: Form(
-        key: formKey,
-        child: SingleChildScrollView(
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final current = shift;
+    // The hours have to name overtime before it can be saved.
+    final ready =
+        !loadingShift &&
+        shiftError == null &&
+        (current == null || times.isValidFor(current));
+    return AppDialog(
+      icon: Icons.more_time_rounded,
+      key: const ValueKey('overtime-dialog'),
+      title: Text(widget.assignment == null ? s.m309 : s.m310),
+      content: SizedBox(
+        width: 440,
+        child: Form(
+          key: formKey,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
+              const SizedBox(height: 4),
               _userPicker(context),
               const SizedBox(height: 14),
-              OutlinedButton.icon(
-                onPressed: saving ? null : pickDate,
-                icon: const Icon(Icons.calendar_today_outlined),
-                label: Text(S.of(context).m235(dateOnly(workDate))),
+              OvertimeShiftDateField(
+                key: const ValueKey('overtime-date'),
+                date: workDate,
+                shift: current,
+                onTap: saving ? null : pickDate,
               ),
               const SizedBox(height: 14),
-              TextFormField(
-                key: const ValueKey('overtime-minutes'),
-                controller: minutes,
-                keyboardType: TextInputType.number,
-                decoration: InputDecoration(
-                  labelText: S.of(context).m311,
-                  helperText: S.of(context).m312,
-                  prefixIcon: Icon(Icons.more_time_rounded),
+              if (loadingShift)
+                const LinearProgressIndicator()
+              else if (selectedUserId == null)
+                Text(
+                  s.overtimeAssignPickWorker,
+                  key: const ValueKey('overtime-pick-worker'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontSize: 13,
+                    color: colors.onSurfaceVariant,
+                  ),
+                )
+              else if (shiftError != null)
+                Text(shiftError!, style: TextStyle(color: colors.error))
+              else if (current == null) ...[
+                Text(
+                  s.overtimeAssignNoShift,
+                  key: const ValueKey('overtime-no-shift'),
                 ),
-                validator: (value) {
-                  final parsed = int.tryParse(value?.trim() ?? '');
-                  return parsed == null || parsed < 1 || parsed > 720
-                      ? S.of(context).m313
-                      : null;
-                },
-              ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const ValueKey('overtime-minutes'),
+                  controller: minutes,
+                  enabled: !saving,
+                  keyboardType: TextInputType.number,
+                  decoration: InputDecoration(
+                    labelText: s.m311,
+                    helperText: s.m312,
+                    prefixIcon: const Icon(Icons.more_time_rounded),
+                  ),
+                  validator: (value) {
+                    final parsed = int.tryParse(value?.trim() ?? '');
+                    return parsed == null || parsed < 1 || parsed > 720
+                        ? s.m313
+                        : null;
+                  },
+                ),
+              ] else
+                OvertimeTimesEditor(
+                  shift: current,
+                  times: times,
+                  enabled: !saving,
+                  totalLabel: s.overtimeAssignTotal,
+                  emptyHint: s.overtimeAssignEmptyHint,
+                  onChanged: _setTimes,
+                ),
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 key: const ValueKey('overtime-payment-month'),
@@ -3961,53 +5714,53 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
                       },
                 icon: const Icon(Icons.payments_outlined),
                 label: Text(
-                  '${S.of(context).overtimePaymentMonth}: ${paymentMonthLabel(context, dateOnly(paymentMonth).substring(0, 7))}',
+                  '${s.overtimePaymentMonth}: ${paymentMonthLabel(context, dateOnly(paymentMonth).substring(0, 7))}',
                 ),
               ),
-              Text(
-                S.of(context).overtimePaymentHint,
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
+              Text(s.overtimePaymentHint, style: theme.textTheme.bodySmall),
               const SizedBox(height: 14),
               TextFormField(
+                key: const ValueKey('overtime-note'),
                 controller: note,
-                maxLines: 3,
+                enabled: !saving,
+                minLines: 2,
+                maxLines: 4,
                 maxLength: 500,
                 decoration: InputDecoration(
-                  labelText: S.of(context).m314,
-                  prefixIcon: Icon(Icons.note_alt_outlined),
+                  labelText: s.m314,
+                  alignLabelWithHint: true,
                 ),
               ),
               if (!saving && widget.controller.error != null) ...[
                 const SizedBox(height: 10),
                 Text(
                   widget.controller.error!,
-                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                  style: TextStyle(color: colors.error),
                 ),
               ],
             ],
           ),
         ),
       ),
-    ),
-    actions: [
-      TextButton(
-        onPressed: saving ? null : () => close(false),
-        child: Text(S.of(context).m62),
-      ),
-      FilledButton(
-        key: const ValueKey('overtime-save'),
-        onPressed: saving ? null : save,
-        child: Text(
-          saving
-              ? S.of(context).m171
-              : widget.assignment == null
-              ? S.of(context).m220
-              : S.of(context).m105,
+      actions: [
+        TextButton(
+          onPressed: saving ? null : () => close(false),
+          child: Text(s.m62),
         ),
-      ),
-    ],
-  );
+        FilledButton(
+          key: const ValueKey('overtime-save'),
+          onPressed: saving || !ready ? null : save,
+          child: Text(
+            saving
+                ? s.m171
+                : widget.assignment == null
+                ? s.m220
+                : s.m105,
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 Future<bool> _showShiftTypeDialog(
@@ -4606,7 +6359,9 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
   }
 }
 
-String _monthLabel(DateTime date) {
+String _monthLabel(DateTime date) => '${_monthName(date)} ${date.year}';
+
+String _monthName(DateTime date) {
   final months = [
     S.current.m339,
     S.current.m340,
@@ -4621,7 +6376,7 @@ String _monthLabel(DateTime date) {
     S.current.m349,
     S.current.m350,
   ];
-  return '${months[date.month - 1]} ${date.year}';
+  return months[date.month - 1];
 }
 
 String _weekdayShortLabel(int weekday) => switch (weekday) {

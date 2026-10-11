@@ -14,14 +14,15 @@ import '../../widgets/admin/admin_mobile.dart';
 import '../../widgets/admin/option_picker.dart';
 import '../../widgets/admin/request_rejection_dialog.dart';
 import '../../widgets/admin/stop_widgets.dart';
+import '../../widgets/admin/user_details_dialog.dart';
 import '../../widgets/admin/workplace_picker.dart';
+import '../../widgets/app_date_picker.dart';
 import '../../widgets/debounce.dart';
 import '../../widgets/employee/sick_leave_dialog.dart';
 import '../../widgets/filters_dialog.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/pager.dart';
 import '../requests_page.dart';
-import '../../widgets/app_date_picker.dart';
 
 class AdminRequestsPage extends StatefulWidget {
   const AdminRequestsPage({super.key, required this.controller});
@@ -1433,6 +1434,13 @@ class _UserMenu extends StatelessWidget {
           onSelected: (value) async {
             if (value == 'edit') {
               await showUserEditor(context, controller, user);
+            } else if (value == 'details') {
+              await showUserDetailsDialog(
+                context,
+                controller,
+                user,
+                roleLabel: user.roles.map(_roleName).join(', '),
+              );
             } else if (value == 'boarding-stop') {
               await showAdminBoardingStopDialog(
                 context,
@@ -1453,6 +1461,17 @@ class _UserMenu extends StatelessWidget {
                 title: Text(S.of(context).m58),
               ),
             ),
+            // Administrators have neither a salary by hours nor shifts.
+            if (!user.isAdmin)
+              PopupMenuItem(
+                key: ValueKey('user-details-${user.id}'),
+                value: 'details',
+                child: ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.info_outline_rounded),
+                  title: Text(S.of(context).userDetails),
+                ),
+              ),
             // Users popup menu item stops not needed now, maybe later. already implemented in modal window "edit workers".
             // if (user.active && user.roles.contains('worker'))
             //   PopupMenuItem(
@@ -2031,540 +2050,904 @@ class _UserDialogState extends State<_UserDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final s = S.of(context);
+    final base = Theme.of(context);
+    final colors = base.colorScheme;
+    final dark = base.brightness == Brightness.dark;
+    final mobile = MediaQuery.sizeOf(context).width < 720;
     final isDriver = hasDriverRole;
     final isWorker = canAssignWorkerStop;
+    // A driver and an administrator have no workplace, no stop and no first
+    // working day to set: the form has no «Работа» for them.
+    final hasWork = !isDriver && !isAdministratorRole(role ?? '');
     final shownStopName = workerStopCleared
         ? null
         : workerStop?.name ?? stopAssignment?.stopName;
     final shownStopAddress = workerStopCleared
         ? null
         : workerStop?.addressLabel ?? stopAssignment?.addressLabel;
-    final mobile = MediaQuery.sizeOf(context).width < 720;
+    OutlineInputBorder outline(Color color, [double width = 1]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: color, width: width),
+        );
+    // Every field of the form: 48 high, its label above it.
+    final theme = base.copyWith(
+      inputDecorationTheme: base.inputDecorationTheme.copyWith(
+        filled: true,
+        fillColor: colors.surface,
+        isDense: true,
+        constraints: const BoxConstraints(minHeight: 48),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 14,
+        ),
+        border: outline(colors.outlineVariant),
+        enabledBorder: outline(colors.outlineVariant),
+        disabledBorder: outline(colors.outlineVariant.withValues(alpha: .6)),
+        focusedBorder: outline(colors.primary, 2),
+        errorBorder: outline(colors.error),
+        focusedErrorBorder: outline(colors.error, 2),
+        helperMaxLines: 3,
+        errorMaxLines: 3,
+      ),
+    );
+    // One line box for every field, so that rows of plain and of bold text
+    // are the same height.
+    const fieldText = TextStyle(fontSize: 15, height: 20 / 15);
+    const amountText = TextStyle(
+      fontSize: 15,
+      height: 20 / 15,
+      fontWeight: FontWeight.w600,
+    );
+
+    Widget heading(String text) => Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Text(
+        text.toUpperCase(),
+        style: TextStyle(
+          fontSize: 12,
+          height: 16 / 12,
+          fontWeight: FontWeight.w600,
+          letterSpacing: .5,
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+    );
+    Widget labeled(String label, Widget field, {bool enabled = true}) => Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            fontSize: 13,
+            height: 16 / 13,
+            fontWeight: FontWeight.w500,
+            color: colors.onSurfaceVariant.withValues(alpha: enabled ? 1 : .7),
+          ),
+        ),
+        const SizedBox(height: 6),
+        field,
+      ],
+    );
+    Widget pair(Widget left, [Widget? right]) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(child: left),
+        const SizedBox(width: 12),
+        Expanded(child: right ?? const SizedBox.shrink()),
+      ],
+    );
+    const rowGap = SizedBox(height: 12);
+    const sectionGap = SizedBox(height: 22);
+    Widget icon(IconData data, {Color? color}) =>
+        Icon(data, size: 18, color: color ?? colors.onSurfaceVariant);
+    Widget amount(
+      TextEditingController controller, {
+      Key? key,
+      required String hint,
+      required String unit,
+      bool enabled = true,
+    }) => TextFormField(
+      key: key,
+      controller: controller,
+      enabled: enabled,
+      style: amountText,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: InputDecoration(
+        hintText: enabled ? hint : null,
+        fillColor: enabled ? null : colors.surfaceContainerLow,
+        suffixText: unit,
+        suffixStyle: TextStyle(fontSize: 14, color: colors.onSurfaceVariant),
+      ),
+      validator: (value) =>
+          enabled && parseKcMinor(value ?? '') == null ? s.m136 : null,
+    );
+    // A field-high row that is switched on or off.
+    Widget toggle({
+      required IconData symbol,
+      required String text,
+      required bool value,
+      required ValueChanged<bool>? onChanged,
+      required Key switchKey,
+      Color? tone,
+    }) => Container(
+      constraints: const BoxConstraints(minHeight: 48),
+      padding: const EdgeInsets.only(left: 14, right: 2),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.outlineVariant),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Row(
+        children: [
+          icon(symbol, color: tone),
+          const SizedBox(width: 10),
+          Expanded(child: Text(text, style: fieldText)),
+          // The row is the size to touch: the switch is drawn at its own
+          // size and adds nothing to the height of the row.
+          SizedBox(
+            height: 32,
+            child: FittedBox(
+              child: Switch(key: switchKey, value: value, onChanged: onChanged),
+            ),
+          ),
+          const SizedBox(width: 8),
+        ],
+      ),
+    );
+    // A field that opens something: a calendar, a list of stops.
+    Widget opener({
+      required Key key,
+      required IconData symbol,
+      required Widget child,
+      required VoidCallback? onTap,
+      Widget? trailing,
+      Color? tone,
+    }) => Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: key,
+        onTap: onTap,
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: EdgeInsets.only(
+              left: 14,
+              right: trailing == null ? 14 : 2,
+            ),
+            child: Row(
+              children: [
+                icon(symbol, color: tone),
+                const SizedBox(width: 10),
+                Expanded(child: child),
+                ?trailing,
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    Widget clear(String tooltip, VoidCallback? onPressed, {Key? key}) =>
+        IconButton(
+          key: key,
+          tooltip: tooltip,
+          onPressed: onPressed,
+          iconSize: 18,
+          padding: EdgeInsets.zero,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          color: colors.onSurfaceVariant,
+          icon: const Icon(Icons.close_rounded),
+        );
+
+    final firstNameField = labeled(
+      s.m118,
+      TextFormField(
+        key: const ValueKey('user-first-name'),
+        controller: firstName,
+        style: fieldText,
+        validator: _required,
+      ),
+    );
+    final lastNameField = labeled(
+      s.m119,
+      TextFormField(
+        key: const ValueKey('user-last-name'),
+        controller: lastName,
+        style: fieldText,
+        validator: _required,
+      ),
+    );
+    final phoneField = labeled(
+      s.m158,
+      TextFormField(
+        key: const ValueKey('user-phone'),
+        controller: phone,
+        style: fieldText,
+        keyboardType: TextInputType.phone,
+        decoration: const InputDecoration(hintText: '+420 000 000 000'),
+      ),
+    );
+    final cityField = labeled(
+      s.m46,
+      TextFormField(
+        key: const ValueKey('user-city'),
+        controller: city,
+        style: fieldText,
+      ),
+    );
+    final addressField = labeled(
+      s.m159,
+      TextFormField(
+        key: const ValueKey('user-address'),
+        controller: address,
+        style: fieldText,
+      ),
+    );
+    final loginField = labeled(
+      s.m120,
+      TextFormField(
+        key: const ValueKey('user-login'),
+        controller: login,
+        style: fieldText,
+        autocorrect: false,
+        decoration: InputDecoration(
+          hintText: 'ivan.novak',
+          prefixIcon: icon(Icons.person_outline_rounded),
+        ),
+        validator: (value) {
+          final text = value?.trim() ?? '';
+          if (!RegExp(
+            r'^[a-zA-Z0-9][a-zA-Z0-9._-]{1,62}[a-zA-Z0-9]$',
+          ).hasMatch(text)) {
+            return s.m121;
+          }
+          return null;
+        },
+      ),
+    );
+    final passwordField = labeled(
+      editing ? s.m124 : s.m125,
+      TextFormField(
+        key: const ValueKey('user-temporary-password'),
+        controller: password,
+        style: fieldText,
+        obscureText: obscure,
+        autocorrect: false,
+        enableSuggestions: false,
+        decoration: InputDecoration(
+          prefixIcon: icon(Icons.lock_outline_rounded),
+          suffixIcon: IconButton(
+            tooltip: obscure ? s.m128 : s.m129,
+            onPressed: () => setState(() => obscure = !obscure),
+            iconSize: 20,
+            icon: Icon(
+              obscure
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+            ),
+          ),
+        ),
+        validator: (value) {
+          final text = value ?? '';
+          if (editing &&
+              widget.user?.temporaryPassword == null &&
+              text.isEmpty) {
+            return null;
+          }
+          return text.runes.length < 6 ? s.m130 : null;
+        },
+      ),
+    );
+    final emailField = labeled(
+      s.m122,
+      TextFormField(
+        key: const ValueKey('user-email'),
+        controller: email,
+        style: fieldText,
+        keyboardType: TextInputType.emailAddress,
+        decoration: InputDecoration(
+          prefixIcon: icon(Icons.alternate_email_rounded),
+        ),
+        validator: (value) {
+          final text = value?.trim() ?? '';
+          if (text.isNotEmpty && !text.contains('@')) return s.m123;
+          return null;
+        },
+      ),
+    );
+    final accessField = labeled(
+      s.userAccess,
+      toggle(
+        symbol: Icons.check_circle_outline_rounded,
+        tone: colors.tertiary,
+        text: s.m160,
+        value: active,
+        onChanged: saving ? null : (value) => setState(() => active = value),
+        switchKey: const ValueKey('user-active'),
+      ),
+    );
+    // Chosen from the list of roles, as it has always been.
+    Widget rolePicker({required bool withLabel}) {
+      final picker = FormField<String>(
+        initialValue: role,
+        validator: (value) => value == null ? s.m132 : null,
+        builder: (field) => OptionPicker(
+          key: const ValueKey('user-primary-role'),
+          keyPrefix: 'user-role',
+          label: s.m44,
+          showLabel: false,
+          errorText: field.errorText,
+          icon: Icons.badge_outlined,
+          value: role,
+          enabled: !saving,
+          options: [
+            for (final item in widget.controller.roles.where(
+              (item) =>
+                  widget.controller.currentUser?.isSuperAdmin == true ||
+                  !isAdministratorRole(item.slug),
+            ))
+              PickerOption(
+                id: item.slug,
+                title: isAdministratorRole(item.slug)
+                    ? _roleName(item.slug)
+                    : item.name,
+                icon: isAdministratorRole(item.slug)
+                    ? Icons.admin_panel_settings_outlined
+                    : item.slug == 'driver'
+                    ? Icons.directions_bus_outlined
+                    : Icons.badge_outlined,
+              ),
+          ],
+          onChanged: (value) {
+            field.didChange(value);
+            setState(() {
+              role = value;
+              normalizeAssignmentsForRoles();
+            });
+          },
+        ),
+      );
+      return withLabel ? labeled(s.m44, picker) : picker;
+    }
+
+    final salaryField = labeled(
+      s.m133,
+      amount(
+        fixedMonthlySalary,
+        key: const ValueKey('user-fixed-monthly-salary'),
+        hint: '35000',
+        unit: s.m135,
+      ),
+    );
+    final rateField = labeled(
+      s.m137,
+      amount(
+        hourlyRate,
+        key: const ValueKey('user-hourly-rate'),
+        hint: '170',
+        unit: s.m139,
+      ),
+    );
+    final agencyField = labeled(
+      s.m140,
+      amount(
+        agencyHourlyRate,
+        key: const ValueKey('user-agency-hourly-rate'),
+        hint: '220',
+        unit: s.m139,
+      ),
+    );
+    final housingField = labeled(
+      s.userHousing,
+      toggle(
+        symbol: Icons.home_work_outlined,
+        tone: isHome ? colors.primary : null,
+        text: s.userHousingProvided,
+        value: isHome,
+        onChanged: saving ? null : (value) => setState(() => isHome = value),
+        switchKey: const ValueKey('user-is-home'),
+      ),
+    );
+    final housingFeeField = labeled(
+      s.m144,
+      enabled: isHome,
+      amount(
+        homeMonthlyFee,
+        key: const ValueKey('user-home-monthly-fee'),
+        hint: '5000',
+        unit: s.m135,
+        enabled: isHome,
+      ),
+    );
+    final workplaceField = labeled(
+      s.m149,
+      WorkplacePicker(
+        key: const ValueKey('user-workplace'),
+        workplaces: widget.controller.workplaces,
+        value: workplaceId ?? '',
+        label: s.m149,
+        showLabel: false,
+        allTitle: s.m150,
+        allSubtitle: '',
+        allIcon: Icons.remove_circle_outline_rounded,
+        enabled: !saving,
+        onChanged: (value) => setState(() {
+          // The stop stays: it does not depend on the workplace.
+          workplaceId = value.isEmpty ? null : value;
+        }),
+      ),
+    );
+    final firstDay = employmentStartedOn;
+    final firstDayField = labeled(
+      s.userFirstDay,
+      opener(
+        key: const ValueKey('user-first-day'),
+        symbol: Icons.calendar_month_outlined,
+        onTap: saving
+            ? null
+            : () async {
+                final selected = await showAppDatePicker(
+                  context: context,
+                  initialDate: employmentStartedOn ?? DateTime.now(),
+                  firstDate: DateTime(2000),
+                  lastDate: DateTime(DateTime.now().year + 10, 12, 31),
+                );
+                if (selected != null) {
+                  setState(() => employmentStartedOn = selected);
+                }
+              },
+        trailing: firstDay == null
+            ? null
+            : clear(
+                s.m157,
+                saving
+                    ? null
+                    : () => setState(() => employmentStartedOn = null),
+                key: const ValueKey('user-first-day-clear'),
+              ),
+        child: Text(
+          firstDay == null
+              ? s.userFirstDayNone
+              : MaterialLocalizations.of(context).formatMediumDate(firstDay),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: fieldText.copyWith(
+            color: firstDay == null ? colors.onSurfaceVariant : null,
+          ),
+        ),
+      ),
+    );
+    final stopField = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        labeled(
+          s.m153,
+          opener(
+            key: const ValueKey('user-worker-stop'),
+            symbol: Icons.place_outlined,
+            tone: shownStopName == null ? null : colors.primary,
+            onTap: saving || routeStopLoading
+                ? null
+                : () async {
+                    final stop = await showStopPicker(
+                      context,
+                      widget.controller,
+                      selectedId: workerStop?.id ?? stopAssignment?.stopId,
+                    );
+                    if (stop == null || !mounted) return;
+                    setState(() {
+                      workerStop = stop;
+                      workerStopCleared = false;
+                    });
+                  },
+            trailing: shownStopName == null
+                ? Padding(
+                    padding: const EdgeInsets.only(right: 12),
+                    child: icon(Icons.search_rounded),
+                  )
+                : clear(
+                    s.boardingStopRemove,
+                    saving
+                        ? null
+                        : () => setState(() {
+                            workerStop = null;
+                            workerStopCleared = true;
+                          }),
+                    key: const ValueKey('user-worker-stop-clear'),
+                  ),
+            // The name, and its address after it on the same line.
+            child: Text.rich(
+              TextSpan(
+                text: shownStopName ?? s.boardingStopNone,
+                style: fieldText.copyWith(
+                  color: shownStopName == null ? colors.onSurfaceVariant : null,
+                ),
+                children: [
+                  if (shownStopAddress?.isNotEmpty ?? false)
+                    TextSpan(
+                      text: '  $shownStopAddress',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                ],
+              ),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+        ),
+        if (routeStopLoading) ...[
+          const SizedBox(height: 10),
+          const LinearProgressIndicator(),
+        ],
+        if (routeStopError != null) ...[
+          const SizedBox(height: 8),
+          Text(routeStopError!, style: TextStyle(color: colors.error)),
+        ],
+      ],
+    );
+    final errorText = widget.controller.error != null && !saving
+        ? Padding(
+            padding: const EdgeInsets.only(top: 16),
+            child: Text(
+              widget.controller.error!,
+              style: TextStyle(color: colors.error),
+            ),
+          )
+        : null;
+
+    final List<Widget> form;
+    if (mobile) {
+      // One column, as on the phone artboard.
+      form = [
+        heading(s.userSectionPersonal),
+        pair(firstNameField, lastNameField),
+        rowGap,
+        pair(phoneField, cityField),
+        rowGap,
+        addressField,
+        sectionGap,
+        heading(s.userSectionLogin),
+        loginField,
+        rowGap,
+        passwordField,
+        rowGap,
+        emailField,
+        sectionGap,
+        heading(s.m44),
+        rolePicker(withLabel: false),
+        sectionGap,
+        heading(s.userSectionPay),
+        if (isDriver) salaryField else ...[rateField, rowGap, agencyField],
+        rowGap,
+        // The card of the phone: the title, what it means, the switch.
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+          decoration: BoxDecoration(
+            border: Border.all(color: colors.outlineVariant),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.surfaceContainer,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: icon(Icons.home_work_outlined),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      s.m142,
+                      style: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      s.m143,
+                      style: TextStyle(
+                        fontSize: 13,
+                        height: 1.35,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Switch(
+                key: const ValueKey('user-is-home'),
+                value: isHome,
+                onChanged: saving
+                    ? null
+                    : (value) => setState(() => isHome = value),
+              ),
+            ],
+          ),
+        ),
+        if (isHome) ...[rowGap, housingFeeField],
+        if (hasWork) ...[
+          sectionGap,
+          heading(s.userSectionWork),
+          workplaceField,
+          rowGap,
+          firstDayField,
+          if (isWorker) ...[rowGap, stopField],
+        ],
+        if (editing) ...[sectionGap, heading(s.userAccess), accessField],
+        ?errorText,
+      ];
+    } else {
+      // Two columns on one grid: the rows of one stand beside the rows of
+      // the other. An edited account has no heading over its first rows.
+      final left = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!editing) heading(s.userSectionPersonal),
+          pair(firstNameField, lastNameField),
+          rowGap,
+          pair(phoneField, cityField),
+          rowGap,
+          addressField,
+          if (hasWork) ...[
+            sectionGap,
+            heading(s.userSectionLogin),
+            pair(loginField, passwordField),
+            rowGap,
+            if (editing) pair(emailField, accessField) else emailField,
+          ],
+        ],
+      );
+      final right = Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!editing) heading(s.userSectionRolePay),
+          rolePicker(withLabel: true),
+          rowGap,
+          if (isDriver) salaryField else pair(rateField, agencyField),
+          rowGap,
+          pair(housingField, housingFeeField),
+          if (hasWork) ...[
+            sectionGap,
+            heading(s.userSectionWork),
+            pair(workplaceField, firstDayField),
+            if (isWorker) ...[rowGap, stopField],
+          ],
+        ],
+      );
+      form = [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(child: left),
+            const SizedBox(width: 32),
+            Expanded(child: right),
+          ],
+        ),
+        // Without «Работа» the sign-in takes its place, across the window.
+        if (!hasWork) ...[
+          sectionGap,
+          heading(s.userSectionLogin),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: loginField),
+              const SizedBox(width: 12),
+              Expanded(child: passwordField),
+              const SizedBox(width: 12),
+              Expanded(child: emailField),
+              if (editing) ...[
+                const SizedBox(width: 12),
+                Expanded(child: accessField),
+              ],
+            ],
+          ),
+        ],
+        ?errorText,
+      ];
+    }
+
+    final user = widget.user;
     final header = Row(
       children: [
+        Container(
+          width: 44,
+          height: 44,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: editing
+                ? colors.primaryContainer
+                : dark
+                ? colors.primaryContainer
+                : const Color(0xFFEDE9FE),
+            borderRadius: BorderRadius.circular(editing ? 22 : 14),
+          ),
+          child: user != null
+              ? Text(
+                  user.initials,
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: colors.onPrimaryContainer,
+                  ),
+                )
+              : Icon(
+                  Icons.person_add_alt_1_outlined,
+                  size: 22,
+                  color: dark
+                      ? colors.onPrimaryContainer
+                      : const Color(0xFF4C1D95),
+                ),
+        ),
+        SizedBox(width: mobile ? 12 : 14),
         Expanded(
-          child: Text(
-            editing ? S.of(context).m117 : S.of(context).m3,
-            style: Theme.of(context).textTheme.headlineSmall,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                editing ? s.m117 : s.m3,
+                style: TextStyle(
+                  fontSize: mobile ? 19 : 20,
+                  fontWeight: FontWeight.w700,
+                  height: 1.2,
+                  color: colors.onSurface,
+                ),
+              ),
+              if (user != null) ...[
+                const SizedBox(height: 2),
+                Text(
+                  '${user.displayName} · @${user.login}',
+                  key: const ValueKey('user-dialog-subtitle'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
           ),
         ),
         IconButton(
-          tooltip: S.of(context).m90,
+          tooltip: s.m90,
           onPressed: saving ? null : closeDialog,
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+          iconSize: 20,
+          color: colors.onSurfaceVariant,
           icon: const Icon(Icons.close_rounded),
         ),
       ],
     );
-    final footerActions = <Widget>[
-      TextButton(
-        onPressed: saving ? null : closeDialog,
-        child: Text(S.of(context).m62),
+    final cancel = TextButton(
+      key: const ValueKey('user-dialog-cancel'),
+      style: TextButton.styleFrom(
+        minimumSize: const Size(0, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        textStyle: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
       ),
-      FilledButton(
-        onPressed: saving || routeStopLoading ? null : save,
-        child: saving
-            ? const SizedBox.square(
-                dimension: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  color: Colors.white,
-                ),
-              )
-            : Text(editing ? S.of(context).m105 : S.of(context).m3),
+      onPressed: saving ? null : closeDialog,
+      child: Text(s.m62),
+    );
+    final submit = FilledButton(
+      key: const ValueKey('user-dialog-save'),
+      style: FilledButton.styleFrom(
+        minimumSize: Size(0, mobile ? 48 : 44),
+        padding: const EdgeInsets.symmetric(horizontal: 22),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(mobile ? 14 : 12),
+        ),
+        textStyle: TextStyle(
+          fontSize: mobile ? 16 : 15,
+          fontWeight: FontWeight.w600,
+        ),
       ),
-    ];
-    final footer = mobile
-        ? IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: footerActions.first),
-                const SizedBox(width: 8),
-                Expanded(child: footerActions.last),
-              ],
-            ),
-          )
-        : Wrap(
-            alignment: WrapAlignment.end,
-            spacing: 10,
-            runSpacing: 10,
-            children: footerActions,
-          );
-    return Dialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
-      insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 680, maxHeight: 760),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (mobile)
+      onPressed: saving || routeStopLoading ? null : save,
+      child: saving
+          ? const SizedBox.square(
+              dimension: 20,
+              child: CircularProgressIndicator(
+                strokeWidth: 2,
+                color: Colors.white,
+              ),
+            )
+          : Text(editing ? s.m105 : s.m3),
+    );
+    return Theme(
+      data: theme,
+      child: Dialog(
+        backgroundColor: colors.surface,
+        surfaceTintColor: Colors.transparent,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(24),
+          side: dark
+              ? BorderSide(color: colors.outlineVariant)
+              : BorderSide.none,
+        ),
+        clipBehavior: Clip.antiAlias,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        child: ConstrainedBox(
+          key: const ValueKey('user-dialog'),
+          constraints: const BoxConstraints(maxWidth: 1040),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 16, 12, 0),
+                padding: mobile
+                    ? const EdgeInsets.fromLTRB(20, 16, 10, 12)
+                    : const EdgeInsets.fromLTRB(24, 20, 16, 16),
                 child: header,
               ),
-            Flexible(
-              child: Scrollbar(
-                controller: scrollController,
-                thumbVisibility: true,
-                child: SingleChildScrollView(
-                  key: const ValueKey('user-dialog-scroll'),
+              Flexible(
+                child: Scrollbar(
                   controller: scrollController,
-                  primary: false,
-                  keyboardDismissBehavior:
-                      ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: mobile
-                      ? const EdgeInsets.fromLTRB(20, 12, 20, 16)
-                      : const EdgeInsets.all(24),
-                  child: Form(
-                    key: formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        if (!mobile) ...[header, const SizedBox(height: 24)],
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: firstName,
-                                decoration: InputDecoration(
-                                  labelText: S.of(context).m118,
-                                ),
-                                validator: _required,
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                controller: lastName,
-                                decoration: InputDecoration(
-                                  labelText: S.of(context).m119,
-                                ),
-                                validator: _required,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: login,
-                          autocorrect: false,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).m120,
-                            hintText: 'ivan.novak',
-                            prefixIcon: Icon(Icons.person_outline_rounded),
-                          ),
-                          validator: (value) {
-                            final text = value?.trim() ?? '';
-                            if (!RegExp(
-                              r'^[a-zA-Z0-9][a-zA-Z0-9._-]{1,62}[a-zA-Z0-9]$',
-                            ).hasMatch(text)) {
-                              return S.of(context).m121;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: email,
-                          keyboardType: TextInputType.emailAddress,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).m122,
-                            prefixIcon: Icon(Icons.alternate_email_rounded),
-                          ),
-                          validator: (value) {
-                            final text = value?.trim() ?? '';
-                            if (text.isNotEmpty && !text.contains('@')) {
-                              return S.of(context).m123;
-                            }
-                            return null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          key: const ValueKey('user-temporary-password'),
-                          controller: password,
-                          obscureText: obscure,
-                          autocorrect: false,
-                          enableSuggestions: false,
-                          decoration: InputDecoration(
-                            labelText: editing
-                                ? S.of(context).m124
-                                : S.of(context).m125,
-                            helperText:
-                                editing &&
-                                    widget.user?.temporaryPassword == null
-                                ? S.of(context).m126
-                                : S.of(context).m127,
-                            prefixIcon: const Icon(Icons.lock_outline_rounded),
-                            suffixIcon: IconButton(
-                              tooltip: obscure
-                                  ? S.of(context).m128
-                                  : S.of(context).m129,
-                              onPressed: () =>
-                                  setState(() => obscure = !obscure),
-                              icon: Icon(
-                                obscure
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                            ),
-                          ),
-                          validator: (value) {
-                            final text = value ?? '';
-                            if (editing &&
-                                widget.user?.temporaryPassword == null &&
-                                text.isEmpty) {
-                              return null;
-                            }
-                            return text.runes.length < 6
-                                ? S.of(context).m130
-                                : null;
-                          },
-                        ),
-                        const SizedBox(height: 14),
-                        FormField<String>(
-                          initialValue: role,
-                          validator: (value) =>
-                              value == null ? S.of(context).m132 : null,
-                          builder: (field) => OptionPicker(
-                            key: const ValueKey('user-primary-role'),
-                            keyPrefix: 'user-role',
-                            label: S.of(context).m44,
-                            helperText: S.of(context).m131,
-                            errorText: field.errorText,
-                            icon: Icons.badge_outlined,
-                            value: role,
-                            enabled: !saving,
-                            options: [
-                              for (final item in widget.controller.roles.where(
-                                (item) =>
-                                    widget
-                                            .controller
-                                            .currentUser
-                                            ?.isSuperAdmin ==
-                                        true ||
-                                    !isAdministratorRole(item.slug),
-                              ))
-                                PickerOption(
-                                  id: item.slug,
-                                  title: isAdministratorRole(item.slug)
-                                      ? _roleName(item.slug)
-                                      : item.name,
-                                  icon: isAdministratorRole(item.slug)
-                                      ? Icons.admin_panel_settings_outlined
-                                      : item.slug == 'driver'
-                                      ? Icons.directions_bus_outlined
-                                      : Icons.badge_outlined,
-                                ),
-                            ],
-                            onChanged: (value) {
-                              field.didChange(value);
-                              setState(() {
-                                role = value;
-                                normalizeAssignmentsForRoles();
-                              });
-                            },
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        if (isDriver)
-                          TextFormField(
-                            key: const ValueKey('user-fixed-monthly-salary'),
-                            controller: fixedMonthlySalary,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: S.of(context).m133,
-                              hintText: '35000',
-                              helperText: S.of(context).m134,
-                              prefixIcon: Icon(Icons.payments_outlined),
-                              suffixText: S.of(context).m135,
-                            ),
-                            validator: (value) =>
-                                parseKcMinor(value ?? '') == null
-                                ? S.of(context).m136
-                                : null,
-                          )
-                        else ...[
-                          TextFormField(
-                            controller: hourlyRate,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: S.of(context).m137,
-                              hintText: '170',
-                              helperText: S.of(context).m138,
-                              prefixIcon: Icon(Icons.payments_outlined),
-                              suffixText: S.of(context).m139,
-                            ),
-                            validator: (value) =>
-                                parseKcMinor(value ?? '') == null
-                                ? S.of(context).m136
-                                : null,
-                          ),
-                          const SizedBox(height: 14),
-                          TextFormField(
-                            controller: agencyHourlyRate,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: S.of(context).m140,
-                              hintText: '220',
-                              helperText: S.of(context).m141,
-                              prefixIcon: Icon(
-                                Icons.admin_panel_settings_outlined,
-                              ),
-                              suffixText: S.of(context).m139,
-                            ),
-                            validator: (value) =>
-                                parseKcMinor(value ?? '') == null
-                                ? S.of(context).m136
-                                : null,
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        SwitchListTile(
-                          key: const ValueKey('user-is-home'),
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(S.of(context).m142),
-                          subtitle: Text(S.of(context).m143),
-                          secondary: const Icon(Icons.home_work_outlined),
-                          value: isHome,
-                          onChanged: saving
-                              ? null
-                              : (value) => setState(() => isHome = value),
-                        ),
-                        if (isHome) ...[
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            key: const ValueKey('user-home-monthly-fee'),
-                            controller: homeMonthlyFee,
-                            keyboardType: const TextInputType.numberWithOptions(
-                              decimal: true,
-                            ),
-                            decoration: InputDecoration(
-                              labelText: S.of(context).m144,
-                              hintText: '5000',
-                              helperText: S.of(context).m145,
-                              prefixIcon: Icon(Icons.house_outlined),
-                              suffixText: S.of(context).m135,
-                            ),
-                            validator: (value) =>
-                                parseKcMinor(value ?? '') == null
-                                ? S.of(context).m136
-                                : null,
-                          ),
-                        ],
-                        const SizedBox(height: 14),
-                        if (!isDriver) ...[
-                          WorkplacePicker(
-                            key: const ValueKey('user-workplace'),
-                            workplaces: widget.controller.workplaces,
-                            value: workplaceId ?? '',
-                            label: S.of(context).m149,
-                            allTitle: S.of(context).m150,
-                            allSubtitle: '',
-                            allIcon: Icons.remove_circle_outline_rounded,
-                            enabled: !saving,
-                            onChanged: (value) => setState(() {
-                              // The stop stays: it does not depend on the
-                              // workplace.
-                              workplaceId = value.isEmpty ? null : value;
-                            }),
-                          ),
-                          if (isWorker) ...[
-                            const SizedBox(height: 14),
-                            InkWell(
-                              key: const ValueKey('user-worker-stop'),
-                              borderRadius: BorderRadius.circular(14),
-                              onTap: saving || routeStopLoading
-                                  ? null
-                                  : () async {
-                                      final stop = await showStopPicker(
-                                        context,
-                                        widget.controller,
-                                        selectedId:
-                                            workerStop?.id ??
-                                            stopAssignment?.stopId,
-                                      );
-                                      if (stop == null || !mounted) return;
-                                      setState(() {
-                                        workerStop = stop;
-                                        workerStopCleared = false;
-                                      });
-                                    },
-                              child: InputDecorator(
-                                decoration: InputDecoration(
-                                  labelText: S.of(context).m153,
-                                  helperText: S.of(context).userStopHint,
-                                  helperMaxLines: 3,
-                                  prefixIcon: const Icon(Icons.place_outlined),
-                                  suffixIcon: shownStopName == null
-                                      ? const Icon(Icons.search_rounded)
-                                      : IconButton(
-                                          key: const ValueKey(
-                                            'user-worker-stop-clear',
-                                          ),
-                                          tooltip: S
-                                              .of(context)
-                                              .boardingStopRemove,
-                                          onPressed: saving
-                                              ? null
-                                              : () => setState(() {
-                                                  workerStop = null;
-                                                  workerStopCleared = true;
-                                                }),
-                                          icon: const Icon(Icons.close_rounded),
-                                        ),
-                                ),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      shownStopName ??
-                                          S.of(context).boardingStopNone,
-                                    ),
-                                    if (shownStopAddress?.isNotEmpty ?? false)
-                                      Text(
-                                        shownStopAddress!,
-                                        style: Theme.of(
-                                          context,
-                                        ).textTheme.bodySmall,
-                                      ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            if (routeStopLoading) ...[
-                              const SizedBox(height: 10),
-                              const LinearProgressIndicator(),
-                            ],
-                            if (routeStopError != null) ...[
-                              const SizedBox(height: 8),
-                              Text(
-                                routeStopError!,
-                                style: TextStyle(
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                              ),
-                            ],
-                          ],
-                        ],
-                        const SizedBox(height: 14),
-                        OutlinedButton.icon(
-                          onPressed: saving
-                              ? null
-                              : () async {
-                                  final selected = await showAppDatePicker(
-                                    context: context,
-                                    initialDate:
-                                        employmentStartedOn ?? DateTime.now(),
-                                    firstDate: DateTime(2000),
-                                    lastDate: DateTime(
-                                      DateTime.now().year + 10,
-                                      12,
-                                      31,
-                                    ),
-                                  );
-                                  if (selected != null) {
-                                    setState(
-                                      () => employmentStartedOn = selected,
-                                    );
-                                  }
-                                },
-                          icon: const Icon(Icons.event_available_outlined),
-                          label: Text(
-                            employmentStartedOn == null
-                                ? S.of(context).m155
-                                : S
-                                      .of(context)
-                                      .m156(_displayDate(employmentStartedOn!)),
-                          ),
-                        ),
-                        if (employmentStartedOn != null)
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: TextButton(
-                              onPressed: saving
-                                  ? null
-                                  : () => setState(
-                                      () => employmentStartedOn = null,
-                                    ),
-                              child: Text(S.of(context).m157),
-                            ),
-                          ),
-                        const SizedBox(height: 14),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: TextFormField(
-                                controller: phone,
-                                keyboardType: TextInputType.phone,
-                                decoration: InputDecoration(
-                                  labelText: S.of(context).m158,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: TextFormField(
-                                controller: city,
-                                decoration: InputDecoration(
-                                  labelText: S.of(context).m46,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: address,
-                          decoration: InputDecoration(
-                            labelText: S.of(context).m159,
-                          ),
-                        ),
-                        if (editing) ...[
-                          const SizedBox(height: 12),
-                          SwitchListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(S.of(context).m160),
-                            value: active,
-                            onChanged: (value) =>
-                                setState(() => active = value),
-                          ),
-                        ],
-                        if (widget.controller.error != null &&
-                            saving == false) ...[
-                          const SizedBox(height: 12),
-                          Text(
-                            widget.controller.error!,
-                            style: TextStyle(
-                              color: Theme.of(context).colorScheme.error,
-                            ),
-                          ),
-                        ],
-                        const SizedBox(height: 24),
-                        if (!mobile) footer,
-                      ],
+                  child: SingleChildScrollView(
+                    key: const ValueKey('user-dialog-scroll'),
+                    controller: scrollController,
+                    primary: false,
+                    keyboardDismissBehavior:
+                        ScrollViewKeyboardDismissBehavior.onDrag,
+                    padding: mobile
+                        ? const EdgeInsets.fromLTRB(20, 4, 20, 20)
+                        : const EdgeInsets.fromLTRB(24, 4, 24, 24),
+                    child: Form(
+                      key: formKey,
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: form,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            if (mobile) ...[
-              const Divider(height: 1),
+              Divider(height: 1, color: colors.outlineVariant),
               Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-                child: footer,
+                padding: mobile
+                    ? const EdgeInsets.fromLTRB(20, 14, 20, 16)
+                    : const EdgeInsets.fromLTRB(24, 14, 24, 18),
+                // On a phone the buttons are as wide as the window, one
+                // under the other; in a browser they end at the right edge.
+                child: mobile
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [submit, const SizedBox(height: 4), cancel],
+                      )
+                    : OverflowBar(
+                        alignment: MainAxisAlignment.end,
+                        spacing: 8,
+                        overflowSpacing: 4,
+                        overflowAlignment: OverflowBarAlignment.end,
+                        children: [cancel, submit],
+                      ),
               ),
             ],
-          ],
+          ),
         ),
       ),
     );
@@ -2802,9 +3185,6 @@ DateTime? _parseIsoDate(String? value) {
 String? _isoDate(DateTime? value) => value == null
     ? null
     : '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
-
-String _displayDate(DateTime value) =>
-    '${value.day.toString().padLeft(2, '0')}.${value.month.toString().padLeft(2, '0')}.${value.year}';
 
 String _roleName(String slug) => switch (slug) {
   'super_admin' => S.current.chiefAdministrator,

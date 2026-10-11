@@ -209,6 +209,13 @@ class AppController extends ChangeNotifier {
   /// Administrator-selected overtime assignments for the current report range.
   List<OvertimeAssignment> overtimeAssignments = const [];
 
+  /// What administrators took off the salaries of [salaryDeductionsMonth],
+  /// the latest first, with what was taken back.
+  List<SalaryDeduction> salaryDeductions = const [];
+
+  /// The salary month (`YYYY-MM`) [salaryDeductions] belongs to.
+  String? salaryDeductionsMonth;
+
   /// Employee-safe personal salary report. It intentionally has no agency
   /// economics because it is loaded from `/reports/payroll/me`.
   PayrollReport? myPayrollReport;
@@ -2608,6 +2615,81 @@ class AppController extends ChangeNotifier {
     });
   }
 
+  /// Reads what was taken off the salaries of [month] (`YYYY-MM`).
+  Future<bool> loadSalaryDeductions(String month) {
+    return _perform(() async {
+      try {
+        salaryDeductions = await repository.getSalaryDeductions(token!, month);
+      } on RepositoryException catch (exception) {
+        // A server from before deductions has none to list.
+        if (exception.statusCode != 404) rethrow;
+        salaryDeductions = const [];
+      }
+      salaryDeductionsMonth = month;
+    });
+  }
+
+  /// What [userId] is paid for [month] (`YYYY-MM`) as it stands now; null
+  /// when it could not be read. The report on screen is left as it is.
+  Future<int?> salaryPayable(String userId, String month) async {
+    final authToken = token;
+    final first = DateTime.tryParse('$month-01');
+    if (authToken == null || first == null) return null;
+    try {
+      final report = await repository.getPayrollReport(
+        authToken,
+        from: first,
+        to: DateTime(first.year, first.month + 1, 0),
+        userId: userId,
+      );
+      return report.items
+          .where((row) => row.userId == userId)
+          .firstOrNull
+          ?.workerTotalIncomeMinor;
+    } on RepositoryException {
+      return null;
+    }
+  }
+
+  /// The salaries a deduction of [userId] can be taken from, the older
+  /// first; nothing when they could not be read.
+  Future<List<String>> salaryDeductionMonths(String userId) async {
+    final authToken = token;
+    if (authToken == null) return const [];
+    try {
+      return await repository.getSalaryDeductionMonths(authToken, userId);
+    } on RepositoryException catch (exception) {
+      await _recordRepositoryError(exception);
+      notifyListeners();
+      return const [];
+    }
+  }
+
+  /// Takes an amount off a salary. The list on screen gains it when it is
+  /// of the month that is shown.
+  Future<bool> createSalaryDeduction(SalaryDeductionInput input) {
+    return _perform(() async {
+      final deduction = await repository.createSalaryDeduction(token!, input);
+      if (deduction.month == salaryDeductionsMonth) {
+        salaryDeductions = [deduction, ...salaryDeductions];
+      }
+    });
+  }
+
+  /// Takes a deduction back; it stays in the list as cancelled.
+  Future<bool> cancelSalaryDeduction(SalaryDeduction deduction) {
+    return _perform(() async {
+      final updated = await repository.cancelSalaryDeduction(
+        token!,
+        deduction.id,
+      );
+      salaryDeductions = [
+        for (final item in salaryDeductions)
+          if (item.id == updated.id) updated else item,
+      ];
+    });
+  }
+
   Future<bool> createOvertimeAssignment(OvertimeAssignmentInput input) {
     return _perform(() async {
       final assignment = await repository.createOvertimeAssignment(
@@ -3328,6 +3410,8 @@ class AppController extends ChangeNotifier {
     selectedShiftRotations = const [];
     payrollReport = null;
     overtimeAssignments = const [];
+    salaryDeductions = const [];
+    salaryDeductionsMonth = null;
     requestsError = null;
     myPayrollReport = null;
     currentWorkday = null;

@@ -103,37 +103,109 @@ class MobileIconBadge extends StatelessWidget {
   }
 }
 
+/// One line of an account of money: what it is, a remark under it and the
+/// amount at the right edge.
 class MobileDetailRow extends StatelessWidget {
   const MobileDetailRow({
     super.key,
     required this.icon,
     required this.label,
     required this.value,
+    this.detail,
+    this.note,
+    this.deducted = false,
   });
 
   final IconData icon;
   final String label;
   final String value;
 
+  /// What the amount is for, in the words of whoever set it; read in full.
+  final String? detail;
+
+  /// A remark under the label: hours, a date, who set the amount.
+  final String? note;
+
+  /// Money that was taken off: the row is drawn in the colour of a loss.
+  final bool deducted;
+
   @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(label, style: Theme.of(context).textTheme.bodySmall),
-              const SizedBox(height: 3),
-              Text(value, style: Theme.of(context).textTheme.titleSmall),
-            ],
-          ),
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: LayoutBuilder(
+        builder: (context, box) => Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: deducted
+                    ? colors.errorContainer
+                    : colors.surfaceContainer,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(
+                icon,
+                size: 18,
+                color: deducted
+                    ? Theme.of(context).brightness == Brightness.dark
+                          ? colors.onErrorContainer
+                          : colors.error
+                    : colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    label,
+                    style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w500,
+                      color: colors.onSurface,
+                    ),
+                  ),
+                  if (detail != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      detail!,
+                      style: TextStyle(fontSize: 13, color: colors.onSurface),
+                    ),
+                  ],
+                  if (note != null) ...[
+                    const SizedBox(height: 2),
+                    Text(
+                      note!,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            // Not flexible: the amount ends at the edge.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: box.maxWidth * .45),
+              child: Text(
+                value,
+                textAlign: TextAlign.end,
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: deducted ? FontWeight.w700 : FontWeight.w600,
+                  color: deducted ? colors.error : colors.onSurface,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
-    ),
-  );
+      ),
+    );
+  }
 }

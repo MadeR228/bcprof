@@ -861,6 +861,8 @@ class PayrollRow {
     this.deferredOvertime = const [],
     this.housingDeductionMinor = 0,
     this.advanceDeductionMinor = 0,
+    this.salaryDeductionMinor = 0,
+    this.salaryDeductions = const [],
     this.workerTotalIncomeMinor = 0,
     this.agencyHourlyRateMinor,
     this.agencyActualIncomeMinor,
@@ -899,7 +901,16 @@ class PayrollRow {
   /// Confirmed advances included in the selected report period.
   final int advanceDeductionMinor;
 
-  /// The total payable after overtime, housing, and confirmed advances.
+  /// What an administrator took off the salary in the report period; the
+  /// sum of [salaryDeductions].
+  final int salaryDeductionMinor;
+
+  /// Each of those amounts with its day and the reason the administrator
+  /// wrote.
+  final List<SalaryDeductionAmount> salaryDeductions;
+
+  /// The total payable after overtime, housing, confirmed advances and what
+  /// an administrator took off.
   final int workerTotalIncomeMinor;
 
   int get workerGrossBeforeHousingMinor => isDriver
@@ -950,6 +961,17 @@ class PayrollRow {
           );
     final housingDeductionMinor = _jsonInt(json['housingDeductionMinor']);
     final advanceDeductionMinor = _jsonInt(json['advanceDeductionMinor']);
+    final salaryDeductions = (json['salaryDeductions'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) =>
+              SalaryDeductionAmount.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList(growable: false);
+    final salaryDeductionMinor = _jsonInt(
+      json['salaryDeductionMinor'] ??
+          salaryDeductions.fold<int>(0, (sum, item) => sum + item.amountMinor),
+    );
     return PayrollRow(
       userId: '${json['userId'] ?? ''}',
       userName: '${json['userName'] ?? json['fullName'] ?? ''}',
@@ -984,16 +1006,20 @@ class PayrollRow {
           .toList(),
       housingDeductionMinor: housingDeductionMinor,
       advanceDeductionMinor: advanceDeductionMinor,
+      salaryDeductionMinor: salaryDeductionMinor,
+      salaryDeductions: salaryDeductions,
       workerTotalIncomeMinor: _jsonInt(
         json['workerTotalIncomeMinor'] ??
             ((json['isDriver'] as bool? ?? false)
                 ? _jsonInt(json['fixedSalaryIncomeMinor']) -
                       housingDeductionMinor -
-                      advanceDeductionMinor
+                      advanceDeductionMinor -
+                      salaryDeductionMinor
                 : accrued.grossIncomeMinor +
                       overtime.workerGrossIncomeMinor -
                       housingDeductionMinor -
-                      advanceDeductionMinor),
+                      advanceDeductionMinor -
+                      salaryDeductionMinor),
       ),
       agencyHourlyRateMinor: _jsonNullableInt(json['agencyHourlyRateMinor']),
       agencyActualIncomeMinor: _jsonNullableInt(
@@ -1002,6 +1028,114 @@ class PayrollRow {
       agencyTotalIncomeMinor: _jsonNullableInt(json['agencyTotalIncomeMinor']),
     );
   }
+}
+
+/// An amount an administrator took off a salary, as a payroll report names
+/// it: with the day it counts from and the reason, which the employee is
+/// shown too.
+class SalaryDeductionAmount {
+  const SalaryDeductionAmount({
+    required this.amountMinor,
+    required this.deductedOn,
+    this.comment = '',
+  });
+
+  final int amountMinor;
+
+  /// `YYYY-MM-DD`.
+  final String deductedOn;
+
+  /// Why it was taken; empty from a server that does not send it.
+  final String comment;
+
+  factory SalaryDeductionAmount.fromJson(Map<String, dynamic> json) =>
+      SalaryDeductionAmount(
+        amountMinor: _jsonInt(json['amountMinor']),
+        deductedOn: '${json['deductedOn'] ?? ''}',
+        comment: '${json['comment'] ?? ''}'.trim(),
+      );
+}
+
+/// Money an administrator took off the salary of one employee, as
+/// administrators see it: with the reason, who took it and whether it was
+/// taken back.
+class SalaryDeduction {
+  const SalaryDeduction({
+    required this.id,
+    required this.userId,
+    required this.userName,
+    required this.month,
+    required this.amountMinor,
+    required this.comment,
+    required this.createdAt,
+    this.createdByName,
+    this.cancelledAt,
+    this.cancelledByName,
+    this.cancellable = false,
+  });
+
+  final String id;
+  final String userId;
+  final String userName;
+
+  /// The salary it is taken from, `YYYY-MM`.
+  final String month;
+  final int amountMinor;
+
+  /// Why it was taken. The employee is shown it with the amount.
+  final String comment;
+  final String createdAt;
+  final String? createdByName;
+  final String? cancelledAt;
+  final String? cancelledByName;
+
+  /// Whether it can still be taken back: it was not, and its salary has not
+  /// been paid.
+  final bool cancellable;
+
+  bool get isCancelled => cancelledAt != null;
+  DateTime? get createdDateTime => DateTime.tryParse(createdAt)?.toLocal();
+  DateTime? get cancelledDateTime =>
+      cancelledAt == null ? null : DateTime.tryParse(cancelledAt!)?.toLocal();
+
+  factory SalaryDeduction.fromJson(Map<String, dynamic> json) =>
+      SalaryDeduction(
+        id: '${json['id'] ?? ''}',
+        userId: '${json['userId'] ?? ''}',
+        userName: '${json['userName'] ?? ''}',
+        month: '${json['month'] ?? ''}',
+        amountMinor: _jsonInt(json['amountMinor']),
+        comment: '${json['comment'] ?? ''}',
+        createdAt: '${json['createdAt'] ?? ''}',
+        createdByName: _blankToNull(json['createdByName']?.toString()),
+        cancelledAt: _blankToNull(json['cancelledAt']?.toString()),
+        cancelledByName: _blankToNull(json['cancelledByName']?.toString()),
+        cancellable: json['cancellable'] as bool? ?? false,
+      );
+}
+
+/// What an administrator asks to take off a salary.
+class SalaryDeductionInput {
+  const SalaryDeductionInput({
+    required this.userId,
+    required this.month,
+    required this.amountMinor,
+    required this.comment,
+  });
+
+  final String userId;
+
+  /// `YYYY-MM`.
+  final String month;
+  final int amountMinor;
+  final String comment;
+
+  Map<String, dynamic> toJson() => {
+    'userId': userId,
+    'month': month,
+    'amountMinor': amountMinor,
+    'comment': comment.trim(),
+  };
 }
 
 class PayrollAccruedSummary {
@@ -1149,6 +1283,7 @@ class OvertimeAssignment {
     this.note,
     this.cancelledAt,
     this.paymentMonth,
+    this.beforeMinutes = 0,
   });
 
   final String id;
@@ -1156,6 +1291,10 @@ class OvertimeAssignment {
   final String userName;
   final String workDate;
   final int minutes;
+
+  /// Of [minutes], what was worked before the planned start of the shift;
+  /// the rest lies after its planned end.
+  final int beforeMinutes;
   final int workerHourlyRateMinor;
   final int workerIncomeMinor;
   final int agencyHourlyRateMinor;
@@ -1181,6 +1320,9 @@ class OvertimeAssignment {
         workDate: '${json['workDate'] ?? ''}',
         paymentMonth: json['paymentMonth'] as String?,
         minutes: _jsonInt(json['minutes']),
+        beforeMinutes: _jsonInt(
+          json['beforeMinutes'],
+        ).clamp(0, _jsonInt(json['minutes'])),
         workerHourlyRateMinor: _jsonInt(json['workerHourlyRateMinor']),
         workerIncomeMinor: _jsonInt(json['workerIncomeMinor']),
         agencyHourlyRateMinor: _jsonInt(json['agencyHourlyRateMinor']),
@@ -1192,25 +1334,40 @@ class OvertimeAssignment {
       );
 }
 
+/// Overtime an administrator assigns: by the hours the shift of the day was
+/// really worked ([actualEndTime], and [actualStartTime] when it began early),
+/// the way a worker asks for it, or in [minutes] on a day without a shift.
 class OvertimeAssignmentInput {
   const OvertimeAssignmentInput({
     required this.userId,
     required this.workDate,
-    required this.minutes,
+    this.minutes,
+    this.actualStartTime,
+    this.actualEndTime,
     this.note,
     this.paymentMonth,
-  });
+  }) : assert((minutes == null) != (actualEndTime == null));
 
   final String userId;
   final DateTime workDate;
-  final int minutes;
+  final int? minutes;
+
+  /// `HH:MM`; null when the shift began at the planned time.
+  final String? actualStartTime;
+
+  /// `HH:MM`; the planned end when only the start was moved.
+  final String? actualEndTime;
   final String? note;
   final String? paymentMonth;
 
   Map<String, dynamic> toJson() => {
     'userId': userId,
     'workDate': dateOnly(workDate),
-    'minutes': minutes,
+    if (actualEndTime != null) ...{
+      if (actualStartTime != null) 'actualStartTime': actualStartTime,
+      'actualEndTime': actualEndTime,
+    } else
+      'minutes': minutes,
     if (paymentMonth != null) 'paymentMonth': paymentMonth,
     if (_blankToNull(note) != null) 'note': _blankToNull(note),
   };
@@ -1220,13 +1377,20 @@ class OvertimeAssignmentUpdate {
   const OvertimeAssignmentUpdate({
     this.workDate,
     this.minutes,
+    this.actualStartTime,
+    this.actualEndTime,
     this.note,
     this.clearNote = false,
     this.paymentMonth,
-  });
+  }) : assert(minutes == null || actualEndTime == null);
 
   final DateTime? workDate;
   final int? minutes;
+
+  /// The hours the shift was worked, in place of [minutes]; see
+  /// [OvertimeAssignmentInput].
+  final String? actualStartTime;
+  final String? actualEndTime;
   final String? note;
   final bool clearNote;
   final String? paymentMonth;
@@ -1234,6 +1398,11 @@ class OvertimeAssignmentUpdate {
   Map<String, dynamic> toJson() => {
     if (workDate != null) 'workDate': dateOnly(workDate!),
     if (minutes != null) 'minutes': minutes,
+    if (actualEndTime != null) ...{
+      // Sent even when null: the shift began at the planned time.
+      'actualStartTime': actualStartTime,
+      'actualEndTime': actualEndTime,
+    },
     if (paymentMonth != null) 'paymentMonth': paymentMonth,
     if (clearNote)
       'note': null

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart' show DateFormat;
 
 import '../app_controller.dart';
 import '../localization/app_localizations.dart';
@@ -107,6 +108,24 @@ class WorkerHomePage extends StatelessWidget {
     final displayedAdvanceDeduction = hasPayroll
         ? personalPayroll.advanceDeductionMinor
         : 0;
+    // What an administrator took off: the payroll names each amount, its day
+    // and the reason the administrator wrote.
+    final salaryDeductions = user.employmentStartedOn == null
+        ? const <SalaryDeductionAmount>[]
+        : personalPayroll?.salaryDeductions ?? const <SalaryDeductionAmount>[];
+    final displayedSalaryDeduction = user.employmentStartedOn == null
+        ? 0
+        : personalPayroll?.salaryDeductionMinor ?? 0;
+    String deductedOn(SalaryDeductionAmount item) {
+      final day = DateTime.tryParse(item.deductedOn);
+      return day == null
+          ? item.deductedOn
+          : DateFormat(
+              'd MMMM',
+              Localizations.localeOf(context).languageCode,
+            ).format(day);
+    }
+
     final displayedPayableIncome = hasPayroll
         ? personalPayroll.workerTotalIncomeMinor
         : fallbackPayableIncome;
@@ -152,6 +171,9 @@ class WorkerHomePage extends StatelessWidget {
           ? S.of(context).m201(formatKc(displayedHousingDeduction))
           : null,
       deductions: [
+        // Under the housing, without a word: the details say what it is.
+        if (displayedSalaryDeduction > 0)
+          '${formatKc(displayedSalaryDeduction)} Kč',
         if (user.employmentStartedOn != null && displayedAdvanceDeduction > 0)
           '${formatKc(displayedAdvanceDeduction)} Kč · ${S.of(context).advance}',
       ],
@@ -487,19 +509,39 @@ class WorkerHomePage extends StatelessWidget {
               leading: const Icon(Icons.receipt_long_outlined),
               title: Text(S.of(context).mobileIncomeDetails),
               children: [
+                const Divider(height: 1),
                 MobileDetailRow(
                   icon: Icons.more_time_rounded,
                   label: S.of(context).m489,
+                  note: formatWorkedMinutes(
+                    personalPayroll?.overtime.minutes ?? 0,
+                  ),
                   value:
-                      '${formatKc(personalPayroll?.overtime.workerGrossIncomeMinor ?? 0)} Kč · ${formatWorkedMinutes(personalPayroll?.overtime.minutes ?? 0)}',
+                      '${formatKc(personalPayroll?.overtime.workerGrossIncomeMinor ?? 0)} Kč',
                 ),
-                if (user.isHome)
+                if (user.isHome) ...[
+                  const Divider(height: 1),
                   MobileDetailRow(
                     icon: Icons.home_work_outlined,
                     label: S.of(context).m490,
-                    value:
-                        '${formatKc(user.homeMonthlyFeeMinor)} Kč · ${S.of(context).m491}',
+                    note: S.of(context).housingSetByAdmin,
+                    value: '−${formatKc(user.homeMonthlyFeeMinor)} Kč',
                   ),
+                ],
+                for (final item in salaryDeductions) ...[
+                  const Divider(height: 1),
+                  MobileDetailRow(
+                    key: ValueKey(
+                      'home-deducted-${salaryDeductions.indexOf(item)}',
+                    ),
+                    icon: Icons.remove_circle_outline_rounded,
+                    label: S.of(context).deductionByAdmin,
+                    detail: item.comment.isEmpty ? null : item.comment,
+                    note: deductedOn(item),
+                    value: '−${formatKc(item.amountMinor)} Kč',
+                    deducted: true,
+                  ),
+                ],
               ],
             ),
           ),
@@ -555,6 +597,22 @@ class WorkerHomePage extends StatelessWidget {
                 label: S.of(context).m490,
                 note: S.of(context).m491,
                 iconColor: const Color(0xFF6D28D9),
+              ),
+            if (displayedSalaryDeduction > 0)
+              MetricCard(
+                key: const ValueKey('home-deducted-card'),
+                icon: Icons.remove_circle_outline_rounded,
+                value: '−${formatKc(displayedSalaryDeduction)} Kč',
+                label: S.of(context).deductionByAdmin,
+                // A line a deduction: its day and what it was taken for.
+                note: [
+                  for (final item in salaryDeductions)
+                    [
+                      deductedOn(item),
+                      if (item.comment.isNotEmpty) item.comment,
+                    ].join(' · '),
+                ].join('\n'),
+                iconColor: Theme.of(context).colorScheme.error,
               ),
             MetricCard(
               key: const ValueKey('home-bus-card'),

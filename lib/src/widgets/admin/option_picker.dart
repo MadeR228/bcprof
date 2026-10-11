@@ -42,6 +42,7 @@ class OptionPicker extends StatelessWidget {
     this.emptyText,
     this.keyPrefix = 'option-picker',
     this.enabled = true,
+    this.showLabel = true,
   });
 
   final List<PickerOption> options;
@@ -68,6 +69,10 @@ class OptionPicker extends StatelessWidget {
   final String keyPrefix;
   final bool enabled;
 
+  /// Whether the field carries [label]; a form that writes its labels above
+  /// the fields turns it off. The window of options is named by it either way.
+  final bool showLabel;
+
   Future<void> _open(BuildContext context) async {
     FocusManager.instance.primaryFocus?.unfocus();
     // A record, so that choosing the "none" row differs from closing.
@@ -88,7 +93,7 @@ class OptionPicker extends StatelessWidget {
       child: InputDecorator(
         isEmpty: selected == null && noneTitle == null,
         decoration: InputDecoration(
-          labelText: label,
+          labelText: showLabel ? label : null,
           helperText: helperText,
           helperMaxLines: 3,
           errorText: errorText,
