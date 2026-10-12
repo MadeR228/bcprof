@@ -9,6 +9,7 @@ import '../../models/models.dart';
 import '../../models/transport_models.dart';
 import '../../pages/admin/admin_shift_pages.dart';
 import '../app_date_picker.dart';
+import '../payment_timing.dart';
 
 /// Opens what an administrator wants to know about one employee without
 /// walking between pages: the salary of a month, the shift and the transport
@@ -194,6 +195,22 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
 
   void _changeMonth(int delta) {
     setState(() => _month = DateTime(_month.year, _month.month + delta));
+    _loadPayroll();
+  }
+
+  /// Any month at once, in the dialog the other salary screens choose a
+  /// month in; the arrows go on stepping by one.
+  Future<void> _pickMonth() async {
+    final picked = await showPaymentMonthPicker(
+      context,
+      initialMonth: _month,
+      firstMonth: DateTime(2020),
+      title: S.of(context).detailsSalaryMonth,
+    );
+    if (picked == null || !mounted) return;
+    final month = DateTime(picked.year, picked.month);
+    if (month == _month) return;
+    setState(() => _month = month);
     _loadPayroll();
   }
 
@@ -506,14 +523,24 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
 
   Widget _monthSwitcher(BuildContext context, bool wide) {
     final colors = Theme.of(context).colorScheme;
-    final label = Text(
-      adminMonthLabel(_month),
-      key: const ValueKey('user-details-month'),
-      textAlign: TextAlign.center,
-      style: TextStyle(
-        fontSize: 15,
-        fontWeight: FontWeight.w600,
-        color: colors.onSurface,
+    final label = InkWell(
+      key: const ValueKey('user-details-month-pick'),
+      borderRadius: BorderRadius.circular(10),
+      onTap: _pickMonth,
+      child: SizedBox(
+        height: 44,
+        child: Center(
+          child: Text(
+            adminMonthLabel(_month),
+            key: const ValueKey('user-details-month'),
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+              color: colors.onSurface,
+            ),
+          ),
+        ),
       ),
     );
     Widget arrow(String key, String tooltip, IconData icon, int delta) =>
