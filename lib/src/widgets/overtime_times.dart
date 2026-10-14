@@ -158,9 +158,7 @@ class OvertimeShiftDateField extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        label.isEmpty
-                            ? label
-                            : label[0].toUpperCase() + label.substring(1),
+                        capitalized(label),
                         style: theme.textTheme.bodyLarge?.copyWith(
                           fontSize: 15,
                           fontWeight: FontWeight.w500,

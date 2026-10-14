@@ -17,6 +17,7 @@ import '../widgets/driver/driver_tracking.dart';
 import '../widgets/employee/employee_mobile.dart';
 import '../widgets/employee/overtime_request_dialog.dart';
 import '../widgets/employee/schedule_export_button.dart';
+import '../widgets/keyboard_action.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/payment_timing.dart';
 import '../widgets/theme/theme.dart';
@@ -66,26 +67,26 @@ class WorkerHomePage extends StatelessWidget {
             .where((item) => item.name == request.shiftTypeName)
             .firstOrNull;
         return sum +
-            (type != null && _shiftHasEnded(day.date, type, now)
+            (type != null && shiftHasEnded(day.date, type, now)
                 ? type.paidDurationMinutes
                 : 0);
       });
       final completedBase =
-          day.baseShift != null && _shiftHasEnded(day.date, day.baseShift!, now)
+          day.baseShift != null && shiftHasEnded(day.date, day.baseShift!, now)
           ? baseMinutes
           : 0;
       return total + completedBase + extraMinutes;
     });
     final accruedShifts = monthDays.fold<int>(0, (total, day) {
       final base = day.baseShift;
-      final completedBase = base != null && _shiftHasEnded(day.date, base, now)
+      final completedBase = base != null && shiftHasEnded(day.date, base, now)
           ? 1
           : 0;
       final completedExtras = day.approvedExtras.where((request) {
         final type = controller.shiftTypes
             .where((item) => item.name == request.shiftTypeName)
             .firstOrNull;
-        return type != null && _shiftHasEnded(day.date, type, now);
+        return type != null && shiftHasEnded(day.date, type, now);
       }).length;
       return total + completedBase + completedExtras;
     });
@@ -1961,6 +1962,8 @@ class _ExtraShiftRequestDialogState extends State<_ExtraShiftRequestDialog> {
                   onChanged: (value) => _note = value,
                   maxLength: 500,
                   maxLines: 2,
+                  keyboardType: multilineKeyboardType,
+                  textInputAction: multilineInputAction,
                   decoration: InputDecoration(labelText: s.m314),
                 ),
               ],
@@ -2344,7 +2347,6 @@ class _AdvanceRequestDialogState extends State<_AdvanceRequestDialog> {
                           keyboardType: const TextInputType.numberWithOptions(
                             decimal: true,
                           ),
-                          autofocus: !unavailable,
                           onChanged: (_) =>
                               setState(() => validationError = null),
                           style: theme.textTheme.headlineSmall?.copyWith(
@@ -2450,6 +2452,8 @@ class _AdvanceRequestDialogState extends State<_AdvanceRequestDialog> {
                   enabled: !saving,
                   maxLength: 1_000,
                   maxLines: 2,
+                  keyboardType: multilineKeyboardType,
+                  textInputAction: multilineInputAction,
                   decoration: InputDecoration(labelText: s.advanceNote),
                 ),
               ],
@@ -2484,23 +2488,6 @@ class _AdvanceRequestDialogState extends State<_AdvanceRequestDialog> {
 
 String _dateLabel(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}.${value.month.toString().padLeft(2, '0')}.${value.year}';
-
-bool _shiftHasEnded(String workDate, ShiftType shift, DateTime now) {
-  final date = DateTime.tryParse(workDate);
-  final parts = shift.startTime.split(':');
-  if (date == null || parts.length != 2) return false;
-  final hour = int.tryParse(parts[0]);
-  final minute = int.tryParse(parts[1]);
-  if (hour == null || minute == null) return false;
-  final end = DateTime(
-    date.year,
-    date.month,
-    date.day,
-    hour,
-    minute,
-  ).add(Duration(minutes: shift.durationMinutes));
-  return !end.isAfter(now);
-}
 
 String _todayLabel() {
   final weekdays = [

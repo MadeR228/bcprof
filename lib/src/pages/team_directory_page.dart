@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../app_controller.dart';
 import '../localization/app_localizations.dart';
 import '../models/directory_models.dart';
+import '../models/models.dart' show knownRoleName;
 import '../models/transport_models.dart';
 import '../widgets/debounce.dart';
 import '../widgets/filters_dialog.dart';
@@ -13,13 +14,8 @@ import '../widgets/pager.dart';
 import '../widgets/when_visible.dart';
 
 String _roleLabel(BuildContext context, DirectoryRole role) =>
-    switch (role.code) {
-      'super_admin' => S.of(context).chiefAdministrator,
-      'admin' => S.of(context).m176,
-      'driver' => S.of(context).m177,
-      'worker' => S.of(context).m178,
-      _ => role.name.isEmpty ? role.code : role.name,
-    };
+    knownRoleName(S.of(context), role.code) ??
+    (role.name.isEmpty ? role.code : role.name);
 
 /// The account directory is supplied by `/api/directory`; it intentionally
 /// contains contacts and operational grouping only, never credentials or pay.
@@ -141,15 +137,7 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
 
   Future<void> _openPage(int page) async {
     await widget.controller.loadDirectory(page: page);
-    // The new page is read from its top, not from where the pager stood.
-    final top = _top.currentContext;
-    if (mounted && top != null && top.mounted) {
-      await Scrollable.ensureVisible(
-        top,
-        duration: const Duration(milliseconds: 200),
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    }
+    await showListTop(_top);
   }
 
   void _setQuery(String value) {
@@ -275,7 +263,7 @@ class _TeamDirectoryPageState extends State<TeamDirectoryPage> {
     );
     return PageLayout(
       title: widget.driverView ? s.m592 : s.m593,
-      subtitle: widget.driverView ? s.m590 : s.m591,
+      subtitle: widget.driverView ? s.m590 : null,
       actions: [
         IconButton(
           tooltip: s.m594,

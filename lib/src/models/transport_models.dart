@@ -1,5 +1,10 @@
 import '../localization/app_localizations.dart';
-import 'models.dart' show ShiftType, dateOnly, parseClockMinutes;
+import 'json_values.dart';
+import 'models.dart' show ShiftType, dateOnly, parseClockMinutes, searchTerms;
+
+/// An address and its town in one line; whichever is empty is left out.
+String addressLine(String address, String city) =>
+    [address, city].where((value) => value.trim().isNotEmpty).join(', ');
 
 enum DriverAssignmentStatus { scheduled, inProgress, completed, cancelled }
 
@@ -101,13 +106,7 @@ class HandoverQuery {
   final String search;
 
   /// The words of [search] in lower case, as the server matches them.
-  List<String> get terms => search
-      .trim()
-      .toLowerCase()
-      .split(RegExp(r'\s+'))
-      .where((term) => term.isNotEmpty)
-      .take(5)
-      .toList(growable: false);
+  List<String> get terms => searchTerms(search);
 
   Map<String, String> toParameters() => {
     'status': ?status,
@@ -171,18 +170,12 @@ class DriverHandoverPage {
   final int total;
 
   factory DriverHandoverPage.fromJson(Map<String, dynamic> json) {
-    final items = (json['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map(
-          (item) =>
-              DriverHandoverRequest.fromJson(Map<String, dynamic>.from(item)),
-        )
-        .toList(growable: false);
+    final read = pageFromJson(json, DriverHandoverRequest.fromJson);
     return DriverHandoverPage(
-      items: items,
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      pages: (json['pages'] as num?)?.toInt() ?? 1,
-      total: (json['total'] as num?)?.toInt() ?? items.length,
+      items: read.items,
+      page: read.page,
+      pages: read.pages,
+      total: read.total,
     );
   }
 }
@@ -248,15 +241,12 @@ class HandoverTripPage {
   final int total;
 
   factory HandoverTripPage.fromJson(Map<String, dynamic> json) {
-    final items = (json['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => HandoverTrip.fromJson(Map<String, dynamic>.from(item)))
-        .toList(growable: false);
+    final read = pageFromJson(json, HandoverTrip.fromJson);
     return HandoverTripPage(
-      items: items,
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      pages: (json['pages'] as num?)?.toInt() ?? 1,
-      total: (json['total'] as num?)?.toInt() ?? items.length,
+      items: read.items,
+      page: read.page,
+      pages: read.pages,
+      total: read.total,
     );
   }
 }
@@ -315,8 +305,8 @@ class Vehicle {
     kind: json['kind']?.toString() ?? 'bus',
     capacity: (json['capacity'] as num?)?.toInt() ?? 0,
     isActive: json['isActive'] as bool? ?? true,
-    createdAt: _transportString(json['createdAt']),
-    updatedAt: _transportString(json['updatedAt']),
+    createdAt: textOrNull(json['createdAt']),
+    updatedAt: textOrNull(json['updatedAt']),
   );
 }
 
@@ -373,8 +363,7 @@ class TransportStop {
   final int userCount;
   final int templateCount;
 
-  String get addressLabel =>
-      [address, city].where((value) => value.trim().isNotEmpty).join(', ');
+  String get addressLabel => addressLine(address, city);
   String get placeLabel => [
     name,
     address,
@@ -431,7 +420,7 @@ class TransportStopPage {
 
   factory TransportStopPage.fromJson(Map<String, dynamic> json) =>
       TransportStopPage(
-        items: _transportObjectList(
+        items: objectList(
           json['items'],
         ).map(TransportStop.fromJson).toList(growable: false),
         page: (json['page'] as num?)?.toInt() ?? 1,
@@ -469,10 +458,7 @@ class UserStopAssignment {
   /// Whether the period covers today.
   final bool isCurrent;
 
-  String get addressLabel => [
-    stopAddress,
-    stopCity,
-  ].where((value) => value.trim().isNotEmpty).join(', ');
+  String get addressLabel => addressLine(stopAddress, stopCity);
   String get stopLabel => [
     stopName,
     stopAddress,
@@ -485,7 +471,7 @@ class UserStopAssignment {
         userId: json['userId']?.toString() ?? '',
         stopId: json['stopId']?.toString() ?? '',
         validFrom: json['validFrom']?.toString() ?? '',
-        validUntil: _transportString(json['validUntil']),
+        validUntil: textOrNull(json['validUntil']),
         stopName: json['stopName']?.toString() ?? '',
         stopAddress: json['stopAddress']?.toString() ?? '',
         stopCity: json['stopCity']?.toString() ?? '',
@@ -519,8 +505,7 @@ class TripStop {
   /// False for a stop that was since taken out of the shared list.
   final bool isActive;
 
-  String get addressLabel =>
-      [address, city].where((value) => value.trim().isNotEmpty).join(', ');
+  String get addressLabel => addressLine(address, city);
 
   TripStop withOffset(int minutes) => TripStop(
     stopId: stopId,
@@ -558,7 +543,7 @@ class TripStop {
 }
 
 List<TripStop> _tripStops(Object? value) =>
-    _transportObjectList(value).map(TripStop.fromJson).toList(growable: false);
+    objectList(value).map(TripStop.fromJson).toList(growable: false);
 
 /// `HH:MM` of a clock reading [minutes] after [time] (also `HH:MM`).
 String clockAfter(String time, int minutes) {
@@ -667,10 +652,8 @@ class DriverAssignment {
   String get routeName => routeLabel;
   String get vehicleLabel => vehicleDisplayName;
   DateTime? get departureDateTime => DateTime.tryParse(departureAt)?.toLocal();
-  String get workplaceAddressLabel => [
-    workplaceAddress,
-    workplaceCity,
-  ].where((value) => value.trim().isNotEmpty).join(', ');
+  String get workplaceAddressLabel =>
+      addressLine(workplaceAddress, workplaceCity);
 
   /// The stop the reader boards at (or gets off at on the way back).
   TripStop? get myStop =>
@@ -820,13 +803,13 @@ class DriverAssignment {
   factory DriverAssignment.fromJson(Map<String, dynamic> json) =>
       DriverAssignment(
         id: json['id']?.toString() ?? '',
-        name: _transportString(json['name']),
+        name: textOrNull(json['name']),
         stops: _tripStops(json['stops']),
         workplaceOffsetMinutes:
             (json['workplaceOffsetMinutes'] as num?)?.toInt() ?? 0,
         delayMinutes: (json['delayMinutes'] as num?)?.toInt() ?? 0,
-        seriesId: _transportString(json['seriesId']),
-        planId: _transportString(json['planId']),
+        seriesId: textOrNull(json['seriesId']),
+        planId: textOrNull(json['planId']),
         seriesDetached: json['seriesDetached'] as bool? ?? false,
         shiftTypeId: json['shiftTypeId']?.toString(),
         shiftTypeName: json['shiftTypeName']?.toString(),
@@ -838,8 +821,8 @@ class DriverAssignment {
         workplaceCity: json['workplaceCity']?.toString() ?? '',
         driverUserId: json['driverUserId']?.toString() ?? '',
         driverName: json['driverName']?.toString() ?? '',
-        driverPhone: _transportString(json['driverPhone']),
-        driverAvatarUrl: _transportString(json['driverAvatarUrl']),
+        driverPhone: textOrNull(json['driverPhone']),
+        driverAvatarUrl: textOrNull(json['driverAvatarUrl']),
         vehicleId: json['vehicleId']?.toString() ?? '',
         vehicleRegistrationPlate:
             json['vehicleRegistrationPlate']?.toString() ?? '',
@@ -851,12 +834,12 @@ class DriverAssignment {
         status: DriverAssignmentStatusWire.fromWire(json['status']),
         passengerCount: (json['passengerCount'] as num?)?.toInt() ?? 0,
         isPassenger: json['isPassenger'] as bool? ?? false,
-        myStopId: _transportString(json['myStopId']),
-        startedAt: _transportString(json['startedAt']),
-        endedAt: _transportString(json['endedAt']),
-        frozenAt: _transportString(json['frozenAt']),
-        createdAt: _transportString(json['createdAt']),
-        updatedAt: _transportString(json['updatedAt']),
+        myStopId: textOrNull(json['myStopId']),
+        startedAt: textOrNull(json['startedAt']),
+        endedAt: textOrNull(json['endedAt']),
+        frozenAt: textOrNull(json['frozenAt']),
+        createdAt: textOrNull(json['createdAt']),
+        updatedAt: textOrNull(json['updatedAt']),
       );
 }
 
@@ -1076,16 +1059,16 @@ class TripSeries {
     workplaceAddress: json['workplaceAddress']?.toString() ?? '',
     workplaceCity: json['workplaceCity']?.toString() ?? '',
     mode: json['mode']?.toString() ?? 'weekdays',
-    planId: _transportString(json['planId']),
+    planId: textOrNull(json['planId']),
     isActive: json['isActive'] as bool? ?? true,
-    driverUserId: _transportString(json['driverUserId']),
-    driverName: _transportString(json['driverName']),
-    vehicleId: _transportString(json['vehicleId']),
-    vehicleDisplayName: _transportString(json['vehicleDisplayName']),
+    driverUserId: textOrNull(json['driverUserId']),
+    driverName: textOrNull(json['driverName']),
+    vehicleId: textOrNull(json['vehicleId']),
+    vehicleDisplayName: textOrNull(json['vehicleDisplayName']),
     vehicleKind: json['vehicleKind']?.toString() ?? 'bus',
     vehicleCapacity: (json['vehicleCapacity'] as num?)?.toInt() ?? 0,
-    shiftTypeId: _transportString(json['shiftTypeId']),
-    shiftTypeName: _transportString(json['shiftTypeName']),
+    shiftTypeId: textOrNull(json['shiftTypeId']),
+    shiftTypeName: textOrNull(json['shiftTypeName']),
     transportDirection: json['transportDirection']?.toString() ?? 'inbound',
     weekdays: [
       for (final day in json['weekdays'] as List? ?? const [])
@@ -1105,7 +1088,7 @@ class TripSeries {
         (json['workplaceOffsetMinutes'] as num?)?.toInt() ?? 0,
     stops: _tripStops(json['stops']),
     validFrom: json['validFrom']?.toString() ?? '',
-    validUntil: _transportString(json['validUntil']),
+    validUntil: textOrNull(json['validUntil']),
     changedDays: (json['changedDays'] as num?)?.toInt() ?? 0,
     cancelledDays: (json['cancelledDays'] as num?)?.toInt() ?? 0,
   );
@@ -1255,11 +1238,11 @@ class TripPlan {
     workplaceId: json['workplaceId']?.toString() ?? '',
     workplaceName: json['workplaceName']?.toString() ?? '',
     validFrom: json['validFrom']?.toString() ?? '',
-    validUntil: _transportString(json['validUntil']),
-    members: _transportObjectList(
+    validUntil: textOrNull(json['validUntil']),
+    members: objectList(
       json['members'],
     ).map(TripPlanMember.fromJson).toList(growable: false),
-    legs: _transportObjectList(
+    legs: objectList(
       json['legs'],
     ).map(TripSeries.fromJson).toList(growable: false),
   );
@@ -1315,16 +1298,12 @@ class StandingTripPage {
   final int total;
 
   factory StandingTripPage.fromJson(Map<String, dynamic> json) {
-    final items = (json['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => StandingTrip.fromJson(Map<String, dynamic>.from(item)))
-        .whereType<StandingTrip>()
-        .toList(growable: false);
+    final read = pageFromJson(json, StandingTrip.fromJson);
     return StandingTripPage(
-      items: items,
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      pages: (json['pages'] as num?)?.toInt() ?? 1,
-      total: (json['total'] as num?)?.toInt() ?? items.length,
+      items: read.items,
+      page: read.page,
+      pages: read.pages,
+      total: read.total,
     );
   }
 
@@ -1338,13 +1317,7 @@ class StandingTripPage {
     int page = 1,
     int limit = standingTripPageSize,
   }) {
-    final terms = search
-        .trim()
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((term) => term.isNotEmpty)
-        .take(5)
-        .toList(growable: false);
+    final terms = searchTerms(search);
     bool found(Iterable<String?> fields) {
       final texts = [for (final field in fields) ?field?.toLowerCase()];
       return terms.every((term) => texts.any((text) => text.contains(term)));
@@ -1519,14 +1492,10 @@ class ScheduleGroupMember {
       id: json['id']?.toString() ?? '',
       fullName: json['fullName']?.toString() ?? '',
       login: json['login']?.toString() ?? '',
-      stopId: _transportString(json['stopId']),
-      stopName: _transportString(json['stopName']),
-      exceptionKind: exception is Map
-          ? _transportString(exception['kind'])
-          : null,
-      exceptionUntil: exception is Map
-          ? _transportString(exception['until'])
-          : null,
+      stopId: textOrNull(json['stopId']),
+      stopName: textOrNull(json['stopName']),
+      exceptionKind: exception is Map ? textOrNull(exception['kind']) : null,
+      exceptionUntil: exception is Map ? textOrNull(exception['until']) : null,
     );
   }
 }
@@ -1564,16 +1533,16 @@ class ScheduleGroup {
 
   factory ScheduleGroup.fromJson(Map<String, dynamic> json) => ScheduleGroup(
     key: json['key']?.toString() ?? '',
-    workplaceId: _transportString(json['workplaceId']),
-    workplaceName: _transportString(json['workplaceName']),
+    workplaceId: textOrNull(json['workplaceId']),
+    workplaceName: textOrNull(json['workplaceName']),
     hasCycle: json['hasCycle'] as bool? ?? true,
     cycleDays: (json['cycleDays'] as num?)?.toInt() ?? 0,
-    sequence: _transportObjectList(
+    sequence: objectList(
       json['sequence'],
     ).map(ScheduleGroupShift.fromJson).toList(growable: false),
-    currentShiftTypeId: _transportString(json['currentShiftTypeId']),
-    currentShiftName: _transportString(json['currentShiftName']),
-    members: _transportObjectList(
+    currentShiftTypeId: textOrNull(json['currentShiftTypeId']),
+    currentShiftName: textOrNull(json['currentShiftName']),
+    members: objectList(
       json['members'],
     ).map(ScheduleGroupMember.fromJson).toList(growable: false),
   );
@@ -1627,7 +1596,7 @@ class TransportIssue {
   final String? workplaceName;
   final Map<String, dynamic> details;
 
-  String? get suggestedTripId => _transportString(details['suggestedTripId']);
+  String? get suggestedTripId => textOrNull(details['suggestedTripId']);
 
   /// What the issue is about, for grouping the days it happens on.
   String get subjectKey =>
@@ -1636,22 +1605,22 @@ class TransportIssue {
   factory TransportIssue.fromJson(Map<String, dynamic> json) => TransportIssue(
     id: json['id']?.toString() ?? '',
     kind: json['kind']?.toString() ?? '',
-    serviceDate: _transportString(json['serviceDate']),
-    tripId: _transportString(json['tripId']),
-    tripName: _transportString(json['tripName']),
-    departureAt: _transportString(json['departureAt']),
-    seriesId: _transportString(json['seriesId']),
-    seriesName: _transportString(json['seriesName']),
-    planId: _transportString(json['planId']),
-    planName: _transportString(json['planName']),
-    userId: _transportString(json['userId']),
-    userName: _transportString(json['userName']),
-    userLogin: _transportString(json['userLogin']),
-    ownStopName: _transportString(json['ownStopName']),
-    suggestedTripName: _transportString(json['suggestedTripName']),
-    suggestedDepartureAt: _transportString(json['suggestedDepartureAt']),
-    otherTripName: _transportString(json['otherTripName']),
-    workplaceName: _transportString(json['workplaceName']),
+    serviceDate: textOrNull(json['serviceDate']),
+    tripId: textOrNull(json['tripId']),
+    tripName: textOrNull(json['tripName']),
+    departureAt: textOrNull(json['departureAt']),
+    seriesId: textOrNull(json['seriesId']),
+    seriesName: textOrNull(json['seriesName']),
+    planId: textOrNull(json['planId']),
+    planName: textOrNull(json['planName']),
+    userId: textOrNull(json['userId']),
+    userName: textOrNull(json['userName']),
+    userLogin: textOrNull(json['userLogin']),
+    ownStopName: textOrNull(json['ownStopName']),
+    suggestedTripName: textOrNull(json['suggestedTripName']),
+    suggestedDepartureAt: textOrNull(json['suggestedDepartureAt']),
+    otherTripName: textOrNull(json['otherTripName']),
+    workplaceName: textOrNull(json['workplaceName']),
     details: json['details'] is Map
         ? Map<String, dynamic>.from(json['details'] as Map)
         : const {},
@@ -1682,7 +1651,7 @@ class DriverAssignmentSchedule {
       DriverAssignmentSchedule(
         from: json['from']?.toString() ?? '',
         to: json['to']?.toString() ?? '',
-        items: _transportObjectList(
+        items: objectList(
           json['items'],
         ).map(DriverAssignment.fromJson).toList(growable: false),
         page: (json['page'] as num?)?.toInt(),
@@ -1795,9 +1764,7 @@ class TripCalendar {
     horizonUntil: json['horizonUntil']?.toString() ?? '',
     calendarUntil: json['calendarUntil']?.toString() ?? '',
     days: {
-      for (final day in _transportObjectList(
-        json['days'],
-      ).map(TripCalendarDay.fromJson))
+      for (final day in objectList(json['days']).map(TripCalendarDay.fromJson))
         day.date: day,
     },
   );
@@ -1841,18 +1808,6 @@ class TransportSummary {
         specialTrips: (json['specialTrips'] as num?)?.toInt() ?? 0,
         issues: (json['issues'] as num?)?.toInt() ?? 0,
       );
-}
-
-List<Map<String, dynamic>> _transportObjectList(Object? value) => value is List
-    ? value
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList(growable: false)
-    : const [];
-
-String? _transportString(Object? value) {
-  final text = value?.toString().trim();
-  return text == null || text.isEmpty ? null : text;
 }
 
 class TransportPassenger {
@@ -1906,16 +1861,16 @@ class TransportPassenger {
       TransportPassenger(
         userId: '${json['userId']}',
         fullName: '${json['fullName']}',
-        login: _transportString(json['login']),
+        login: textOrNull(json['login']),
         phone: json['phone'] as String?,
         address: json['address'] as String?,
         city: json['city'] as String?,
-        stopName: _transportString(json['stopName']),
-        stopId: _transportString(json['stopId']),
-        ownStopId: _transportString(json['ownStopId']),
-        ownStopName: _transportString(json['ownStopName']),
+        stopName: textOrNull(json['stopName']),
+        stopId: textOrNull(json['stopId']),
+        ownStopId: textOrNull(json['ownStopId']),
+        ownStopName: textOrNull(json['ownStopName']),
         source: json['source']?.toString() ?? 'auto',
-        problem: _transportString(json['problem']),
+        problem: textOrNull(json['problem']),
         workplaceName: '${json['workplaceName']}',
         workplaceAddress: json['workplaceAddress'] as String?,
         workplaceCity: json['workplaceCity'] as String?,

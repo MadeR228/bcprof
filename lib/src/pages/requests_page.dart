@@ -10,6 +10,7 @@ import '../widgets/driver/driver_handover_feed.dart';
 import '../widgets/employee/overtime_request_dialog.dart';
 import '../widgets/employee/sick_leave_dialog.dart';
 import '../widgets/filters_dialog.dart';
+import '../widgets/keyboard_action.dart';
 import '../widgets/page_widgets.dart';
 import '../widgets/pager.dart';
 import '../widgets/theme/surface_theme.dart';
@@ -330,15 +331,7 @@ class _RequestFeedViewState extends State<RequestFeedView> {
 
   Future<void> _openPage(int page) async {
     await _controller.loadRequests(page: page);
-    // The new page is read from its top, not from where the pager stood.
-    final top = _top.currentContext;
-    if (mounted && top != null && top.mounted) {
-      await Scrollable.ensureVisible(
-        top,
-        duration: const Duration(milliseconds: 200),
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    }
+    await showListTop(_top);
   }
 
   Future<void> _showFilters() async {
@@ -700,6 +693,8 @@ class _RequestDecisionDialogState extends State<_RequestDecisionDialog> {
                   enabled: !_saving,
                   minLines: 2,
                   maxLines: 4,
+                  keyboardType: multilineKeyboardType,
+                  textInputAction: multilineInputAction,
                   maxLength: 1000,
                   decoration: InputDecoration(
                     labelText: s.requestReviewComment,

@@ -166,36 +166,6 @@ class TransportEditorDialog extends StatelessWidget {
   }
 }
 
-class TransportFormSection extends StatelessWidget {
-  const TransportFormSection({
-    super.key,
-    required this.title,
-    required this.icon,
-    required this.children,
-  });
-  final String title;
-  final IconData icon;
-  final List<Widget> children;
-
-  @override
-  Widget build(BuildContext context) => Column(
-    crossAxisAlignment: CrossAxisAlignment.stretch,
-    children: [
-      Row(
-        children: [
-          Icon(icon, size: 18, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(title, style: Theme.of(context).textTheme.titleSmall),
-          ),
-        ],
-      ),
-      const SizedBox(height: 14),
-      ...children,
-    ],
-  );
-}
-
 class TransportChoice {
   const TransportChoice({
     required this.id,
@@ -243,14 +213,12 @@ class TransportSearchField extends StatelessWidget {
               ? null
               : () async {
                   FocusScope.of(context).unfocus();
-                  final id = await showDialog<String>(
-                    context: context,
-                    builder: (_) => _TransportChoiceDialog(
-                      title: label,
-                      hint: hint,
-                      choices: choices,
-                      value: value,
-                    ),
+                  final id = await showTransportChoice(
+                    context,
+                    title: label,
+                    hint: hint,
+                    choices: choices,
+                    value: value,
                   );
                   if (id != null && context.mounted) onChanged?.call(id);
                 },
@@ -298,6 +266,24 @@ class TransportSearchField extends StatelessWidget {
     );
   }
 }
+
+/// Asks for one of [choices] in a window with a search; the id of the chosen
+/// one, or null when the window was closed.
+Future<String?> showTransportChoice(
+  BuildContext context, {
+  required String title,
+  required String hint,
+  required List<TransportChoice> choices,
+  required String? value,
+}) => showDialog<String>(
+  context: context,
+  builder: (_) => _TransportChoiceDialog(
+    title: title,
+    hint: hint,
+    choices: choices,
+    value: value,
+  ),
+);
 
 class _TransportChoiceDialog extends StatefulWidget {
   const _TransportChoiceDialog({
@@ -364,7 +350,6 @@ class _TransportChoiceDialogState extends State<_TransportChoiceDialog> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: TextField(
                   controller: _search,
-                  autofocus: MediaQuery.sizeOf(context).width >= 720,
                   onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) {
@@ -404,27 +389,32 @@ class _TransportChoiceDialogState extends State<_TransportChoiceDialog> {
                         itemBuilder: (context, index) {
                           final choice = choices[index];
                           final selected = choice.id == widget.value;
-                          return ListTile(
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                          // A row's colour is painted on its own surface:
+                          // on the dialog's it would show past the list.
+                          return Material(
+                            type: MaterialType.transparency,
+                            child: ListTile(
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              selected: selected,
+                              selectedTileColor: theme
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withValues(alpha: .5),
+                              leading: AdminIconBadge(
+                                icon: choice.icon,
+                                size: 36,
+                              ),
+                              title: Text(choice.title),
+                              subtitle: choice.subtitle.isEmpty
+                                  ? null
+                                  : Text(choice.subtitle),
+                              trailing: selected
+                                  ? const Icon(Icons.check_circle_rounded)
+                                  : null,
+                              onTap: () => Navigator.pop(context, choice.id),
                             ),
-                            selected: selected,
-                            selectedTileColor: theme
-                                .colorScheme
-                                .primaryContainer
-                                .withValues(alpha: .5),
-                            leading: AdminIconBadge(
-                              icon: choice.icon,
-                              size: 36,
-                            ),
-                            title: Text(choice.title),
-                            subtitle: choice.subtitle.isEmpty
-                                ? null
-                                : Text(choice.subtitle),
-                            trailing: selected
-                                ? const Icon(Icons.check_circle_rounded)
-                                : null,
-                            onTap: () => Navigator.pop(context, choice.id),
                           );
                         },
                       ),

@@ -6,6 +6,7 @@ import '../../models/models.dart';
 import '../../models/transport_models.dart';
 import '../admin/transport_editor_widgets.dart';
 import '../app_dialog.dart';
+import '../keyboard_action.dart';
 
 Future<void> showDriverRouteAction(
   BuildContext context,
@@ -238,6 +239,8 @@ class _DriverRouteActionDialogState extends State<_DriverRouteActionDialog> {
                 maxLength: 500,
                 minLines: 2,
                 maxLines: 4,
+                keyboardType: multilineKeyboardType,
+                textInputAction: multilineInputAction,
                 onChanged: (_) => setState(() {}),
                 decoration: InputDecoration(labelText: s.driverDelayMessage),
               ),

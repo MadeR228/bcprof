@@ -21,8 +21,13 @@ const _shiftsPage = 3;
 const _transportPage = 4;
 const _requestsPage = 6;
 
-// The colours of the kinds of request, in the order they are stacked.
-const _shiftRequestColor = Color(0xFF2563EB);
+// The colours of the kinds of request, in the order they are stacked; the
+// same in a light and a dark theme. Overtime and sick leave have their
+// colours wherever they are shown.
+const _advanceRequestColor = Color(0xFF3F60FE);
+const _shiftRequestColor = Color(0xFFC816FE);
+const _overtimeColor = Color(0xFF2BDCFE);
+const _sickLeaveColor = Color(0xFF64BDAE);
 
 /// What an administrator looks at first: who works today, the hours of the
 /// last days against the schedule, the money of the month, transport and the
@@ -807,7 +812,6 @@ class _HoursCard extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final amber = statusTone(context, handChangedColor);
     final bars = hours.bars;
     final today = dateOnly(DateTime.now());
     // The day that fell furthest behind its schedule; today is still going.
@@ -836,7 +840,7 @@ class _HoursCard extends StatelessWidget {
               color: colors.surfaceContainerHighest,
               label: s.overviewLegendPlanned,
             ),
-            _Legend(color: amber, label: s.overviewLegendOvertime),
+            _Legend(color: _overtimeColor, label: s.overviewLegendOvertime),
           ],
         ),
         const SizedBox(height: 12),
@@ -857,7 +861,7 @@ class _HoursCard extends StatelessWidget {
             scale: !compact,
             worked: colors.primary,
             planned: colors.surfaceContainerHighest,
-            overtime: amber,
+            overtime: _overtimeColor,
           ),
         if (behind) ...[
           const SizedBox(height: 10),
@@ -1193,15 +1197,13 @@ class _StaffCard extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final amber = statusTone(context, handChangedColor);
     // Every line is there, people or not; somebody who did not come is a
-    // line only when there is one.
+    // line only when there is one. People on holiday are off as well.
     final parts = [
       (today.working, colors.primary, s.overviewAtWork),
-      (today.sickLeave, amber, s.sickLeave),
-      (today.vacation, colors.tertiary, s.rotationVacation),
+      (today.sickLeave, _sickLeaveColor, s.sickLeave),
       if (today.noShow > 0) (today.noShow, colors.error, s.overviewNoShow),
-      (today.off, colors.outlineVariant, s.m276),
+      (today.off + today.vacation, colors.outlineVariant, s.m276),
     ];
     Widget line((int, Color, String) part) =>
         _Legend(color: part.$2, label: part.$3, value: '${part.$1}');
@@ -1459,17 +1461,15 @@ class _RequestsCard extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final amber = statusTone(context, handChangedColor);
-    final sick = Color.lerp(colors.tertiary, colors.surface, .45)!;
     final kinds = [
-      (colors.primary, s.advance, (OverviewWeek week) => week.advance),
+      (_advanceRequestColor, s.advance, (OverviewWeek week) => week.advance),
       (
         _shiftRequestColor,
         s.tripColumnShift,
         (OverviewWeek week) => week.shift,
       ),
-      (amber, s.m218, (OverviewWeek week) => week.overtime),
-      (sick, s.sickLeave, (OverviewWeek week) => week.sickLeave),
+      (_overtimeColor, s.m218, (OverviewWeek week) => week.overtime),
+      (_sickLeaveColor, s.sickLeave, (OverviewWeek week) => week.sickLeave),
     ];
     final height = compact ? 96.0 : 150.0;
     var most = 1;
@@ -1691,7 +1691,7 @@ class _OvertimeCard extends StatelessWidget {
             name: person.fullName,
             value: formatWorkedMinutes(person.minutes),
             share: most <= 0 ? 0 : person.minutes / most,
-            color: statusTone(context, handChangedColor),
+            color: _overtimeColor,
           ),
       ],
     );

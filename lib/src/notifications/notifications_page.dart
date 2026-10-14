@@ -119,7 +119,12 @@ class _NotificationsPageState extends State<NotificationsPage> {
           listenable: controller,
           builder: (context, _) => Scaffold(
             appBar: AppBar(
-              title: Text(s.notificationsTitle),
+              // Same size as the other pages opened from home, such as
+              // the shift history.
+              title: Text(
+                s.notificationsTitle,
+                style: const TextStyle(fontSize: 18),
+              ),
               actions: [
                 if (controller.items.isNotEmpty)
                   IconButton(

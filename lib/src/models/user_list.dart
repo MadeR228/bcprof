@@ -1,3 +1,4 @@
+import 'json_values.dart';
 import 'models.dart';
 import 'request_feed.dart' show pageCount;
 
@@ -43,13 +44,7 @@ class UserListQuery {
   final List<String>? ids;
 
   /// The words of [search] in lower case, as the server matches them.
-  List<String> get terms => search
-      .trim()
-      .toLowerCase()
-      .split(RegExp(r'\s+'))
-      .where((term) => term.isNotEmpty)
-      .take(5)
-      .toList(growable: false);
+  List<String> get terms => searchTerms(search);
 
   /// Query parameters; [ids] travel separately because they repeat.
   Map<String, String> toParameters() => {
@@ -118,16 +113,13 @@ class UserPage {
   final int pages;
 
   factory UserPage.fromJson(Map<String, dynamic> json) {
-    final items = (json['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => AppUser.fromJson(Map<String, dynamic>.from(item)))
-        .toList(growable: false);
+    final read = pageFromJson(json, AppUser.fromJson);
     return UserPage(
-      items: items,
-      total: (json['total'] as num?)?.toInt() ?? items.length,
+      items: read.items,
+      total: read.total,
       nextCursor: json['nextCursor'] as String?,
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      pages: (json['pages'] as num?)?.toInt() ?? 1,
+      page: read.page,
+      pages: read.pages,
     );
   }
 

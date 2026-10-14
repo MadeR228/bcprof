@@ -5,6 +5,7 @@ import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../app_dialog.dart';
 import '../app_date_picker.dart';
+import '../keyboard_action.dart';
 import '../overtime_times.dart';
 
 Future<void> showOvertimeRequestDialog(
@@ -161,6 +162,8 @@ class _OvertimeRequestDialogState extends State<_OvertimeRequestDialog> {
                   enabled: !_saving,
                   minLines: 2,
                   maxLines: 4,
+                  keyboardType: multilineKeyboardType,
+                  textInputAction: multilineInputAction,
                   maxLength: 1000,
                   onChanged: (value) => _note = value,
                   decoration: InputDecoration(

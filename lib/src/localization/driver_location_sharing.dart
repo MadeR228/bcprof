@@ -7,6 +7,7 @@ import 'package:geolocator/geolocator.dart';
 import '../app_controller.dart';
 import '../models/models.dart';
 import '../models/transport_models.dart';
+import '../platform.dart';
 import '../widgets/admin/list_table.dart';
 import 'app_localizations.dart';
 
@@ -48,10 +49,7 @@ class _DriverWorkdayButtonState extends State<DriverWorkdayButton> {
   bool get _workdayOpen => widget.controller.currentWorkday?.isOpen ?? false;
   bool get _tracking => _workdayOpen && _sharing;
 
-  bool get _supportsBackgroundLocation =>
-      !kIsWeb &&
-      (defaultTargetPlatform == TargetPlatform.android ||
-          defaultTargetPlatform == TargetPlatform.iOS);
+  bool get _supportsBackgroundLocation => isMobileApp;
 
   LocationSettings get _streamLocationSettings {
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {

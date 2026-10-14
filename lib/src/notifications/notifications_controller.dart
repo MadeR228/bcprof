@@ -33,7 +33,7 @@ class NotificationsController extends ChangeNotifier {
   /// Whether this device shows alerts: allowed and not switched off here.
   bool deviceEnabled = false;
   bool _deviceMuted = false;
-  String language = 'ru';
+  String language = 'cs';
   String? nextBefore;
   String? _watermark;
   String? get latestId => _watermark;

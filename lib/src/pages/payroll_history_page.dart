@@ -115,7 +115,9 @@ class _PayrollHistoryPageState extends State<PayrollHistoryPage> {
     return Theme(
       data: compactSurfaceTheme(Theme.of(context)),
       child: Scaffold(
-        appBar: AppBar(title: Text(s.payrollHistory)),
+        appBar: AppBar(
+          title: Text(s.payrollHistory, style: const TextStyle(fontSize: 18)),
+        ),
         body: SafeArea(
           top: false,
           child: Center(

@@ -55,7 +55,7 @@ class _SettingsPageState extends State<SettingsPage> {
     );
     if (!mounted || files.isEmpty) return;
     if (files.length != 1) {
-      _showMessage(S.of(context).m422);
+      showMessage(context, S.of(context).m422);
       return;
     }
     final file = files.single;
@@ -66,42 +66,36 @@ class _SettingsPageState extends State<SettingsPage> {
       _ => null,
     };
     if (mimeType == null) {
-      _showMessage(S.of(context).m423);
+      showMessage(context, S.of(context).m423);
       return;
     }
     final bytes = await file.readAsBytes();
     if (!mounted) return;
     if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      _showMessage(S.of(context).m424);
+      showMessage(context, S.of(context).m424);
       return;
     }
     final saved = await controller.uploadCurrentUserAvatar(bytes, mimeType);
     if (!mounted) return;
     if (!saved) {
-      _showMessage(controller.error ?? S.of(context).m425);
+      showMessage(context, controller.error ?? S.of(context).m425);
       return;
     }
     _requestedAvatarUrl = controller.currentUser?.avatarUrl;
     final loaded = await controller.loadCurrentUserAvatar(force: true);
     if (!mounted) return;
-    _showMessage(loaded ? S.of(context).m426 : S.of(context).m427);
+    showMessage(context, loaded ? S.of(context).m426 : S.of(context).m427);
   }
 
   Future<void> _deleteAvatar() async {
     final deleted = await controller.deleteCurrentUserAvatar();
     if (!mounted) return;
     if (!deleted) {
-      _showMessage(controller.error ?? S.of(context).m428);
+      showMessage(context, controller.error ?? S.of(context).m428);
       return;
     }
     _requestedAvatarUrl = null;
-    _showMessage(S.of(context).m429);
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showMessage(context, S.of(context).m429);
   }
 
   @override
@@ -122,7 +116,7 @@ class _SettingsPageState extends State<SettingsPage> {
     if (language == null || !context.mounted) return;
     final saved = await controller.setLanguage(language);
     if (!saved && context.mounted) {
-      _showMessage(controller.error ?? S.of(context).saveError);
+      showMessage(context, controller.error ?? S.of(context).saveError);
     }
   }
 
@@ -368,7 +362,8 @@ class _SettingsPageState extends State<SettingsPage> {
                                           final saved = await controller
                                               .setTheme(mode);
                                           if (!saved && context.mounted) {
-                                            _showMessage(
+                                            showMessage(
+                                              context,
                                               controller.error ?? s.saveError,
                                             );
                                           }

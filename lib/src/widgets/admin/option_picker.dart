@@ -86,11 +86,11 @@ class OptionPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final selected = options.where((option) => option.id == value).firstOrNull;
-    return InkWell(
-      key: ValueKey('$keyPrefix-field'),
-      borderRadius: BorderRadius.circular(14),
+    return _HoverField(
+      fieldKey: ValueKey('$keyPrefix-field'),
       onTap: enabled ? () => _open(context) : null,
-      child: InputDecorator(
+      builder: (hovering) => InputDecorator(
+        isHovering: hovering,
         isEmpty: selected == null && noneTitle == null,
         decoration: InputDecoration(
           labelText: showLabel ? label : null,
@@ -113,6 +113,40 @@ class OptionPicker extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A field that opens something when pressed. It tells its decorator when
+/// the pointer is over it, so it shows the hover of a text field; the ink of
+/// the press alone would be painted under the field's fill and stay unseen.
+class _HoverField extends StatefulWidget {
+  const _HoverField({
+    required this.fieldKey,
+    required this.onTap,
+    required this.builder,
+  });
+
+  final Key fieldKey;
+  final VoidCallback? onTap;
+  final Widget Function(bool hovering) builder;
+
+  @override
+  State<_HoverField> createState() => _HoverFieldState();
+}
+
+class _HoverFieldState extends State<_HoverField> {
+  bool _hovering = false;
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    key: widget.fieldKey,
+    borderRadius: BorderRadius.circular(14),
+    hoverColor: Colors.transparent,
+    onTap: widget.onTap,
+    onHover: (hovering) {
+      if (hovering != _hovering) setState(() => _hovering = hovering);
+    },
+    child: widget.builder(_hovering && widget.onTap != null),
+  );
 }
 
 class _OptionPickerDialog extends StatefulWidget {
@@ -221,7 +255,6 @@ class _OptionPickerDialogState extends State<_OptionPickerDialog> {
                 child: TextField(
                   key: ValueKey('$prefix-search'),
                   controller: _search,
-                  autofocus: MediaQuery.sizeOf(context).width >= 720,
                   onChanged: (_) => setState(() {}),
                   textInputAction: TextInputAction.search,
                   onSubmitted: (_) {

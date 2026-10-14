@@ -553,7 +553,7 @@ class _TripCalendarDialogState extends State<_TripCalendarDialog> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          label.isEmpty ? label : label[0].toUpperCase() + label.substring(1),
+          capitalized(label),
           key: const ValueKey('trip-calendar-chosen'),
           style: theme.textTheme.titleMedium,
         ),

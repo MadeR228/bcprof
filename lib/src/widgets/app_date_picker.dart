@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../localization/app_localizations.dart';
+import '../models/models.dart' show capitalized, dateOnly;
 import 'admin/list_table.dart';
 
 /// Lets a day be chosen from the calendar of the app: a month at a time,
@@ -55,12 +56,6 @@ Future<DateTimeRange?> showAppDateRangePicker({
     selectable: null,
   ),
 );
-
-String _capitalized(String text) =>
-    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
-
-String _dayKey(DateTime day) =>
-    '${day.year.toString().padLeft(4, '0')}-${day.month.toString().padLeft(2, '0')}-${day.day.toString().padLeft(2, '0')}';
 
 class _DatePickerDialog extends StatefulWidget {
   const _DatePickerDialog({
@@ -312,7 +307,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
                         children: [
                           Flexible(
                             child: Text(
-                              _capitalized(
+                              capitalized(
                                 DateFormat('LLLL y', locale).format(_month),
                               ),
                               maxLines: 1,
@@ -373,7 +368,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
                       for (var column = 0; column < 7; column++)
                         Expanded(
                           child: Text(
-                            _capitalized(
+                            capitalized(
                               // 7 January 2024 was a Sunday.
                               DateFormat.E(locale).format(
                                 DateTime(2024, 1, 7 + firstWeekday + column),
@@ -498,7 +493,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
                       final isEnd =
                           end != null && DateUtils.isSameDay(day, end);
                       return _DayCell(
-                        key: ValueKey('date-picker-day-${_dayKey(day)}'),
+                        key: ValueKey('date-picker-day-${dateOnly(day)}'),
                         day: day,
                         label: material.formatFullDate(day),
                         circle: circle,
@@ -652,7 +647,7 @@ class _DatePickerDialogState extends State<_DatePickerDialog> {
                                 child: FittedBox(
                                   fit: BoxFit.scaleDown,
                                   child: Text(
-                                    _capitalized(
+                                    capitalized(
                                       DateFormat.LLLL(
                                         locale,
                                       ).format(DateTime(year, month)),

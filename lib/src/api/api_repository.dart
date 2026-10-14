@@ -11,6 +11,7 @@ import '../models/advance_rules.dart';
 import '../models/announcement_models.dart';
 import '../models/directory_models.dart';
 import '../models/extra_shift.dart';
+import '../models/json_values.dart';
 import '../models/models.dart';
 import '../models/request_feed.dart';
 import '../models/shift_rotation.dart';
@@ -576,11 +577,6 @@ const xlsxContentType =
     'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 const pdfContentType = 'application/pdf';
 const maxFileBytes = 5 * 1024 * 1024;
-
-String? _normalizedNote(String? value) {
-  final trimmed = value?.trim();
-  return trimmed == null || trimmed.isEmpty ? null : trimmed;
-}
 
 class ApiRepository implements BcRepository {
   @override
@@ -2406,7 +2402,7 @@ class ApiRepository implements BcRepository {
         'shifts/requests',
         token: token,
         body: {
-          'workDate': _dateOnly(workDate),
+          'workDate': dateOnly(workDate),
           'requestNote': requestNote?.trim().isEmpty == true
               ? null
               : requestNote?.trim(),
@@ -2430,7 +2426,7 @@ class ApiRepository implements BcRepository {
         token: token,
         body: {
           'decision': approved ? 'approved' : 'rejected',
-          'reviewNote': ?_normalizedNote(reviewNote),
+          'reviewNote': ?textOrNull(reviewNote),
         },
       ),
     );
@@ -2456,7 +2452,7 @@ class ApiRepository implements BcRepository {
         token: token,
         body: {
           'userId': userId,
-          'workDate': _dateOnly(workDate),
+          'workDate': dateOnly(workDate),
           'note': note?.trim().isEmpty == true ? null : note?.trim(),
         },
       ),
@@ -2481,7 +2477,7 @@ class ApiRepository implements BcRepository {
           'workDate': workDate,
           'actualStartTime': ?actualStartTime,
           'actualEndTime': actualEndTime,
-          'requestNote': ?_normalizedNote(requestNote),
+          'requestNote': ?textOrNull(requestNote),
         },
       ),
     );
@@ -2504,7 +2500,7 @@ class ApiRepository implements BcRepository {
         token: token,
         body: {
           'decision': approved ? 'approved' : 'rejected',
-          'reviewNote': ?_normalizedNote(reviewNote),
+          'reviewNote': ?textOrNull(reviewNote),
         },
       ),
     );
@@ -2544,7 +2540,7 @@ class ApiRepository implements BcRepository {
                 token: token,
                 body: {
                   'amountMinor': amountMinor,
-                  'requestNote': ?_normalizedNote(requestNote),
+                  'requestNote': ?textOrNull(requestNote),
                 },
               ),
             )
@@ -2569,7 +2565,7 @@ class ApiRepository implements BcRepository {
                 token: token,
                 body: {
                   'decision': approved ? 'approved' : 'rejected',
-                  'reviewNote': ?_normalizedNote(reviewNote),
+                  'reviewNote': ?textOrNull(reviewNote),
                 },
               ),
             )
@@ -2990,9 +2986,6 @@ class ApiRepository implements BcRepository {
     }
     return code.substring(0, code.length.clamp(0, 64));
   }
-
-  String _dateOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
 }
 
 /// Opt-in local preview. Production uses [ApiRepository].
@@ -3220,13 +3213,7 @@ class DemoRepository implements BcRepository {
       DateTime(now.year, now.month, now.day),
       DateTime(now.year, now.month, now.day + 42),
     );
-    final terms = search
-        .trim()
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((term) => term.isNotEmpty)
-        .take(5)
-        .toList(growable: false);
+    final terms = searchTerms(search);
     // As the server searches: the name, the day in both spellings, the time.
     bool found(DriverAssignment trip) {
       final day = trip.serviceDate.split('-');
@@ -3641,7 +3628,7 @@ class DemoRepository implements BcRepository {
         : decision == expectedStatus
         ? old
         : DateTime.now().toUtc().toIso8601String();
-    final note = decision == 'pending' ? null : _normalizedNote(reviewNote);
+    final note = decision == 'pending' ? null : textOrNull(reviewNote);
     if (type == 'advance') {
       final i = _advanceRequests.indexWhere((r) => r.id == id);
       if (i < 0) throw RepositoryException(S.current.e54);
@@ -5192,7 +5179,7 @@ class DemoRepository implements BcRepository {
     if (stop == null) throw RepositoryException(S.current.stopUnavailable);
     final from = validFrom?.trim().isNotEmpty == true
         ? validFrom!.trim()
-        : _dateOnly(DateTime.now());
+        : dateOnly(DateTime.now());
     final until = validUntil?.trim().isNotEmpty == true
         ? validUntil!.trim()
         : null;
@@ -5203,7 +5190,7 @@ class DemoRepository implements BcRepository {
       throw RepositoryException(S.current.e24);
     }
     String shifted(String date, int days) =>
-        _dateOnly(DateTime.parse(date).add(Duration(days: days)));
+        dateOnly(DateTime.parse(date).add(Duration(days: days)));
     UserStopAssignment period(
       UserStopAssignment item, {
       String? start,
@@ -5283,7 +5270,7 @@ class DemoRepository implements BcRepository {
     );
     if (index < 0) throw RepositoryException(S.current.e25);
     final current = _userStops[index];
-    final today = _dateOnly(DateTime.now());
+    final today = dateOnly(DateTime.now());
     if (current.validFrom.compareTo(today) >= 0) {
       _userStops.removeAt(index);
       return;
@@ -5293,7 +5280,7 @@ class DemoRepository implements BcRepository {
       userId: current.userId,
       stopId: current.stopId,
       validFrom: current.validFrom,
-      validUntil: _dateOnly(
+      validUntil: dateOnly(
         DateTime.parse(today).subtract(const Duration(days: 1)),
       ),
       stopName: current.stopName,
@@ -5306,7 +5293,7 @@ class DemoRepository implements BcRepository {
   Future<UserStopAssignment?> getMyStop(String token) async {
     _checkToken(token);
     final user = _activeUser();
-    final current = _stopOf(user.id, _dateOnly(DateTime.now()));
+    final current = _stopOf(user.id, dateOnly(DateTime.now()));
     return current == null ? null : _withToday(current);
   }
 
@@ -5669,19 +5656,13 @@ class DemoRepository implements BcRepository {
   }) async {
     _checkToken(token);
     final user = _activeUser();
-    final first = _dateOnly(from);
-    final last = _dateOnly(to);
+    final first = dateOnly(from);
+    final last = dateOnly(to);
     // What is not an ordinary day is asked for a year ahead: the days of
     // standing trips are made no further than the server keeps them ready.
     final horizon = _demoHorizon;
     _materializeTripSeries(from, special && to.isAfter(horizon) ? horizon : to);
-    final terms = search
-        .trim()
-        .toLowerCase()
-        .split(RegExp(r'\s+'))
-        .where((term) => term.isNotEmpty)
-        .take(5)
-        .toList(growable: false);
+    final terms = searchTerms(search);
     // As the server searches: what the trip is called, where and with whom
     // it goes, and its day in both spellings.
     bool found(DriverAssignment trip) {
@@ -5767,8 +5748,8 @@ class DemoRepository implements BcRepository {
     if (!_activeUser().isAdmin) {
       throw const RepositoryException('Forbidden', statusCode: 403);
     }
-    final first = _dateOnly(from);
-    final last = _dateOnly(to);
+    final first = dateOnly(from);
+    final last = dateOnly(to);
     _materializeTripSeries(from, to);
     final items = <DriverAssignment>[];
     for (final trip in _driverAssignments) {
@@ -5848,8 +5829,8 @@ class DemoRepository implements BcRepository {
     if (series.isEmpty) {
       throw RepositoryException(S.current.tripSeriesNotFound, statusCode: 404);
     }
-    final first = _dateOnly(from);
-    final last = _dateOnly(to);
+    final first = dateOnly(from);
+    final last = dateOnly(to);
     bool within(String date) =>
         date.compareTo(first) >= 0 && date.compareTo(last) <= 0;
     final trips = <String, int>{};
@@ -7508,7 +7489,7 @@ class DemoRepository implements BcRepository {
     if (!user.roles.contains('worker') || user.workplaceId == null) {
       throw RepositoryException(S.current.e42);
     }
-    final key = _dateOnly(requestedDate);
+    final key = dateOnly(requestedDate);
     if (_shiftRequests.any(
       (request) =>
           request.userId == user.id &&
@@ -7583,7 +7564,7 @@ class DemoRepository implements BcRepository {
       userId: current.userId,
       createdAt: current.createdAt,
       reviewedAt: DateTime.now().toUtc().toIso8601String(),
-      reviewNote: _normalizedNote(reviewNote),
+      reviewNote: textOrNull(reviewNote),
       userName: current.userName,
       userInitials: current.userInitials,
       shiftTypeName: current.shiftTypeName,
@@ -7651,7 +7632,7 @@ class DemoRepository implements BcRepository {
       salaryMonth: balance.salaryMonth,
       status: AdvanceRequestStatus.pending,
       requestedAt: DateTime.now().toUtc().toIso8601String(),
-      requestNote: _normalizedNote(requestNote),
+      requestNote: textOrNull(requestNote),
     );
     _advanceRequests.insert(0, request);
     return request;
@@ -7790,7 +7771,7 @@ class DemoRepository implements BcRepository {
       reviewedAt: DateTime.now().toUtc().toIso8601String(),
       reviewedBy: reviewer.id,
       reviewerName: reviewer.displayName,
-      reviewNote: _normalizedNote(reviewNote),
+      reviewNote: textOrNull(reviewNote),
     );
     _advanceRequests[index] = updated;
     return updated;
@@ -7902,7 +7883,7 @@ class DemoRepository implements BcRepository {
       minutes: extra,
       status: 'pending',
       requestedAt: DateTime.now().toUtc().toIso8601String(),
-      requestNote: _normalizedNote(requestNote),
+      requestNote: textOrNull(requestNote),
     );
     _overtimeRequests.add(request);
     return request;
@@ -7963,7 +7944,7 @@ class DemoRepository implements BcRepository {
       requestedAt: r.requestedAt,
       requestNote: r.requestNote,
       reviewedAt: DateTime.now().toUtc().toIso8601String(),
-      reviewNote: _normalizedNote(reviewNote),
+      reviewNote: textOrNull(reviewNote),
       overtimeAssignmentId: assignment?.id,
     );
     _overtimeRequests[index] = updated;
@@ -8134,8 +8115,8 @@ class DemoRepository implements BcRepository {
   }) async {
     _checkToken(token);
     _requireAdmin();
-    final start = _dateOnly(from);
-    final end = _dateOnly(to);
+    final start = dateOnly(from);
+    final end = dateOnly(to);
     if (start.compareTo(end) > 0) {
       throw RepositoryException(S.current.e51);
     }
@@ -8279,14 +8260,14 @@ class DemoRepository implements BcRepository {
       id: 'demo-overtime-${_overtimeAssignments.length + 1}',
       userId: worker.id,
       userName: worker.displayName,
-      workDate: _dateOnly(input.workDate),
+      workDate: dateOnly(input.workDate),
       paymentMonth: input.paymentMonth,
       minutes: minutes,
       workerHourlyRateMinor: worker.hourlyRateMinor,
       workerIncomeMinor: workerIncome,
       agencyHourlyRateMinor: agencyRate,
       agencyIncomeMinor: minutes * agencyRate ~/ 60,
-      note: _normalizedNote(input.note),
+      note: textOrNull(input.note),
       createdAt: now,
       updatedAt: now,
     );
@@ -8476,15 +8457,13 @@ class DemoRepository implements BcRepository {
               : current.paymentMonth),
       workDate: input.workDate == null
           ? current.workDate
-          : _dateOnly(input.workDate!),
+          : dateOnly(input.workDate!),
       minutes: minutes,
       workerHourlyRateMinor: current.workerHourlyRateMinor,
       workerIncomeMinor: minutes * current.workerHourlyRateMinor ~/ 60,
       agencyHourlyRateMinor: current.agencyHourlyRateMinor,
       agencyIncomeMinor: minutes * current.agencyHourlyRateMinor ~/ 60,
-      note: input.clearNote
-          ? null
-          : (_normalizedNote(input.note) ?? current.note),
+      note: input.clearNote ? null : (textOrNull(input.note) ?? current.note),
       cancelledAt: current.cancelledAt,
       createdAt: current.createdAt,
       updatedAt: DateTime.now().toUtc().toIso8601String(),
@@ -8803,10 +8782,10 @@ class DemoRepository implements BcRepository {
       );
       final now = DateTime.now();
       final accruedRegularEntries = regularEntries
-          .where((entry) => _demoShiftHasEnded(entry.date, entry.shift, now))
+          .where((entry) => shiftHasEnded(entry.date, entry.shift, now))
           .toList(growable: false);
       final accruedExtraEntries = extraEntries
-          .where((entry) => _demoShiftHasEnded(entry.date, entry.shift, now))
+          .where((entry) => shiftHasEnded(entry.date, entry.shift, now))
           .toList(growable: false);
       final accruedMinutes = [
         ...accruedRegularEntries,
@@ -9086,9 +9065,6 @@ class DemoRepository implements BcRepository {
     return Uint8List.fromList(bytes);
   }
 
-  String _dateOnly(DateTime value) =>
-      '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
-
   AppUser _replaceAvatar(AppUser user, String? avatarUrl) {
     final updated = AppUser(
       id: user.id,
@@ -9315,7 +9291,7 @@ class DemoRepository implements BcRepository {
 
   bool _isDemoDate(String value) {
     final parsed = DateTime.tryParse(value);
-    return parsed != null && _dateOnly(parsed) == value;
+    return parsed != null && dateOnly(parsed) == value;
   }
 
   AppUser _requireRotationUser(String userId) {
@@ -9565,21 +9541,4 @@ int _monthlyAmountForPeriod(
   final monthCount =
       (to.year - chargeFrom.year) * 12 + to.month - chargeFrom.month + 1;
   return monthCount * monthlyAmountMinor;
-}
-
-bool _demoShiftHasEnded(String workDate, ShiftType shift, DateTime now) {
-  final date = DateTime.tryParse(workDate);
-  final clock = shift.startTime.split(':');
-  if (date == null || clock.length != 2) return false;
-  final hour = int.tryParse(clock[0]);
-  final minute = int.tryParse(clock[1]);
-  if (hour == null || minute == null) return false;
-  final end = DateTime(
-    date.year,
-    date.month,
-    date.day,
-    hour,
-    minute,
-  ).add(Duration(minutes: shift.durationMinutes));
-  return !end.isAfter(now);
 }

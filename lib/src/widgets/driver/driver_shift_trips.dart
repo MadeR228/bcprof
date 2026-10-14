@@ -1187,6 +1187,14 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
       _ => 0,
     };
     final unplaced = roster.where((person) => person.stopId == null);
+    final times = [for (final point in points) trip.clockLabel(point.at)];
+    // One width for every row, so that the marks stand under one another.
+    final timeWidth = _StopRow.timeColumnWidth(
+      context,
+      times,
+      delayMinutes: trip.delayMinutes,
+      wide: wide,
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
@@ -1194,7 +1202,8 @@ class _DriverShiftTripsState extends State<DriverShiftTrips> {
         for (final (index, point) in points.indexed)
           _StopRow(
             key: point.key,
-            time: trip.clockLabel(point.at),
+            time: times[index],
+            timeWidth: timeWidth,
             name: point.name,
             note: point.note,
             delayMinutes: trip.delayMinutes,
@@ -1351,6 +1360,7 @@ class _StopRow extends StatelessWidget {
   const _StopRow({
     super.key,
     required this.time,
+    required this.timeWidth,
     required this.name,
     required this.note,
     required this.delayMinutes,
@@ -1360,6 +1370,9 @@ class _StopRow extends StatelessWidget {
   });
 
   final String time;
+
+  /// How wide the column of the time is; see [timeColumnWidth].
+  final double timeWidth;
   final String name;
 
   /// How many passengers board or get off here.
@@ -1372,6 +1385,65 @@ class _StopRow extends StatelessWidget {
 
   /// The count stands at the end of the line of the name, not under it.
   final bool wide;
+
+  static TextStyle? _timeStyle(ThemeData theme, {required bool wide}) =>
+      theme.textTheme.bodyMedium?.copyWith(
+        fontSize: wide ? 15 : 14,
+        fontWeight: FontWeight.w700,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
+  static String _delayLabel(BuildContext context, int delayMinutes) =>
+      '+$delayMinutes ${S.of(context).m330}';
+
+  /// The width the column of times needs for every one of [times], and the
+  /// delay under them, to stand on one line. It is measured in the font of
+  /// the device: phones draw the same digits in different widths, and a
+  /// width that suits one breaks «05:05» in two on another.
+  static double timeColumnWidth(
+    BuildContext context,
+    Iterable<String> times, {
+    required int delayMinutes,
+    required bool wide,
+  }) {
+    final theme = Theme.of(context);
+    final scaler = MediaQuery.textScalerOf(context);
+    final inherited = DefaultTextStyle.of(context).style;
+    final bold = MediaQuery.boldTextOf(context);
+    double widthOf(String text, TextStyle? style) {
+      // The style a Text widget would draw it in.
+      var drawn = inherited.merge(style);
+      if (bold) {
+        drawn = drawn.merge(const TextStyle(fontWeight: FontWeight.bold));
+      }
+      final painter = TextPainter(
+        text: TextSpan(text: text, style: drawn),
+        textDirection: Directionality.of(context),
+        textScaler: scaler,
+        locale: Localizations.maybeLocaleOf(context),
+        maxLines: 1,
+      )..layout();
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    // Never narrower than it was where the times fit already.
+    var width = scaler.scale(wide ? 48 : 44);
+    final timeStyle = _timeStyle(theme, wide: wide);
+    for (final time in times) {
+      final needed = widthOf(time, timeStyle);
+      if (needed > width) width = needed;
+    }
+    if (delayMinutes > 0) {
+      final needed = widthOf(
+        _delayLabel(context, delayMinutes),
+        theme.textTheme.labelSmall,
+      );
+      if (needed > width) width = needed;
+    }
+    return width.ceilToDouble();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1412,22 +1484,21 @@ class _StopRow extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SizedBox(
-              width: MediaQuery.textScalerOf(context).scale(wide ? 48 : 44),
+              width: timeWidth,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     time,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontSize: wide ? 15 : 14,
-                      fontWeight: FontWeight.w700,
-                      color: ink,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: _timeStyle(theme, wide: wide)?.copyWith(color: ink),
                   ),
                   if (delayMinutes > 0)
                     Text(
-                      '+$delayMinutes ${S.of(context).m330}',
+                      _delayLabel(context, delayMinutes),
+                      maxLines: 1,
+                      softWrap: false,
                       style: theme.textTheme.labelSmall?.copyWith(
                         color: colors.error,
                       ),

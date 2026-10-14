@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
@@ -6,12 +8,14 @@ import '../../models/models.dart' show parseClockMinutes;
 import '../../models/transport_models.dart';
 import 'stop_widgets.dart';
 import 'transport_editor_widgets.dart';
+import 'trip_form_widgets.dart';
 
 /// The stops of a trip in the order they are driven, each with the time the
 /// bus is there; pressing a time opens the choice of another one. Times are
 /// kept as minutes after the departure, so they move with it. The workplace
 /// is not a stop of the list: it is always the last point on the way to work
-/// and the first on the way back.
+/// and the first on the way back. A stop is put elsewhere in the order by
+/// dragging its row.
 class TripStopsEditor extends StatelessWidget {
   const TripStopsEditor({
     super.key,
@@ -27,6 +31,7 @@ class TripStopsEditor extends StatelessWidget {
     this.enabled = true,
     this.timesOnly = false,
     this.hint,
+    this.riders,
   });
 
   final AppController controller;
@@ -52,6 +57,10 @@ class TripStopsEditor extends StatelessWidget {
 
   /// Says which trips the times apply to.
   final String? hint;
+
+  /// How many passengers use each stop, by the id of the stop. Null while
+  /// that is not known: the rows then say nothing of passengers.
+  final Map<String, int>? riders;
 
   /// Whether the times run forward from stop to stop and the workplace
   /// stands where it belongs.
@@ -154,136 +163,417 @@ class TripStopsEditor extends StatelessWidget {
     );
   }
 
-  void _move(int index, int by) {
-    final target = index + by;
-    if (target < 0 || target >= stops.length) return;
-    final next = [...stops];
-    // The places swap; the times stay in their order.
-    final first = next[index].withOffset(next[target].offsetMinutes);
-    final second = next[target].withOffset(next[index].offsetMinutes);
-    next[target] = first;
-    next[index] = second;
-    onChanged(next, workplaceOffsetMinutes);
+  /// Puts the stop at [from] before the one that stands at [to].
+  void _reorder(int from, int to) {
+    if (to > from) to--;
+    if (to == from || to < 0 || to >= stops.length) return;
+    final order = [...stops];
+    order.insert(to, order.removeAt(from));
+    // The places move; the times stay in their order.
+    onChanged([
+      for (final (position, stop) in order.indexed)
+        stop.withOffset(stops[position].offsetMinutes),
+    ], workplaceOffsetMinutes);
   }
+
+  // The rows are laid out for the room the list has, not for the screen: a
+  // column of a wide window is as narrow as a phone.
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) =>
+        _list(context, phone: constraints.maxWidth < 440),
+  );
+
+  Widget _list(BuildContext context, {required bool phone}) {
+    final s = S.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final muted = tripHintText(colors);
+    final riders = this.riders;
+    final editable = enabled && !timesOnly;
+    final movable = editable && stops.length > 1;
+
+    // On the way to work people board at the stops and get off at the
+    // workplace; on the way back it is the other way round.
+    String? count(int? people, {required bool boarding}) => people == null
+        ? null
+        : boarding
+        ? s.driverStopBoarding(people)
+        : s.driverStopAlighting(people);
+    final carried = riders == null
+        ? null
+        : stops.fold<int>(0, (sum, stop) => sum + (riders[stop.stopId] ?? 0));
+
+    final workplace = _PointRow(
+      key: ValueKey('$id-workplace-point'),
+      phone: phone,
+      first: !inbound,
+      workplace: true,
+      title: workplaceName.isEmpty ? s.tripWorkplacePoint : workplaceName,
+      role: workplaceName.isEmpty ? null : s.tripWorkplacePoint,
+      warning: workplaceAddress.trim().isEmpty
+          ? s.tripWorkplaceAddressMissing
+          : null,
+      address: workplaceAddress.trim(),
+      count: count(carried, boarding: !inbound),
+      timeKey: ValueKey('$id-workplace-time'),
+      clock: _clock(workplaceOffsetMinutes),
+      onPickTime: enabled ? () => _pickWorkplaceTime(context) : null,
+    );
+
+    Widget stopRow(BuildContext context, int index) {
+      final stop = stops[index];
+      return _PointRow(
+        key: ValueKey('$id-stop-${stop.stopId}'),
+        phone: phone,
+        first: inbound && index == 0,
+        workplace: false,
+        title: stop.name,
+        warning: stop.isActive ? null : s.stopOutOfUse,
+        address: stop.addressLabel,
+        count: count(
+          riders == null ? null : riders[stop.stopId] ?? 0,
+          boarding: inbound,
+        ),
+        timeKey: ValueKey('$id-time-${stop.stopId}'),
+        clock: _clock(stop.offsetMinutes),
+        onPickTime: enabled ? () => _pickStopTime(context, index) : null,
+        dragIndex: movable ? index : null,
+        dragHint: s.tripStopDragHint,
+        onMoveUp: movable && index > 0
+            ? () => _reorder(index, index - 1)
+            : null,
+        onMoveDown: movable && index < stops.length - 1
+            ? () => _reorder(index, index + 2)
+            : null,
+        moveUpLabel: s.tripStopMoveUp,
+        moveDownLabel: s.tripStopMoveDown,
+        remove: timesOnly
+            ? null
+            : IconButton(
+                key: ValueKey('$id-remove-${stop.stopId}'),
+                tooltip: s.tripStopRemove,
+                onPressed: enabled
+                    ? () => onChanged([
+                        for (final item in stops)
+                          if (item.stopId != stop.stopId) item,
+                      ], workplaceOffsetMinutes)
+                    : null,
+                iconSize: 18,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 44,
+                  height: 44,
+                ),
+                color: colors.onSurfaceVariant,
+                icon: const Icon(Icons.close_rounded),
+              ),
+      );
+    }
+
+    final add = timesOnly
+        ? null
+        : TripAddButton(
+            key: ValueKey('$id-add-stop'),
+            label: s.tripStopAdd,
+            wide: phone,
+            onPressed: enabled ? () => _add(context) : null,
+          );
+    final note = hint == null ? null : Text(hint!, style: muted);
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TripSectionHeading(s.tripStops),
+        const SizedBox(height: 10),
+        TripBox(
+          padding: phone
+              ? const EdgeInsets.fromLTRB(12, 6, 4, 6)
+              : const EdgeInsets.fromLTRB(14, 6, 8, 6),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!inbound) workplace,
+              if (stops.isEmpty)
+                Container(
+                  constraints: BoxConstraints(minHeight: phone ? 56 : 52),
+                  alignment: AlignmentDirectional.centerStart,
+                  decoration: inbound
+                      ? null
+                      : BoxDecoration(
+                          border: Border(
+                            top: BorderSide(color: tripFormHairline(colors)),
+                          ),
+                        ),
+                  child: Text(s.tripStopsEmpty, style: muted),
+                )
+              else if (movable)
+                ReorderableList(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: stops.length,
+                  onReorder: _reorder,
+                  proxyDecorator: (child, _, _) => Material(
+                    color: colors.surface,
+                    elevation: 4,
+                    borderRadius: BorderRadius.circular(12),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: child,
+                    ),
+                  ),
+                  itemBuilder: stopRow,
+                )
+              else
+                for (var index = 0; index < stops.length; index++)
+                  stopRow(context, index),
+              if (inbound) workplace,
+            ],
+          ),
+        ),
+        if (!ordered(stops, inbound, workplaceOffsetMinutes))
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(
+              s.tripStopsOrderHint,
+              key: ValueKey('$id-stops-order-error'),
+              style: TextStyle(fontSize: 13, color: colors.error),
+            ),
+          ),
+        if (add != null) ...[
+          const SizedBox(height: 10),
+          if (phone || note == null)
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              widthFactor: phone ? null : 1,
+              child: add,
+            )
+          else
+            Row(
+              children: [
+                add,
+                const SizedBox(width: 12),
+                Expanded(child: note),
+              ],
+            ),
+        ],
+        if (note != null && (add == null || phone)) ...[
+          const SizedBox(height: 10),
+          note,
+        ],
+      ],
+    );
+  }
+}
+
+/// One point of a trip: the time the bus is there, which is a button that
+/// opens the choice of another one, and where it is.
+class _PointRow extends StatelessWidget {
+  const _PointRow({
+    super.key,
+    required this.phone,
+    required this.first,
+    required this.workplace,
+    required this.title,
+    required this.timeKey,
+    required this.clock,
+    required this.onPickTime,
+    this.role,
+    this.warning,
+    this.address = '',
+    this.count,
+    this.remove,
+    this.dragIndex,
+    this.dragHint = '',
+    this.onMoveUp,
+    this.onMoveDown,
+    this.moveUpLabel = '',
+    this.moveDownLabel = '',
+  });
+
+  final bool phone;
+
+  /// The row on top of the list: no line above it.
+  final bool first;
+  final bool workplace;
+  final String title;
+
+  /// What the point is, said after the name of a workplace.
+  final String? role;
+
+  /// What is wrong with the point.
+  final String? warning;
+  final String address;
+
+  /// How many people board or get off here.
+  final String? count;
+  final Key timeKey;
+  final String clock;
+  final VoidCallback? onPickTime;
+  final Widget? remove;
+
+  /// The place of the row in the list it can be dragged within; null for a
+  /// row that stays where it is.
+  final int? dragIndex;
+  final String dragHint;
+  final VoidCallback? onMoveUp, onMoveDown;
+  final String moveUpLabel, moveDownLabel;
+
+  static bool get _touch => switch (defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.fuchsia => true,
+    _ => false,
+  };
 
   @override
   Widget build(BuildContext context) {
-    final s = S.of(context);
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
+    final colors = Theme.of(context).colorScheme;
+    final muted = TextStyle(fontSize: 13, color: colors.onSurfaceVariant);
+    final name = TextStyle(
+      fontSize: 15,
+      height: 20 / 15,
+      fontWeight: workplace ? FontWeight.w600 : FontWeight.w500,
+      color: colors.onSurface,
     );
-    final workplace = _PointRow(
-      key: ValueKey('$id-workplace-point'),
-      leading: Icon(
-        Icons.factory_outlined,
-        size: 18,
-        color: theme.colorScheme.primary,
-      ),
-      title: workplaceName.isEmpty ? s.tripWorkplacePoint : workplaceName,
-      subtitle: workplaceAddress.trim().isEmpty
-          ? s.tripWorkplaceAddressMissing
-          : workplaceAddress,
-      subtitleIsError: workplaceAddress.trim().isEmpty,
-      caption: inbound ? s.tripWorkplaceLast : s.tripWorkplaceFirst,
-      timeKey: ValueKey('$id-workplace-time'),
-      clock: _clock(workplaceOffsetMinutes),
-      enabled: enabled,
-      onPickTime: () => _pickWorkplaceTime(context),
-      // Keeps its time in line with the times of the stops.
-      menu: timesOnly ? null : const [],
-    );
-    return Card(
-      color: theme.colorScheme.surfaceContainerLow,
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+    final problem = warning == null
+        ? null
+        : Text(
+            warning!,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: muted.copyWith(color: colors.error),
+          );
+
+    final Widget where;
+    if (phone) {
+      // The second line says what the point is and who uses it.
+      final second = [
+        ?role,
+        if (count != null) role == null ? count! : count!.toLowerCase(),
+      ].join(' · ');
+      where = Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            title,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: name,
+          ),
+          if (second.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              second,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: muted,
+            ),
+          ],
+          ?problem,
+        ],
+      );
+    } else {
+      final label = Text.rich(
+        TextSpan(
+          text: title,
           children: [
-            Row(
+            if (role != null)
+              TextSpan(
+                text: ' · ${role!.toLowerCase()}',
+                style: TextStyle(
+                  fontWeight: FontWeight.w400,
+                  color: colors.onSurfaceVariant,
+                ),
+              ),
+          ],
+        ),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: name,
+      );
+      final dot = Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: workplace ? colors.primary : null,
+          border: workplace
+              ? null
+              : Border.all(color: colors.primary, width: 2),
+        ),
+      );
+      where = Row(
+        children: [
+          // Said to the mouse only: a finger held on the row drags it.
+          dragIndex == null || _touch
+              ? dot
+              : Tooltip(message: dragHint, child: dot),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
-                  Icons.alt_route_rounded,
-                  size: 18,
-                  color: theme.colorScheme.primary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(s.tripStops, style: theme.textTheme.titleSmall),
-                ),
+                address.isEmpty || _touch
+                    ? label
+                    : Tooltip(message: address, child: label),
+                ?problem,
               ],
             ),
-            const SizedBox(height: 4),
-            Text(hint ?? s.tripStopsHint, style: muted),
-            const SizedBox(height: 8),
-            if (!inbound) workplace,
-            if (stops.isEmpty)
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 10),
-                child: Text(s.tripStopsEmpty, style: muted),
-              ),
-            for (final (index, stop) in stops.indexed)
-              _PointRow(
-                key: ValueKey('$id-stop-${stop.stopId}'),
-                leading: CircleAvatar(
-                  radius: 12,
-                  child: Text(
-                    '${index + 1}',
-                    style: theme.textTheme.labelSmall,
-                  ),
-                ),
-                title: stop.name,
-                subtitle: stop.isActive
-                    ? stop.addressLabel
-                    : '${stop.addressLabel} · ${s.stopOutOfUse}',
-                subtitleIsError: !stop.isActive,
-                timeKey: ValueKey('$id-time-${stop.stopId}'),
-                clock: _clock(stop.offsetMinutes),
-                enabled: enabled,
-                onPickTime: () => _pickStopTime(context, index),
-                menu: timesOnly
-                    ? null
-                    : [
-                        if (index > 0)
-                          PopupMenuItem(
-                            onTap: () => _move(index, -1),
-                            child: Text(s.tripStopMoveUp),
-                          ),
-                        if (index < stops.length - 1)
-                          PopupMenuItem(
-                            onTap: () => _move(index, 1),
-                            child: Text(s.tripStopMoveDown),
-                          ),
-                        PopupMenuItem(
-                          key: ValueKey('$id-remove-${stop.stopId}'),
-                          onTap: () => onChanged([
-                            for (final item in stops)
-                              if (item.stopId != stop.stopId) item,
-                          ], workplaceOffsetMinutes),
-                          child: Text(s.tripStopRemove),
-                        ),
-                      ],
-              ),
-            if (inbound) workplace,
-            if (!ordered(stops, inbound, workplaceOffsetMinutes))
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  s.tripStopsOrderHint,
-                  key: ValueKey('$id-stops-order-error'),
-                  style: TextStyle(color: theme.colorScheme.error),
+          ),
+        ],
+      );
+    }
+
+    // The whole middle of the row takes the drag, not only its letters.
+    Widget handle = Container(
+      color: Colors.transparent,
+      constraints: const BoxConstraints(minHeight: 44),
+      alignment: AlignmentDirectional.centerStart,
+      child: where,
+    );
+    if (dragIndex case final index?) {
+      handle = _touch
+          ? ReorderableDelayedDragStartListener(index: index, child: handle)
+          : MouseRegion(
+              cursor: SystemMouseCursors.grab,
+              child: ReorderableDragStartListener(index: index, child: handle),
+            );
+    }
+
+    // An action is named only where there is one: it cannot be nameless.
+    final moves = <CustomSemanticsAction, VoidCallback>{};
+    final up = onMoveUp, down = onMoveDown;
+    if (up != null) moves[CustomSemanticsAction(label: moveUpLabel)] = up;
+    if (down != null) moves[CustomSemanticsAction(label: moveDownLabel)] = down;
+
+    return Semantics(
+      customSemanticsActions: moves,
+      child: Container(
+        constraints: BoxConstraints(minHeight: phone ? 56 : 52),
+        padding: EdgeInsets.only(right: remove == null ? (phone ? 8 : 6) : 0),
+        decoration: first
+            ? null
+            : BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: tripFormHairline(colors)),
                 ),
               ),
-            if (!timesOnly)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: TextButton.icon(
-                  key: ValueKey('$id-add-stop'),
-                  onPressed: enabled ? () => _add(context) : null,
-                  icon: const Icon(Icons.add_location_alt_outlined, size: 18),
-                  label: Text(s.tripStopAdd),
-                ),
-              ),
+        child: Row(
+          children: [
+            _TimeButton(key: timeKey, clock: clock, onTap: onPickTime),
+            SizedBox(width: phone ? 10 : 12),
+            Expanded(child: handle),
+            if (!phone && count != null) ...[
+              const SizedBox(width: 8),
+              Text(count!, maxLines: 1, style: muted),
+            ],
+            ?remove,
           ],
         ),
       ),
@@ -291,93 +581,40 @@ class TripStopsEditor extends StatelessWidget {
   }
 }
 
-/// One point of a trip: where, and the time the bus is there. The time is a
-/// button that opens the choice of another one.
-class _PointRow extends StatelessWidget {
-  const _PointRow({
-    super.key,
-    required this.leading,
-    required this.title,
-    required this.subtitle,
-    required this.timeKey,
-    required this.clock,
-    required this.onPickTime,
-    required this.enabled,
-    this.caption,
-    this.subtitleIsError = false,
-    this.menu,
-  });
+/// The time of a point; pressing it opens the choice of another one.
+class _TimeButton extends StatelessWidget {
+  const _TimeButton({super.key, required this.clock, required this.onTap});
 
-  final Widget leading;
-  final String title;
-  final String subtitle;
-  final String? caption;
-  final bool subtitleIsError;
-  final Key timeKey;
   final String clock;
-  final VoidCallback onPickTime;
-  final bool enabled;
-
-  /// What can be done with the point besides its time. Null leaves no room
-  /// for a menu at all; an empty one keeps the room, so times stay in line.
-  final List<PopupMenuEntry<void>>? menu;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 5),
-      child: Row(
-        children: [
-          SizedBox(width: 26, child: Center(child: leading)),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodyMedium,
-                ),
-                if (subtitle.isNotEmpty || caption != null)
-                  Text(
-                    [?caption, if (subtitle.isNotEmpty) subtitle].join(' · '),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: subtitleIsError
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-              ],
+    final colors = Theme.of(context).colorScheme;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(10),
+      side: BorderSide(color: colors.outlineVariant),
+    );
+    return Material(
+      color: colors.surface,
+      shape: shape,
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          height: 36,
+          padding: const EdgeInsets.symmetric(horizontal: 10),
+          alignment: Alignment.center,
+          child: Text(
+            clock,
+            maxLines: 1,
+            style: TextStyle(
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+              color: colors.onSurface.withValues(alpha: onTap == null ? .5 : 1),
             ),
           ),
-          const SizedBox(width: 8),
-          OutlinedButton(
-            key: timeKey,
-            onPressed: enabled ? onPickTime : null,
-            style: OutlinedButton.styleFrom(
-              visualDensity: VisualDensity.compact,
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-            ),
-            child: Text(clock),
-          ),
-          if (menu case final menu?)
-            SizedBox(
-              width: 36,
-              child: menu.isEmpty
-                  ? null
-                  : PopupMenuButton<void>(
-                      enabled: enabled,
-                      padding: EdgeInsets.zero,
-                      icon: const Icon(Icons.more_vert_rounded, size: 20),
-                      itemBuilder: (_) => menu,
-                    ),
-            ),
-        ],
+        ),
       ),
     );
   }

@@ -6,6 +6,11 @@ import 'admin/admin_mobile.dart';
 import 'employee/employee_mobile.dart';
 import 'equal_height_grid.dart';
 
+/// Says [message] in the bar at the bottom of the screen.
+void showMessage(BuildContext context, String message) {
+  ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+}
+
 class PageLayout extends StatelessWidget {
   const PageLayout({
     super.key,

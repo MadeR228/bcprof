@@ -789,10 +789,10 @@ class S {
     );
   }
 
-  /// `Время выезда подставляется по смене. Уточните его с учётом дороги; время каждой остановки можно задать отдельно.`
+  /// `Время выезда подставляется по смене.\nУточните его с учётом дороги.`
   String get transportScheduleHint {
     return Intl.message(
-      'Время выезда подставляется по смене. Уточните его с учётом дороги; время каждой остановки можно задать отдельно.',
+      'Время выезда подставляется по смене.\nУточните его с учётом дороги.',
       name: 'transportScheduleHint',
       desc: '',
       args: [],
@@ -1324,10 +1324,10 @@ class S {
     );
   }
 
-  /// `Выходные внутри выбранного этапа цикла тоже включены. Если выбраны работа и смена, получатели должны соответствовать обоим условиям.`
+  /// `Получат те, кто подходит под оба условия, даже если у них выходной внутри этапа цикла.`
   String get announcementGroupHint {
     return Intl.message(
-      'Выходные внутри выбранного этапа цикла тоже включены. Если выбраны работа и смена, получатели должны соответствовать обоим условиям.',
+      'Получат те, кто подходит под оба условия, даже если у них выходной внутри этапа цикла.',
       name: 'announcementGroupHint',
       desc: '',
       args: [],
@@ -1494,10 +1494,10 @@ class S {
     );
   }
 
-  /// `Сообщение сохранится в уведомлениях получателей. Системное уведомление появится при разрешённых уведомлениях и подключённом приложении.`
+  /// `Сообщение сохранится в уведомлениях получателей.`
   String get announcementDeliveryHint {
     return Intl.message(
-      'Сообщение сохранится в уведомлениях получателей. Системное уведомление появится при разрешённых уведомлениях и подключённом приложении.',
+      'Сообщение сохранится в уведомлениях получателей.',
       name: 'announcementDeliveryHint',
       desc: '',
       args: [],
@@ -3904,10 +3904,10 @@ class S {
     );
   }
 
-  /// `Без остановки: {p0}. Назначьте остановку:`
+  /// `Без остановки: {p0}.`
   String tripPlanWithoutStop(Object p0) {
     return Intl.message(
-      'Без остановки: $p0. Назначьте остановку:',
+      'Без остановки: $p0.',
       name: 'tripPlanWithoutStop',
       desc: '',
       args: [p0],
@@ -5409,10 +5409,10 @@ class S {
     );
   }
 
-  /// `Обычное время отправления`
+  /// `Обычное время выезда`
   String get tripSeriesUsualTime {
     return Intl.message(
-      'Обычное время отправления',
+      'Обычное время выезда',
       name: 'tripSeriesUsualTime',
       desc: '',
       args: [],
@@ -5509,10 +5509,10 @@ class S {
     );
   }
 
-  /// `Без рейса`
+  /// `Рейса нет`
   String get tripSeriesNoTrip {
     return Intl.message(
-      'Без рейса',
+      'Рейса нет',
       name: 'tripSeriesNoTrip',
       desc: '',
       args: [],
@@ -14078,6 +14078,351 @@ class S {
     return Intl.message(
       'Не удалось загрузить данные',
       name: 'detailsLoadFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выезд — на месте`
+  String get tripHeroTimes {
+    return Intl.message(
+      'Выезд — на месте',
+      name: 'tripHeroTimes',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} из {p1} мест`
+  String tripSeatsTaken(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 из $p1 мест',
+      name: 'tripSeatsTaken',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `ещё {p0}`
+  String tripPassengersMore(Object p0) {
+    return Intl.message(
+      'ещё $p0',
+      name: 'tripPassengersMore',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Перетащите, чтобы изменить порядок остановок`
+  String get tripStopDragHint {
+    return Intl.message(
+      'Перетащите, чтобы изменить порядок остановок',
+      name: 'tripStopDragHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0, plural, one{{p0} место} few{{p0} места} many{{p0} мест} other{{p0} места}}`
+  String vehicleSeats(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 место',
+      few: '$p0 места',
+      many: '$p0 мест',
+      other: '$p0 места',
+      name: 'vehicleSeats',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Обычный выезд`
+  String get tripSeriesHeroTime {
+    return Intl.message(
+      'Обычный выезд',
+      name: 'tripSeriesHeroTime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Действует`
+  String get tripValidity {
+    return Intl.message('Действует', name: 'tripValidity', desc: '', args: []);
+  }
+
+  /// `Нажмите на день, чтобы включить его; на время — чтобы задать своё`
+  String get tripSeriesTilesHint {
+    return Intl.message(
+      'Нажмите на день, чтобы включить его; на время — чтобы задать своё',
+      name: 'tripSeriesTilesHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `нет рейса`
+  String get tripSeriesDayOff {
+    return Intl.message(
+      'нет рейса',
+      name: 'tripSeriesDayOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выезд в {p0}`
+  String tripSeriesLeavesAt(Object p0) {
+    return Intl.message(
+      'Выезд в $p0',
+      name: 'tripSeriesLeavesAt',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Время показано для обычного выезда; в другие дни сдвигается вместе с ним.`
+  String get tripSeriesStopsShiftHint {
+    return Intl.message(
+      'Время показано для обычного выезда; в другие дни сдвигается вместе с ним.',
+      name: 'tripSeriesStopsShiftHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Рейсы создаются в дни их смен`
+  String get tripPlanHeroHint {
+    return Intl.message(
+      'Рейсы создаются в дни их смен',
+      name: 'tripPlanHeroHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0, plural, one{{p0} смена} few{{p0} смены} many{{p0} смен} other{{p0} смены}}`
+  String tripPlanShiftsCount(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 смена',
+      few: '$p0 смены',
+      many: '$p0 смен',
+      other: '$p0 смены',
+      name: 'tripPlanShiftsCount',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0, plural, one{{p0} поездка} few{{p0} поездки} many{{p0} поездок} other{{p0} поездки}}`
+  String tripPlanJourneysCount(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 поездка',
+      few: '$p0 поездки',
+      many: '$p0 поездок',
+      other: '$p0 поездки',
+      name: 'tripPlanJourneysCount',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0, plural, one{{p0} остановка} few{{p0} остановки} many{{p0} остановок} other{{p0} остановки}}`
+  String tripStopsCount(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 остановка',
+      few: '$p0 остановки',
+      many: '$p0 остановок',
+      other: '$p0 остановки',
+      name: 'tripStopsCount',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0, plural, one{цикл {p0} день} few{цикл {p0} дня} many{цикл {p0} дней} other{цикл {p0} дня}}`
+  String tripPlanCycleDays(num p0) {
+    return Intl.plural(
+      p0,
+      one: 'цикл $p0 день',
+      few: 'цикл $p0 дня',
+      many: 'цикл $p0 дней',
+      other: 'цикл $p0 дня',
+      name: 'tripPlanCycleDays',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Название довоза`
+  String get tripPlanName {
+    return Intl.message(
+      'Название довоза',
+      name: 'tripPlanName',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `на {p0}`
+  String tripPlanOnDate(Object p0) {
+    return Intl.message('на $p0', name: 'tripPlanOnDate', desc: '', args: [p0]);
+  }
+
+  /// `{p0} из {p1} чел.`
+  String tripPlanGroupPartial(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 из $p1 чел.',
+      name: 'tripPlanGroupPartial',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Такой сотрудник в рейс не попадёт.`
+  String get tripPlanWithoutStopOne {
+    return Intl.message(
+      'Такой сотрудник в рейс не попадёт.',
+      name: 'tripPlanWithoutStopOne',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Такие сотрудники в рейс не попадут.`
+  String get tripPlanWithoutStopMany {
+    return Intl.message(
+      'Такие сотрудники в рейс не попадут.',
+      name: 'tripPlanWithoutStopMany',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Смены и поездки`
+  String get tripPlanShiftsJourneys {
+    return Intl.message(
+      'Смены и поездки',
+      name: 'tripPlanShiftsJourneys',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Настроить`
+  String get tripPlanSetup {
+    return Intl.message('Настроить', name: 'tripPlanSetup', desc: '', args: []);
+  }
+
+  /// `Поездка выключена`
+  String get tripPlanLegOff {
+    return Intl.message(
+      'Поездка выключена',
+      name: 'tripPlanLegOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} · выезд {p1}`
+  String tripPlanLegLeaves(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 · выезд $p1',
+      name: 'tripPlanLegLeaves',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Создать довоз`
+  String get tripPlanCreate {
+    return Intl.message(
+      'Создать довоз',
+      name: 'tripPlanCreate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Проверьте поездку смены «{p0}»: время не подходит.`
+  String tripPlanCheckLeg(Object p0) {
+    return Intl.message(
+      'Проверьте поездку смены «$p0»: время не подходит.',
+      name: 'tripPlanCheckLeg',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Выбрать`
+  String get tripPlanShiftsChoose {
+    return Intl.message(
+      'Выбрать',
+      name: 'tripPlanShiftsChoose',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Название смены`
+  String get tripPlanShiftSearch {
+    return Intl.message(
+      'Название смены',
+      name: 'tripPlanShiftSearch',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Других смен нет`
+  String get tripPlanNoMoreShifts {
+    return Intl.message(
+      'Других смен нет',
+      name: 'tripPlanNoMoreShifts',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Все смены этого места работы уже в довозе.`
+  String get tripPlanNoMoreShiftsHint {
+    return Intl.message(
+      'Все смены этого места работы уже в довозе.',
+      name: 'tripPlanNoMoreShiftsHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Получатели`
+  String get announcementRecipientsTitle {
+    return Intl.message(
+      'Получатели',
+      name: 'announcementRecipientsTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Показать всех`
+  String get announcementShowAll {
+    return Intl.message(
+      'Показать всех',
+      name: 'announcementShowAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Убрать`
+  String get announcementRemoveRecipient {
+    return Intl.message(
+      'Убрать',
+      name: 'announcementRemoveRecipient',
       desc: '',
       args: [],
     );

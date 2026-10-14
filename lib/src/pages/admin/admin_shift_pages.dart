@@ -15,6 +15,7 @@ import '../../widgets/admin/shift_day_choice.dart';
 import '../../widgets/admin/worker_search_options.dart';
 import '../../widgets/admin/workplace_picker.dart';
 import '../../widgets/app_dialog.dart';
+import '../../widgets/keyboard_action.dart';
 import '../../widgets/overtime_times.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/payment_timing.dart';
@@ -172,15 +173,6 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     );
   }
 
-  /// Whether money can still be taken off a salary of the month on screen:
-  /// of this month, or of the last one. Which of the two is still open for
-  /// one employee, the dialog asks the server.
-  bool get _deductionMonthOpen {
-    final now = DateTime.now();
-    final months = (now.year - _month.year) * 12 + now.month - _month.month;
-    return months == 0 || months == 1;
-  }
-
   Future<void> _deductSalary(PayrollRow row) async {
     final month = dateOnly(_month).substring(0, 7);
     final saved = await showDialog<bool>(
@@ -200,48 +192,16 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   }
 
   Future<void> _cancelSalaryDeduction(SalaryDeduction deduction) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(dialogContext).deductionCancelTitle),
-        content: Text(
-          S
-              .of(dialogContext)
-              .deductionCancelText(
-                formatKc(deduction.amountMinor),
-                // Ends a sentence, so not the form that ends in "г.".
-                _monthLabel(DateTime.parse('${deduction.month}-01')),
-              ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(dialogContext).m62),
-          ),
-          FilledButton(
-            key: const ValueKey('deduction-cancel-confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(dialogContext).m304),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
+    final confirmed = await confirmSalaryDeductionCancel(context, deduction);
+    if (!confirmed || !mounted) return;
     final success = await widget.controller.cancelSalaryDeduction(deduction);
     if (success) await _reloadPayroll();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).deductionCancelled
-              : widget.controller.error ?? S.of(context).deductionCancelFailed,
-        ),
-      ),
+    showMessage(
+      context,
+      success
+          ? S.of(context).deductionCancelled
+          : widget.controller.error ?? S.of(context).deductionCancelFailed,
     );
   }
 
@@ -320,37 +280,12 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     ).showSnackBar(SnackBar(content: Text(S.of(context).m181(extension))));
   }
 
-  Future<void> _downloadUserPayrollPdf(PayrollRow row) async {
-    final from = _month;
-    final to = DateTime(_month.year, _month.month + 1, 0);
-    final bytes = await widget.controller.downloadPayroll(
-      format: PayrollFileFormat.pdf,
-      from: from,
-      to: to,
-      userId: row.userId,
-    );
-    if (!mounted) return;
-    if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.controller.error ?? S.of(context).m182)),
-      );
-      return;
-    }
-    // The file is named after the login, which the report does not carry.
-    final user = await widget.controller.userById(row.userId);
-    if (!mounted) return;
-    final fileLogin = user?.login ?? row.userId;
-    final saved = await FilePicker.saveFile(
-      dialogTitle: S.of(context).m183,
-      fileName: 'payroll-$fileLogin-${dateOnly(from)}-${dateOnly(to)}.pdf',
-      mimeType: pdfContentType,
-      bytes: bytes,
-    );
-    if (!mounted || saved == null) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(S.of(context).m184)));
-  }
+  Future<void> _downloadUserPayrollPdf(PayrollRow row) => saveUserPayrollPdf(
+    context,
+    widget.controller,
+    userId: row.userId,
+    month: _month,
+  );
 
   Future<void> _selectWorker(String userId) async {
     setState(() => _workerId = userId);
@@ -369,30 +304,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     if (mounted) setState(() => _preview = schedule);
   }
 
-  Future<void> _downloadShiftSchedulePdf(AppUser worker) async {
-    final bytes = await widget.controller.downloadShiftSchedulePdf(
-      user: worker,
-      month: _month,
-    );
-    if (!mounted) return;
-    if (bytes == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(widget.controller.error ?? S.of(context).m185)),
+  Future<void> _downloadShiftSchedulePdf(AppUser worker) =>
+      saveShiftSchedulePdf(
+        context,
+        widget.controller,
+        worker: worker,
+        month: _month,
       );
-      return;
-    }
-    final month = '${_month.year}-${_month.month.toString().padLeft(2, '0')}';
-    final saved = await FilePicker.saveFile(
-      dialogTitle: 'Uložit rozpis směn',
-      fileName: 'rozpis-smen-${worker.login}-$month.pdf',
-      mimeType: pdfContentType,
-      bytes: bytes,
-    );
-    if (!mounted || saved == null) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(S.of(context).m186)));
-  }
 
   Future<void> _deleteShiftType(ShiftType type) async {
     final confirmed = await showDialog<bool>(
@@ -1353,7 +1271,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                                   item,
                             ],
                             monthLabel: _monthName(_month),
-                            onDeduct: _deductionMonthOpen
+                            onDeduct: salaryDeductionMonthOpen(_month)
                                 ? () =>
                                       _deductSalary(filteredPayrollRows[index])
                                 : null,
@@ -1498,23 +1416,29 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     }
   }
 
-  Future<void> _removeScheduledShift(
-    AppUser worker,
-    ShiftScheduleDay day,
-  ) async {
-    if (day.baseShift == null) return;
+  /// Asks before a shift is taken out of the schedule of [worker], takes it
+  /// out, reads the pay and the schedule again, and says how that went.
+  Future<void> _removeShift(
+    AppUser worker, {
+    required String title,
+    required String text,
+    required Key confirmKey,
+    required Future<bool> Function() remove,
+    required String done,
+    required String failed,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).m245),
-        content: Text(S.of(context).m246(day.date, worker.displayName)),
+        title: Text(title),
+        content: Text(text),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
             child: Text(S.of(context).m62),
           ),
           FilledButton.icon(
-            key: const ValueKey('confirm-delete-scheduled-shift'),
+            key: confirmKey,
             onPressed: () => Navigator.pop(dialogContext, true),
             icon: const Icon(Icons.delete_outline_rounded),
             label: Text(S.of(context).m247),
@@ -1523,24 +1447,32 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       ),
     );
     if (confirmed != true || !mounted) return;
-    final success = await widget.controller.setShiftOverride(
-      worker,
-      workDate: DateTime.parse(day.date),
-      shiftTypeId: null,
-    );
+    final success = await remove();
     if (success) {
       await _reloadPayroll();
       await _reloadSelectedSchedule(worker);
     }
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).m248(day.date)
-              : widget.controller.error ?? S.of(context).m249,
-        ),
+    showMessage(context, success ? done : widget.controller.error ?? failed);
+  }
+
+  Future<void> _removeScheduledShift(
+    AppUser worker,
+    ShiftScheduleDay day,
+  ) async {
+    if (day.baseShift == null) return;
+    await _removeShift(
+      worker,
+      title: S.of(context).m245,
+      text: S.of(context).m246(day.date, worker.displayName),
+      confirmKey: const ValueKey('confirm-delete-scheduled-shift'),
+      remove: () => widget.controller.setShiftOverride(
+        worker,
+        workDate: DateTime.parse(day.date),
+        shiftTypeId: null,
       ),
+      done: S.of(context).m248(day.date),
+      failed: S.of(context).m249,
     );
   }
 
@@ -1548,45 +1480,15 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     AppUser worker,
     ShiftScheduleDay day,
     ShiftRequest extra,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).m250),
-        content: Text(
-          S.of(context).m251(extra.shiftTypeName, day.date, worker.displayName),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(context).m62),
-          ),
-          FilledButton.icon(
-            key: const ValueKey('confirm-delete-extra-shift'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            icon: const Icon(Icons.delete_outline_rounded),
-            label: Text(S.of(context).m247),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true || !mounted) return;
-    final success = await widget.controller.deleteShiftRequest(extra);
-    if (success) {
-      await _reloadPayroll();
-      await _reloadSelectedSchedule(worker);
-    }
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).m252
-              : widget.controller.error ?? S.of(context).m253,
-        ),
-      ),
-    );
-  }
+  ) => _removeShift(
+    worker,
+    title: S.of(context).m250,
+    text: S.of(context).m251(extra.shiftTypeName, day.date, worker.displayName),
+    confirmKey: const ValueKey('confirm-delete-extra-shift'),
+    remove: () => widget.controller.deleteShiftRequest(extra),
+    done: S.of(context).m252,
+    failed: S.of(context).m253,
+  );
 
   Future<void> _showInterruptionDialog(
     BuildContext pageContext,
@@ -2021,8 +1923,6 @@ class _RotationDialogState extends State<_RotationDialog> {
       letterSpacing: .5,
       color: colors.onSurfaceVariant,
     );
-    String capitalized(String text) =>
-        text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
     final employment = widget.employmentDate;
     final workplace = widget.worker.workplaceName;
 
@@ -2336,26 +2236,11 @@ class _RotationDialogState extends State<_RotationDialog> {
       );
     }
 
-    Widget figure(String id, String name, String value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name.toUpperCase(), style: label.copyWith(color: _heroSoft)),
-        const SizedBox(height: 3),
-        // Made smaller, not cut, where large text leaves no room.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            value,
-            key: ValueKey('rotation-result-$id'),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
+    Widget figure(String id, String name, String value) => _HeroFigure(
+      valueKey: ValueKey('rotation-result-$id'),
+      name: name,
+      value: value,
+      nameStyle: label.copyWith(color: _heroSoft),
     );
 
     final textButton = TextButton.styleFrom(
@@ -3027,6 +2912,8 @@ class _ShiftDayDialogState extends State<_ShiftDayDialog> {
                 maxLength: 1000,
                 minLines: 1,
                 maxLines: 3,
+                keyboardType: multilineKeyboardType,
+                textInputAction: multilineInputAction,
                 decoration: InputDecoration(
                   labelText: s.adminExtraShiftNote,
                   counterText: '',
@@ -3663,55 +3550,20 @@ class _ExtraBreakDialogState extends State<_ExtraBreakDialog> {
       );
     }
 
-    Widget preset(int value) {
-      final selected = minutes == value;
-      return Semantics(
-        button: true,
-        selected: selected,
-        child: Material(
-          color: selected
-              ? colors.primary
-              : dark
-              ? colors.surfaceContainerHighest
-              : colors.surfaceContainer,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            key: ValueKey('extra-break-quick-$value'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: saving ? null : () => _set(value),
-            child: SizedBox(
-              height: 44,
-              child: Center(
-                child: Text(
-                  '$value',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? colors.onPrimary : colors.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    Widget preset(int value) => _PresetTile(
+      tapKey: ValueKey('extra-break-quick-$value'),
+      value: value,
+      selected: minutes == value,
+      onTap: saving ? null : () => _set(value),
+    );
 
-    Widget figure(String id, String name, String value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name.toUpperCase(), style: label.copyWith(color: _heroSoft)),
-        const SizedBox(height: 3),
-        Text(
-          value,
-          key: ValueKey('extra-break-result-$id'),
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: Colors.white,
-          ),
-        ),
-      ],
+    Widget figure(String id, String name, String value) => _HeroFigure(
+      valueKey: ValueKey('extra-break-result-$id'),
+      name: name,
+      value: value,
+      nameStyle: label.copyWith(color: _heroSoft),
+      // Short values: nothing here has to be made smaller.
+      shrinks: false,
     );
 
     final chips = shift == null
@@ -4262,66 +4114,24 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
         error ??
         (before != null && amountMinor > before ? s.deductionExceeds : null);
 
-    Widget figure(String id, String name, String value) => Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(name.toUpperCase(), style: label.copyWith(color: _heroSoft)),
-        const SizedBox(height: 3),
-        // Made smaller, not cut, where a long amount leaves no room.
-        FittedBox(
-          fit: BoxFit.scaleDown,
-          alignment: AlignmentDirectional.centerStart,
-          child: Text(
-            value,
-            key: ValueKey('deduction-result-$id'),
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: Colors.white,
-            ),
-          ),
-        ),
-      ],
+    Widget figure(String id, String name, String value) => _HeroFigure(
+      valueKey: ValueKey('deduction-result-$id'),
+      name: name,
+      value: value,
+      nameStyle: label.copyWith(color: _heroSoft),
     );
 
-    Widget preset(int value) {
-      final selected = amountMinor == value * 100;
-      return Semantics(
-        button: true,
-        selected: selected,
-        child: Material(
-          color: selected
-              ? colors.primary
-              : dark
-              ? colors.surfaceContainerHighest
-              : colors.surfaceContainer,
-          borderRadius: BorderRadius.circular(12),
-          child: InkWell(
-            key: ValueKey('deduction-quick-$value'),
-            borderRadius: BorderRadius.circular(12),
-            onTap: saving
-                ? null
-                : () => setState(() {
-                    _amount.text = '$value';
-                    error = null;
-                  }),
-            child: SizedBox(
-              height: 44,
-              child: Center(
-                child: Text(
-                  '$value',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                    color: selected ? colors.onPrimary : colors.onSurface,
-                  ),
-                ),
-              ),
-            ),
-          ),
-        ),
-      );
-    }
+    Widget preset(int value) => _PresetTile(
+      tapKey: ValueKey('deduction-quick-$value'),
+      value: value,
+      selected: amountMinor == value * 100,
+      onTap: saving
+          ? null
+          : () => setState(() {
+              _amount.text = '$value';
+              error = null;
+            }),
+    );
 
     final textButton = TextButton.styleFrom(
       minimumSize: const Size(0, 44),
@@ -4489,7 +4299,6 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                         key: const ValueKey('deduction-amount'),
                         controller: _amount,
                         enabled: !saving,
-                        autofocus: true,
                         keyboardType: TextInputType.number,
                         textInputAction: TextInputAction.next,
                         inputFormatters: [
@@ -4564,6 +4373,8 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                 enabled: !saving,
                 minLines: mobile ? 2 : 3,
                 maxLines: mobile ? 2 : 3,
+                keyboardType: multilineKeyboardType,
+                textInputAction: multilineInputAction,
                 maxLength: _longestComment,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (_) => setState(() => error = null),
@@ -4711,7 +4522,7 @@ String _signedKc(int minor) =>
 /// A salary month (`YYYY-MM`) as a field names it: "Октябрь 2026".
 String _salaryMonthLabel(String month) {
   final label = _monthLabel(DateTime.parse('$month-01'));
-  return label.isEmpty ? label : label[0].toUpperCase() + label.substring(1);
+  return capitalized(label);
 }
 
 class _PayrollTile extends StatelessWidget {
@@ -5229,6 +5040,118 @@ class _OvertimeAssignmentTile extends StatelessWidget {
   );
 }
 
+/// One figure of the dark card that sums a dialog up: its name in small
+/// capitals over its value.
+class _HeroFigure extends StatelessWidget {
+  const _HeroFigure({
+    required this.valueKey,
+    required this.name,
+    required this.value,
+    required this.nameStyle,
+    this.shrinks = true,
+  });
+
+  final Key valueKey;
+  final String name;
+  final String value;
+
+  /// The style of the name, in the soft colour of the card already.
+  final TextStyle nameStyle;
+
+  /// Whether a value too long for its place is made smaller, not cut.
+  final bool shrinks;
+
+  @override
+  Widget build(BuildContext context) {
+    final figure = Text(
+      value,
+      key: valueKey,
+      style: const TextStyle(
+        fontSize: 18,
+        fontWeight: FontWeight.w700,
+        color: Colors.white,
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(name.toUpperCase(), style: nameStyle),
+        const SizedBox(height: 3),
+        if (shrinks)
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: AlignmentDirectional.centerStart,
+            child: figure,
+          )
+        else
+          figure,
+      ],
+    );
+  }
+}
+
+/// One of the ready values a dialog offers: a tile that is filled while its
+/// value is the chosen one.
+class _PresetTile extends StatelessWidget {
+  const _PresetTile({
+    required this.tapKey,
+    required this.value,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Key tapKey;
+  final int value;
+  final bool selected;
+
+  /// Null while the dialog is saving.
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final dark = theme.brightness == Brightness.dark;
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: selected
+            ? colors.primary
+            : dark
+            ? colors.surfaceContainerHighest
+            : colors.surfaceContainer,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          key: tapKey,
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: SizedBox(
+            height: 44,
+            child: Center(
+              child: Text(
+                '$value',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: selected ? colors.onPrimary : colors.onSurface,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Closes a dialog with [result], the keyboard first: a field that keeps
+/// the focus would bring it back over the page.
+void _closeDialog(BuildContext context, bool result) {
+  FocusScope.of(context).unfocus(disposition: UnfocusDisposition.scope);
+  Navigator.pop(context, result);
+}
+
 /// Opens the dialog that assigns overtime to [worker], on [workDate] unless
 /// another day is chosen there. True when it was saved.
 Future<bool> showOvertimeAssignDialog(
@@ -5263,6 +5186,121 @@ Future<bool> showSalaryDeductionDialog(
         _SalaryDeductionDialog(controller: controller, row: row, month: month),
   );
   return saved ?? false;
+}
+
+/// Asks whether a deduction is to be taken back. [confirmLabel] and
+/// [confirmKey] are those of the button that agrees, where a caller names
+/// it in its own way.
+Future<bool> confirmSalaryDeductionCancel(
+  BuildContext context,
+  SalaryDeduction deduction, {
+  String? confirmLabel,
+  Key confirmKey = const ValueKey('deduction-cancel-confirm'),
+}) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AdminDialog(
+      title: Text(S.of(dialogContext).deductionCancelTitle),
+      content: Text(
+        S
+            .of(dialogContext)
+            .deductionCancelText(
+              formatKc(deduction.amountMinor),
+              // Ends a sentence, so not the form that ends in "г.".
+              _monthLabel(DateTime.parse('${deduction.month}-01')),
+            ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(S.of(dialogContext).m62),
+        ),
+        FilledButton(
+          key: confirmKey,
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(dialogContext).colorScheme.error,
+            foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+          ),
+          onPressed: () => Navigator.pop(dialogContext, true),
+          child: Text(confirmLabel ?? S.of(dialogContext).m304),
+        ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}
+
+/// Downloads the payroll of one employee for [month] as a PDF and offers to
+/// save it. The file is named after the [login]; a line of the report does
+/// not carry one, and it is looked up then.
+Future<void> saveUserPayrollPdf(
+  BuildContext context,
+  AppController controller, {
+  required String userId,
+  String? login,
+  required DateTime month,
+}) async {
+  final from = month;
+  final to = DateTime(month.year, month.month + 1, 0);
+  final bytes = await controller.downloadPayroll(
+    format: PayrollFileFormat.pdf,
+    from: from,
+    to: to,
+    userId: userId,
+  );
+  if (!context.mounted) return;
+  if (bytes == null) {
+    showMessage(context, controller.error ?? S.of(context).m182);
+    return;
+  }
+  final fileLogin =
+      login ?? (await controller.userById(userId))?.login ?? userId;
+  if (!context.mounted) return;
+  final saved = await FilePicker.saveFile(
+    dialogTitle: S.of(context).m183,
+    fileName: 'payroll-$fileLogin-${dateOnly(from)}-${dateOnly(to)}.pdf',
+    mimeType: pdfContentType,
+    bytes: bytes,
+  );
+  if (!context.mounted || saved == null) return;
+  showMessage(context, S.of(context).m184);
+}
+
+/// Downloads the schedule of [worker] for [month] as a PDF and offers to
+/// save it.
+Future<void> saveShiftSchedulePdf(
+  BuildContext context,
+  AppController controller, {
+  required AppUser worker,
+  required DateTime month,
+}) async {
+  final bytes = await controller.downloadShiftSchedulePdf(
+    user: worker,
+    month: month,
+  );
+  if (!context.mounted) return;
+  if (bytes == null) {
+    showMessage(context, controller.error ?? S.of(context).m185);
+    return;
+  }
+  final saved = await FilePicker.saveFile(
+    dialogTitle: 'Uložit rozpis směn',
+    fileName:
+        'rozpis-smen-${worker.login}-${dateOnly(month).substring(0, 7)}.pdf',
+    mimeType: pdfContentType,
+    bytes: bytes,
+  );
+  if (!context.mounted || saved == null) return;
+  showMessage(context, S.of(context).m186);
+}
+
+/// Whether money can still be taken off the salary of [month]: of this
+/// month, or of the last one. Which of the two is still open for one
+/// employee, the dialog that takes it asks the server.
+bool salaryDeductionMonthOpen(DateTime month) {
+  final now = DateTime.now();
+  final months = (now.year - month.year) * 12 + now.month - month.month;
+  return months == 0 || months == 1;
 }
 
 /// The month of [date] as the salary pages name it: «Октябрь 2026».
@@ -5429,11 +5467,6 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
     minutes.dispose();
     note.dispose();
     super.dispose();
-  }
-
-  void close(bool result) {
-    FocusScope.of(context).unfocus(disposition: UnfocusDisposition.scope);
-    Navigator.pop(context, result);
   }
 
   // The text last searched for, so the options panel can emphasise it.
@@ -5613,7 +5646,7 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
           );
     if (!mounted) return;
     if (success) {
-      close(true);
+      _closeDialog(context, true);
     } else {
       setState(() => saving = false);
     }
@@ -5725,6 +5758,8 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
                 enabled: !saving,
                 minLines: 2,
                 maxLines: 4,
+                keyboardType: multilineKeyboardType,
+                textInputAction: multilineInputAction,
                 maxLength: 500,
                 decoration: InputDecoration(
                   labelText: s.m314,
@@ -5744,7 +5779,7 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: saving ? null : () => close(false),
+          onPressed: saving ? null : () => _closeDialog(context, false),
           child: Text(s.m62),
         ),
         FilledButton(
@@ -5848,11 +5883,6 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
     super.dispose();
   }
 
-  void close(bool result) {
-    FocusScope.of(context).unfocus(disposition: UnfocusDisposition.scope);
-    Navigator.pop(context, result);
-  }
-
   Future<void> save() async {
     if (formKey.currentState?.validate() != true) return;
     setState(() => saving = true);
@@ -5878,7 +5908,7 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
         : await widget.controller.updateShiftType(type, input);
     if (!mounted) return;
     if (success) {
-      close(true);
+      _closeDialog(context, true);
     } else {
       setState(() => saving = false);
     }
@@ -6347,7 +6377,7 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
       ),
       actions: [
         TextButton(
-          onPressed: saving ? null : () => close(false),
+          onPressed: saving ? null : () => _closeDialog(context, false),
           child: Text(s.m62),
         ),
         FilledButton(

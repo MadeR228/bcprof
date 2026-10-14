@@ -3,7 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
-import '../../models/models.dart' show dateOnly;
+import '../../models/models.dart' show dateOnly, startOfToday;
 import '../../models/transport_models.dart';
 import '../app_date_picker.dart';
 import 'admin_components.dart';
@@ -60,12 +60,7 @@ class _BoardingStopDialogState extends State<_BoardingStopDialog> {
   String? _error;
   List<UserStopAssignment> _history = const [];
   TransportStop? _stop;
-  late DateTime _from = _today;
-
-  static DateTime get _today {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
-  }
+  late DateTime _from = startOfToday();
 
   UserStopAssignment? get _current =>
       _history.where((item) => item.isCurrent).firstOrNull;

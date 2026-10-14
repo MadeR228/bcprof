@@ -6,6 +6,7 @@ import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../app_dialog.dart';
 import '../app_date_picker.dart';
+import '../keyboard_action.dart';
 
 Future<void> showSickLeaveDialog(
   BuildContext context,
@@ -193,6 +194,8 @@ class _SickLeaveDialogState extends State<_SickLeaveDialog> {
                 maxLength: 1000,
                 minLines: 2,
                 maxLines: 4,
+                keyboardType: multilineKeyboardType,
+                textInputAction: multilineInputAction,
                 onChanged: (v) => _note = v,
                 decoration: InputDecoration(
                   labelText: s.requestOptionalComment,

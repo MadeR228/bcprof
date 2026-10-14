@@ -51,7 +51,7 @@ class AppController extends ChangeNotifier {
   bool actionLoading = false;
   String? error;
   ThemeMode themeMode = ThemeMode.light;
-  String language = 'ru';
+  String language = 'cs';
   bool preferencesSaving = false;
   bool experienceLoading = false;
 
@@ -1561,6 +1561,22 @@ class AppController extends ChangeNotifier {
 
   /// An account seen in a list page or a search, by its id.
   AppUser? knownUser(String? id) => id == null ? null : _knownUsers[id];
+
+  /// Whether the session a page was opened in is still the one in use: the
+  /// same sign-in, the same account, and the same side of it on screen.
+  bool sameSession({
+    required String? token,
+    required String? userId,
+    required AccountKind kind,
+  }) =>
+      token != null &&
+      this.token == token &&
+      currentUser?.id == userId &&
+      activeExperienceKind == kind;
+
+  /// The workplace with this id among those that were read.
+  Workplace? workplaceById(String? id) =>
+      workplaces.where((item) => item.id == id).firstOrNull;
 
   AppUser? knownUserByLogin(String login) =>
       _knownUsers.values.where((user) => user.login == login).firstOrNull;
@@ -3499,7 +3515,7 @@ class AppController extends ChangeNotifier {
     final languageCode = value.trim().split('-').first.toLowerCase();
     return switch (languageCode) {
       'cs' || 'uk' || 'ru' || 'en' => languageCode,
-      _ => 'ru',
+      _ => 'cs',
     };
   }
 

@@ -150,7 +150,6 @@ class _StopPickerDialogState extends State<_StopPickerDialog> {
                 child: TextField(
                   key: const ValueKey('stop-picker-search'),
                   controller: _search,
-                  autofocus: MediaQuery.sizeOf(context).width >= 720,
                   textInputAction: TextInputAction.search,
                   onChanged: (_) => _debounce.run(_load),
                   decoration: InputDecoration(
@@ -213,31 +212,37 @@ class _StopPickerDialogState extends State<_StopPickerDialog> {
                           final stop = _stops[index];
                           final taken = widget.taken.contains(stop.id);
                           final selected = stop.id == widget.selectedId;
-                          return ListTile(
-                            key: ValueKey('stop-choice-${stop.id}'),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                          // A row's colour is painted on its own surface:
+                          // on the dialog's it would show past the list,
+                          // under the bar below it.
+                          return Material(
+                            type: MaterialType.transparency,
+                            child: ListTile(
+                              key: ValueKey('stop-choice-${stop.id}'),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              enabled: !taken,
+                              selected: selected,
+                              selectedTileColor: theme
+                                  .colorScheme
+                                  .primaryContainer
+                                  .withValues(alpha: .5),
+                              leading: const AdminIconBadge(
+                                icon: Icons.place_outlined,
+                                size: 36,
+                              ),
+                              title: Text(stop.name),
+                              subtitle: Text(
+                                taken
+                                    ? '${stop.addressLabel} · ${s.stopAlreadyOnTrip}'
+                                    : stop.addressLabel,
+                              ),
+                              trailing: selected
+                                  ? const Icon(Icons.check_circle_rounded)
+                                  : null,
+                              onTap: () => Navigator.pop(context, stop),
                             ),
-                            enabled: !taken,
-                            selected: selected,
-                            selectedTileColor: theme
-                                .colorScheme
-                                .primaryContainer
-                                .withValues(alpha: .5),
-                            leading: const AdminIconBadge(
-                              icon: Icons.place_outlined,
-                              size: 36,
-                            ),
-                            title: Text(stop.name),
-                            subtitle: Text(
-                              taken
-                                  ? '${stop.addressLabel} · ${s.stopAlreadyOnTrip}'
-                                  : stop.addressLabel,
-                            ),
-                            trailing: selected
-                                ? const Icon(Icons.check_circle_rounded)
-                                : null,
-                            onTap: () => Navigator.pop(context, stop),
                           );
                         },
                       ),
@@ -342,7 +347,6 @@ class _StopEditorDialogState extends State<_StopEditorDialog> {
                 key: const ValueKey('stop-name'),
                 controller: _name,
                 enabled: !_saving,
-                autofocus: true,
                 textInputAction: TextInputAction.next,
                 validator: required,
                 decoration: InputDecoration(

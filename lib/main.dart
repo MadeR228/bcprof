@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -6,12 +5,13 @@ import 'src/api/api_repository.dart';
 import 'src/api/session_store.dart';
 import 'src/app.dart';
 import 'src/localization/app_localizations.dart';
+import 'src/platform.dart';
 
 Future<void> main() async {
   final binding = WidgetsFlutterBinding.ensureInitialized();
   await _lockPhoneToPortrait(binding);
   // Controllers use S.current before MaterialApp loads the chosen language.
-  await S.load(const Locale('ru'));
+  await S.load(const Locale('cs'));
 
   const demoMode = bool.fromEnvironment('BC_DEMO');
   const apiUrl = String.fromEnvironment(
@@ -32,11 +32,7 @@ Future<void> main() async {
 /// A phone keeps the application upright: its pages are laid out for a
 /// narrow screen. Tablets and browsers turn as they like.
 Future<void> _lockPhoneToPortrait(WidgetsBinding binding) async {
-  if (kIsWeb ||
-      (defaultTargetPlatform != TargetPlatform.android &&
-          defaultTargetPlatform != TargetPlatform.iOS)) {
-    return;
-  }
+  if (!isMobileApp) return;
   final view = binding.platformDispatcher.views.firstOrNull;
   final size = view == null
       ? Size.zero

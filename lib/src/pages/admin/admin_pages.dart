@@ -188,44 +188,56 @@ class _AdminRequestsPageState extends State<AdminRequestsPage> {
   );
 }
 
+/// Approves a request at once, or asks why before it is rejected, and says
+/// how that went. [subject] names the request in the question, [decide]
+/// sends the decision, and [saved] is what is said once it is taken.
+Future<void> _reviewRequest(
+  BuildContext context,
+  AppController controller, {
+  required bool approved,
+  required String subject,
+  required Future<bool> Function({required bool approved, String? reviewNote})
+  decide,
+  required String saved,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final failed = S.of(context).requestReviewFailed;
+  final bool completed;
+  if (approved) {
+    completed = await decide(approved: true);
+  } else {
+    completed = await showRequestRejectionDialog(
+      context,
+      controller: controller,
+      subject: subject,
+      onSubmit: (note) => decide(approved: false, reviewNote: note),
+    );
+  }
+  if (!messenger.mounted || (!approved && !completed)) return;
+  messenger.showSnackBar(
+    SnackBar(content: Text(completed ? saved : controller.error ?? failed)),
+  );
+}
+
 class _OvertimeRequestTile extends StatelessWidget {
   const _OvertimeRequestTile({required this.request, required this.controller});
   final OvertimeRequest request;
   final AppController controller;
 
-  Future<void> _review(BuildContext context, bool approved) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final s = S.of(context);
-    final bool completed;
-    if (approved) {
-      completed = await controller.reviewOvertimeRequest(
-        request,
-        approved: true,
-      );
-    } else {
-      completed = await showRequestRejectionDialog(
-        context,
-        controller: controller,
-        subject:
-            '${request.userName} · ${request.workDate} · ${formatWorkedMinutes(request.minutes)}',
-        onSubmit: (note) => controller.reviewOvertimeRequest(
+  Future<void> _review(BuildContext context, bool approved) => _reviewRequest(
+    context,
+    controller,
+    approved: approved,
+    subject:
+        '${request.userName} · ${request.workDate} · ${formatWorkedMinutes(request.minutes)}',
+    decide: ({required approved, reviewNote}) =>
+        controller.reviewOvertimeRequest(
           request,
-          approved: false,
-          reviewNote: note,
+          approved: approved,
+          reviewNote: reviewNote,
         ),
-      );
-    }
-    if (!messenger.mounted || (!approved && !completed)) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          completed
-              ? s.overtimeDecisionSaved
-              : controller.error ?? s.requestReviewFailed,
-        ),
-      ),
-    );
-  }
+    saved: S.of(context).overtimeDecisionSaved,
+  );
 
   @override
   Widget build(BuildContext context) => _MobileReviewTile(
@@ -246,36 +258,19 @@ class _RequestTile extends StatelessWidget {
   final ShiftRequest request;
   final AppController controller;
 
-  Future<void> _review(BuildContext context, bool approved) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final s = S.of(context);
-    final bool completed;
-    if (approved) {
-      completed = await controller.reviewShiftRequest(request, approved: true);
-    } else {
-      completed = await showRequestRejectionDialog(
-        context,
-        controller: controller,
-        subject:
-            '${request.userName ?? s.m22} · ${request.shiftTypeName} · ${request.workDate}',
-        onSubmit: (note) => controller.reviewShiftRequest(
-          request,
-          approved: false,
-          reviewNote: note,
-        ),
-      );
-    }
-    if (!messenger.mounted || (!approved && !completed)) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          completed
-              ? (approved ? s.m20 : s.m21)
-              : controller.error ?? s.requestReviewFailed,
-        ),
-      ),
-    );
-  }
+  Future<void> _review(BuildContext context, bool approved) => _reviewRequest(
+    context,
+    controller,
+    approved: approved,
+    subject:
+        '${request.userName ?? S.of(context).m22} · ${request.shiftTypeName} · ${request.workDate}',
+    decide: ({required approved, reviewNote}) => controller.reviewShiftRequest(
+      request,
+      approved: approved,
+      reviewNote: reviewNote,
+    ),
+    saved: approved ? S.of(context).m20 : S.of(context).m21,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -376,38 +371,19 @@ class _AdvanceRequestTile extends StatelessWidget {
   final AdvanceRequest request;
   final AppController controller;
 
-  Future<void> _review(BuildContext context, bool approved) async {
-    final messenger = ScaffoldMessenger.of(context);
-    final s = S.of(context);
-    final bool completed;
-    if (approved) {
-      completed = await controller.reviewAdvanceRequest(
-        request,
-        approved: true,
-      );
-    } else {
-      completed = await showRequestRejectionDialog(
-        context,
-        controller: controller,
-        subject: '${request.userName} · ${formatKc(request.amountMinor)} Kč',
-        onSubmit: (note) => controller.reviewAdvanceRequest(
+  Future<void> _review(BuildContext context, bool approved) => _reviewRequest(
+    context,
+    controller,
+    approved: approved,
+    subject: '${request.userName} · ${formatKc(request.amountMinor)} Kč',
+    decide: ({required approved, reviewNote}) =>
+        controller.reviewAdvanceRequest(
           request,
-          approved: false,
-          reviewNote: note,
+          approved: approved,
+          reviewNote: reviewNote,
         ),
-      );
-    }
-    if (!messenger.mounted || (!approved && !completed)) return;
-    messenger.showSnackBar(
-      SnackBar(
-        content: Text(
-          completed
-              ? s.advanceDecisionSaved
-              : controller.error ?? s.requestReviewFailed,
-        ),
-      ),
-    );
-  }
+    saved: S.of(context).advanceDecisionSaved,
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -638,15 +614,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
 
   Future<void> _openPage(int page) async {
     await widget.controller.loadUsers(page: page);
-    // The new page is read from its top, not from where the pager stood.
-    final top = _top.currentContext;
-    if (mounted && top != null && top.mounted) {
-      await Scrollable.ensureVisible(
-        top,
-        duration: const Duration(milliseconds: 200),
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    }
+    await showListTop(_top);
   }
 
   void _setSearch(String value) {
@@ -748,7 +716,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     final bytes = await widget.controller.exportUsersXlsx();
     if (!mounted) return;
     if (bytes == null) {
-      _showMessage(widget.controller.error ?? S.of(context).m25);
+      showMessage(context, widget.controller.error ?? S.of(context).m25);
       return;
     }
     final saved = await FilePicker.saveFile(
@@ -758,7 +726,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
       bytes: bytes,
     );
     if (!mounted || saved == null) return;
-    _showMessage(S.of(context).m27);
+    showMessage(context, S.of(context).m27);
   }
 
   Future<void> _importUsers() async {
@@ -770,33 +738,27 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
     );
     if (!mounted || files.isEmpty) return;
     if (files.length != 1) {
-      _showMessage(S.of(context).m28);
+      showMessage(context, S.of(context).m28);
       return;
     }
     final file = files.single;
     if (file.extension?.toLowerCase() != 'xlsx') {
-      _showMessage(S.of(context).m29);
+      showMessage(context, S.of(context).m29);
       return;
     }
     final bytes = await file.readAsBytes();
     if (!mounted) return;
     if (bytes.isEmpty || bytes.length > maxFileBytes) {
-      _showMessage(S.of(context).m30);
+      showMessage(context, S.of(context).m30);
       return;
     }
     final summary = await widget.controller.importUsersXlsx(bytes);
     if (!mounted) return;
     if (summary == null) {
-      _showMessage(widget.controller.error ?? S.of(context).m31);
+      showMessage(context, widget.controller.error ?? S.of(context).m31);
       return;
     }
-    _showMessage(S.of(context).m32(summary.created, summary.updated));
-  }
-
-  void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    showMessage(context, S.of(context).m32(summary.created, summary.updated));
   }
 
   @override
@@ -1503,42 +1465,56 @@ class _UserMenu extends StatelessWidget {
         );
 }
 
-Future<void> _confirmDelete(
+/// Asks before something is deleted for good, deletes it and says how that
+/// went; [failed] is said when the server gave no reason of its own.
+Future<void> _confirmAndDelete(
   BuildContext context,
-  AppController controller,
-  AppUser user,
-) async {
+  AppController controller, {
+  required String title,
+  required String text,
+  required Future<bool> Function() delete,
+  required String done,
+  required String failed,
+}) async {
   final confirmed = await showDialog<bool>(
     context: context,
-    builder: (context) => AdminDialog(
-      title: Text(S.of(context).m60),
-      content: Text(S.of(context).m61(user.displayName)),
+    builder: (dialogContext) => AdminDialog(
+      title: Text(title),
+      content: Text(text),
       actions: [
         TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: Text(S.of(context).m62),
+          onPressed: () => Navigator.pop(dialogContext, false),
+          child: Text(S.of(dialogContext).m62),
         ),
         FilledButton(
-          onPressed: () => Navigator.pop(context, true),
+          onPressed: () => Navigator.pop(dialogContext, true),
           style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(context).colorScheme.error,
+            backgroundColor: Theme.of(dialogContext).colorScheme.error,
           ),
-          child: Text(S.of(context).m59),
+          child: Text(S.of(dialogContext).m59),
         ),
       ],
     ),
   );
   if (confirmed != true || !context.mounted) return;
-  final success = await controller.deleteUser(user);
+  final deleted = await delete();
   if (!context.mounted) return;
-  ScaffoldMessenger.of(context).showSnackBar(
-    SnackBar(
-      content: Text(
-        success ? S.of(context).m63 : controller.error ?? S.of(context).m64,
-      ),
-    ),
-  );
+  showMessage(context, deleted ? done : controller.error ?? failed);
 }
+
+Future<void> _confirmDelete(
+  BuildContext context,
+  AppController controller,
+  AppUser user,
+) => _confirmAndDelete(
+  context,
+  controller,
+  title: S.of(context).m60,
+  text: S.of(context).m61(user.displayName),
+  delete: () => controller.deleteUser(user),
+  done: S.of(context).m63,
+  failed: S.of(context).m64,
+);
 
 class AdminDirectoriesPage extends StatefulWidget {
   const AdminDirectoriesPage({super.key, required this.controller});
@@ -1581,6 +1557,7 @@ class _AdminDirectoriesPageState extends State<AdminDirectoriesPage> {
       LayoutBuilder(
         builder: (context, constraints) {
           final stacked = constraints.maxWidth < 850;
+          final phone = MediaQuery.sizeOf(context).width < 720;
           final cards = [
             Expanded(
               child: _DirectoryCard(
@@ -1646,11 +1623,15 @@ class _AdminDirectoriesPageState extends State<AdminDirectoriesPage> {
                           child: Icon(Icons.business_outlined, size: 20),
                         ),
                         title: Text(workplace.name),
+                        // On a phone the city and the address stand one
+                        // under the other, and the actions beside the name.
+                        stackTrailingOnCompact: false,
+                        trailingOnTop: phone,
                         subtitle: Text(
                           [
                             workplace.city,
                             workplace.address,
-                          ].whereType<String>().join(' · '),
+                          ].whereType<String>().join(phone ? '\n' : ' · '),
                         ),
                         onTap: controller.actionLoading
                             ? null
@@ -2958,75 +2939,29 @@ Future<void> _deleteRole(
   BuildContext pageContext,
   AppController controller,
   RoleDefinition role,
-) async {
-  final confirmed = await showDialog<bool>(
-    context: pageContext,
-    builder: (dialogContext) => AdminDialog(
-      title: Text(S.current.m161),
-      content: Text(S.current.m162(role.name)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(S.current.m62),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(dialogContext).colorScheme.error,
-          ),
-          child: Text(S.current.m59),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !pageContext.mounted) return;
-  final deleted = await controller.deleteRole(role);
-  if (!pageContext.mounted) return;
-  ScaffoldMessenger.of(pageContext).showSnackBar(
-    SnackBar(
-      content: Text(
-        deleted ? S.current.m163 : controller.error ?? S.current.m164,
-      ),
-    ),
-  );
-}
+) => _confirmAndDelete(
+  pageContext,
+  controller,
+  title: S.current.m161,
+  text: S.current.m162(role.name),
+  delete: () => controller.deleteRole(role),
+  done: S.current.m163,
+  failed: S.current.m164,
+);
 
 Future<void> _deleteWorkplace(
   BuildContext pageContext,
   AppController controller,
   Workplace workplace,
-) async {
-  final confirmed = await showDialog<bool>(
-    context: pageContext,
-    builder: (dialogContext) => AdminDialog(
-      title: Text(S.current.m165),
-      content: Text(S.current.m166(workplace.name)),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(dialogContext, false),
-          child: Text(S.current.m62),
-        ),
-        FilledButton(
-          onPressed: () => Navigator.pop(dialogContext, true),
-          style: FilledButton.styleFrom(
-            backgroundColor: Theme.of(dialogContext).colorScheme.error,
-          ),
-          child: Text(S.current.m59),
-        ),
-      ],
-    ),
-  );
-  if (confirmed != true || !pageContext.mounted) return;
-  final deleted = await controller.deleteWorkplace(workplace);
-  if (!pageContext.mounted) return;
-  ScaffoldMessenger.of(pageContext).showSnackBar(
-    SnackBar(
-      content: Text(
-        deleted ? S.current.m167 : controller.error ?? S.current.m168,
-      ),
-    ),
-  );
-}
+) => _confirmAndDelete(
+  pageContext,
+  controller,
+  title: S.current.m165,
+  text: S.current.m166(workplace.name),
+  delete: () => controller.deleteWorkplace(workplace),
+  done: S.current.m167,
+  failed: S.current.m168,
+);
 
 Future<void> _showWorkplaceDialog(
   BuildContext context,
@@ -3119,7 +3054,6 @@ class _WorkplaceDialogState extends State<_WorkplaceDialog> {
             TextFormField(
               key: const ValueKey('new-workplace-name'),
               controller: name,
-              autofocus: true,
               decoration: InputDecoration(labelText: S.of(context).m173),
               validator: _directoryRequired,
             ),
@@ -3182,17 +3116,9 @@ DateTime? _parseIsoDate(String? value) {
   return parsed != null && _isoDate(parsed) == value ? parsed : null;
 }
 
-String? _isoDate(DateTime? value) => value == null
-    ? null
-    : '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+String? _isoDate(DateTime? value) => value == null ? null : dateOnly(value);
 
-String _roleName(String slug) => switch (slug) {
-  'super_admin' => S.current.chiefAdministrator,
-  'admin' => S.current.m176,
-  'driver' => S.current.m177,
-  'worker' => S.current.m178,
-  _ => slug,
-};
+String _roleName(String slug) => knownRoleName(S.current, slug) ?? slug;
 
 Color _roleColor(AccountKind kind) => switch (kind) {
   AccountKind.admin => const Color(0xFF6D28D9),

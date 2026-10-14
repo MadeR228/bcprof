@@ -46,6 +46,7 @@ class AdminRecordTile extends StatelessWidget {
     this.onTap,
     this.contentPadding = const EdgeInsets.all(12),
     this.stackTrailingOnCompact = true,
+    this.trailingOnTop = false,
   });
 
   final Widget title;
@@ -58,6 +59,10 @@ class AdminRecordTile extends StatelessWidget {
   /// Moves wide trailing content below the details on narrow screens. Compact
   /// actions such as a few icon buttons can stay beside the title instead.
   final bool stackTrailingOnCompact;
+
+  /// Puts the trailing content beside the title, not in the middle of
+  /// details that run over several lines.
+  final bool trailingOnTop;
 
   @override
   Widget build(BuildContext context) => InkWell(
@@ -73,7 +78,9 @@ class AdminRecordTile extends StatelessWidget {
               trailing is! Icon &&
               trailing is! Tooltip;
           final details = Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
+            crossAxisAlignment: trailingOnTop
+                ? CrossAxisAlignment.start
+                : CrossAxisAlignment.center,
             children: [
               if (leading != null) ...[leading!, const SizedBox(width: 12)],
               Expanded(

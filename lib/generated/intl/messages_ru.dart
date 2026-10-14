@@ -439,47 +439,77 @@ class MessageLookup extends MessageLookupByLibrary {
 
   static String m196(p0) => "остановка «${p0}» не входит в рейс";
 
-  static String m197(p0, p1) => "Прибытие на работу ${p0} · смена с ${p1}";
+  static String m197(p0) => "ещё ${p0}";
 
-  static String m198(p0) =>
+  static String m198(p0, p1) => "Прибытие на работу ${p0} · смена с ${p1}";
+
+  static String m199(p0) =>
+      "Проверьте поездку смены «${p0}»: время не подходит.";
+
+  static String m200(p0) =>
+      "${Intl.plural(p0, one: 'цикл ${p0} день', few: 'цикл ${p0} дня', many: 'цикл ${p0} дней', other: 'цикл ${p0} дня')}";
+
+  static String m201(p0) =>
       "«${p0}»: будущие рейсы будут удалены, уже выполненные останутся.";
 
-  static String m199(p0) => "${p0} чел.";
+  static String m202(p0) => "${p0} чел.";
 
-  static String m200(p0) => "сейчас: ${p0}";
+  static String m203(p0, p1) => "${p0} из ${p1} чел.";
 
-  static String m201(p0, p1) => "Выезд с работы ${p0} · смена до ${p1}";
+  static String m204(p0) => "сейчас: ${p0}";
 
-  static String m202(p0) => "Уже в другом довозе для той же смены: ${p0}";
+  static String m205(p0) =>
+      "${Intl.plural(p0, one: '${p0} поездка', few: '${p0} поездки', many: '${p0} поездок', other: '${p0} поездки')}";
 
-  static String m203(p0) => "сотрудников: ${p0}";
+  static String m206(p0, p1) => "Выезд с работы ${p0} · смена до ${p1}";
 
-  static String m204(p0) => "Остановки сотрудников не входят в рейс: ${p0}";
+  static String m207(p0, p1) => "${p0} · выезд ${p1}";
 
-  static String m205(p0) => "выбрано: ${p0}";
+  static String m208(p0) => "Уже в другом довозе для той же смены: ${p0}";
 
-  static String m206(p0) => "Без остановки: ${p0}. Назначьте остановку:";
+  static String m209(p0) => "сотрудников: ${p0}";
 
-  static String m207(p0) => "Отменено дней: ${p0}";
+  static String m210(p0) => "Остановки сотрудников не входят в рейс: ${p0}";
 
-  static String m208(p0) => "Изменено вручную дней: ${p0}";
+  static String m211(p0) => "на ${p0}";
 
-  static String m209(p0) =>
+  static String m212(p0) => "выбрано: ${p0}";
+
+  static String m213(p0) =>
+      "${Intl.plural(p0, one: '${p0} смена', few: '${p0} смены', many: '${p0} смен', other: '${p0} смены')}";
+
+  static String m214(p0) => "Без остановки: ${p0}.";
+
+  static String m215(p0, p1) => "${p0} из ${p1} мест";
+
+  static String m216(p0) => "Отменено дней: ${p0}";
+
+  static String m217(p0) => "Изменено вручную дней: ${p0}";
+
+  static String m218(p0) =>
       "Рейсы «${p0}» на будущие дни будут убраны. Уже начатые и прошедшие останутся.";
 
-  static String m210(p0) => "с ${p0}";
+  static String m219(p0) => "с ${p0}";
 
-  static String m211(p0) => "до ${p0}";
+  static String m220(p0) => "Выезд в ${p0}";
 
-  static String m212(p0) =>
+  static String m221(p0) => "до ${p0}";
+
+  static String m222(p0) =>
+      "${Intl.plural(p0, one: '${p0} остановка', few: '${p0} остановки', many: '${p0} остановок', other: '${p0} остановки')}";
+
+  static String m223(p0) =>
       "Дни постоянных рейсов после ${p0} создаются, когда их открывают в календаре постоянного рейса. Здесь показаны рейсы, которые уже созданы.";
 
-  static String m213(p0) => "Сейчас ${p0}";
+  static String m224(p0) => "Сейчас ${p0}";
 
-  static String m214(p0) =>
+  static String m225(p0) =>
       "${p0} исчезнет из списка транспорта. Если по нему есть рейсы в истории, автобус останется в архиве и удалится вместе с ними.";
 
-  static String m215(p0, p1) => "${p0} · ${p1} мест";
+  static String m226(p0, p1) => "${p0} · ${p1} мест";
+
+  static String m227(p0) =>
+      "${Intl.plural(p0, one: '${p0} место', few: '${p0} места', many: '${p0} мест', other: '${p0} места')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
   static Map<String, Function> _notInlinedMessages(_) => <String, Function>{
@@ -674,13 +704,13 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "announcementDate": MessageLookupByLibrary.simpleMessage("Дата смены"),
     "announcementDeliveryHint": MessageLookupByLibrary.simpleMessage(
-      "Сообщение сохранится в уведомлениях получателей. Системное уведомление появится при разрешённых уведомлениях и подключённом приложении.",
+      "Сообщение сохранится в уведомлениях получателей.",
     ),
     "announcementGroup": MessageLookupByLibrary.simpleMessage(
       "Группе по работе / смене",
     ),
     "announcementGroupHint": MessageLookupByLibrary.simpleMessage(
-      "Выходные внутри выбранного этапа цикла тоже включены. Если выбраны работа и смена, получатели должны соответствовать обоим условиям.",
+      "Получат те, кто подходит под оба условия, даже если у них выходной внутри этапа цикла.",
     ),
     "announcementHistory": MessageLookupByLibrary.simpleMessage(
       "Отправленные объявления",
@@ -708,6 +738,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementRecipientsChanged": MessageLookupByLibrary.simpleMessage(
       "Список получателей изменился. Проверьте его заново перед отправкой.",
     ),
+    "announcementRecipientsTitle": MessageLookupByLibrary.simpleMessage(
+      "Получатели",
+    ),
+    "announcementRemoveRecipient": MessageLookupByLibrary.simpleMessage(
+      "Убрать",
+    ),
     "announcementRetry": MessageLookupByLibrary.simpleMessage(
       "Повторить загрузку",
     ),
@@ -721,6 +757,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementSend": m14,
     "announcementSent": m15,
     "announcementShift": MessageLookupByLibrary.simpleMessage("Тип смены"),
+    "announcementShowAll": MessageLookupByLibrary.simpleMessage(
+      "Показать всех",
+    ),
     "announcementTitle": MessageLookupByLibrary.simpleMessage("Объявления"),
     "announcementUsers": MessageLookupByLibrary.simpleMessage(
       "Отдельным пользователям",
@@ -3104,7 +3143,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Расписание рейса",
     ),
     "transportScheduleHint": MessageLookupByLibrary.simpleMessage(
-      "Время выезда подставляется по смене. Уточните его с учётом дороги; время каждой остановки можно задать отдельно.",
+      "Время выезда подставляется по смене.\nУточните его с учётом дороги.",
     ),
     "transportSelectShift": MessageLookupByLibrary.simpleMessage(
       "Выберите смену, чтобы увидеть пассажиров.",
@@ -3171,6 +3210,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripDriverBusy": MessageLookupByLibrary.simpleMessage(
       "Водитель уже занят в другом рейсе в это время",
     ),
+    "tripHeroTimes": MessageLookupByLibrary.simpleMessage("Выезд — на месте"),
     "tripKindFilter": MessageLookupByLibrary.simpleMessage("Вид рейса"),
     "tripModeSchedule": MessageLookupByLibrary.simpleMessage(
       "По графику сотрудников",
@@ -3202,17 +3242,21 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPassengersFinal": MessageLookupByLibrary.simpleMessage(
       "Состав начатого или отменённого рейса изменить нельзя.",
     ),
+    "tripPassengersMore": m197,
     "tripPassengersNone": MessageLookupByLibrary.simpleMessage(
       "Пассажиров нет",
     ),
     "tripPlanAddShift": MessageLookupByLibrary.simpleMessage("Добавить смену"),
-    "tripPlanArrival": m197,
+    "tripPlanArrival": m198,
+    "tripPlanCheckLeg": m199,
     "tripPlanChoosePeopleFirst": MessageLookupByLibrary.simpleMessage(
       "Выберите сотрудников — появятся смены их графика.",
     ),
     "tripPlanCopyReversed": MessageLookupByLibrary.simpleMessage(
       "Взять остановки обратного направления",
     ),
+    "tripPlanCreate": MessageLookupByLibrary.simpleMessage("Создать довоз"),
+    "tripPlanCycleDays": m200,
     "tripPlanDayAfterNext": MessageLookupByLibrary.simpleMessage("через день"),
     "tripPlanDayBefore": MessageLookupByLibrary.simpleMessage("накануне смены"),
     "tripPlanDayNext": MessageLookupByLibrary.simpleMessage(
@@ -3221,7 +3265,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanDaySame": MessageLookupByLibrary.simpleMessage(
       "в день начала смены",
     ),
-    "tripPlanDeleteConfirm": m198,
+    "tripPlanDeleteConfirm": m201,
     "tripPlanDeleteTitle": MessageLookupByLibrary.simpleMessage(
       "Удалить довоз?",
     ),
@@ -3230,42 +3274,57 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanEdit": MessageLookupByLibrary.simpleMessage(
       "Изменить довоз по графику",
     ),
-    "tripPlanGroupCount": m199,
-    "tripPlanGroupStage": m200,
+    "tripPlanGroupCount": m202,
+    "tripPlanGroupPartial": m203,
+    "tripPlanGroupStage": m204,
     "tripPlanGroupsDate": MessageLookupByLibrary.simpleMessage(
       "Графики на дату",
     ),
     "tripPlanGroupsFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить графики",
     ),
+    "tripPlanHeroHint": MessageLookupByLibrary.simpleMessage(
+      "Рейсы создаются в дни их смен",
+    ),
     "tripPlanHint": MessageLookupByLibrary.simpleMessage(
       "Рейсы создаются на те дни, когда выбранные сотрудники работают смену.",
     ),
-    "tripPlanLeaving": m201,
+    "tripPlanJourneysCount": m205,
+    "tripPlanLeaving": m206,
     "tripPlanLegIncomplete": MessageLookupByLibrary.simpleMessage(
       "Выберите водителя и автобус для каждой включённой поездки",
     ),
+    "tripPlanLegLeaves": m207,
+    "tripPlanLegOff": MessageLookupByLibrary.simpleMessage("Поездка выключена"),
     "tripPlanLegsRequired": MessageLookupByLibrary.simpleMessage(
       "Включите хотя бы одну поездку",
     ),
-    "tripPlanMemberConflict": m202,
-    "tripPlanMembers": m203,
+    "tripPlanMemberConflict": m208,
+    "tripPlanMembers": m209,
     "tripPlanMembersInvalid": MessageLookupByLibrary.simpleMessage(
       "Довоз назначается только активным рабочим. Проверьте выбранных сотрудников.",
     ),
     "tripPlanMembersRequired": MessageLookupByLibrary.simpleMessage(
       "Выберите хотя бы одного сотрудника",
     ),
-    "tripPlanMissingStops": m204,
+    "tripPlanMissingStops": m210,
+    "tripPlanName": MessageLookupByLibrary.simpleMessage("Название довоза"),
     "tripPlanNew": MessageLookupByLibrary.simpleMessage("Довоз по графику"),
     "tripPlanNoCycle": MessageLookupByLibrary.simpleMessage("Без цикла смен"),
     "tripPlanNoGroups": MessageLookupByLibrary.simpleMessage(
       "Сотрудники не найдены",
     ),
+    "tripPlanNoMoreShifts": MessageLookupByLibrary.simpleMessage(
+      "Других смен нет",
+    ),
+    "tripPlanNoMoreShiftsHint": MessageLookupByLibrary.simpleMessage(
+      "Все смены этого места работы уже в довозе.",
+    ),
     "tripPlanNoStop": MessageLookupByLibrary.simpleMessage("нет остановки"),
     "tripPlanNotFound": MessageLookupByLibrary.simpleMessage(
       "Довоз уже удалён",
     ),
+    "tripPlanOnDate": m211,
     "tripPlanPeople": MessageLookupByLibrary.simpleMessage("Сотрудники"),
     "tripPlanPeopleHint": MessageLookupByLibrary.simpleMessage(
       "Группа — сотрудники с общим графиком. Выберите группу целиком или отметьте отдельных людей.",
@@ -3277,18 +3336,34 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanSearch": MessageLookupByLibrary.simpleMessage(
       "Имя, логин или место работы",
     ),
-    "tripPlanSelected": m205,
+    "tripPlanSelected": m212,
+    "tripPlanSetup": MessageLookupByLibrary.simpleMessage("Настроить"),
+    "tripPlanShiftSearch": MessageLookupByLibrary.simpleMessage(
+      "Название смены",
+    ),
     "tripPlanShifts": MessageLookupByLibrary.simpleMessage("Смены"),
+    "tripPlanShiftsChoose": MessageLookupByLibrary.simpleMessage("Выбрать"),
+    "tripPlanShiftsCount": m213,
     "tripPlanShiftsHint": MessageLookupByLibrary.simpleMessage(
       "Для каждой смены настройте поездку на работу и с работы.",
+    ),
+    "tripPlanShiftsJourneys": MessageLookupByLibrary.simpleMessage(
+      "Смены и поездки",
     ),
     "tripPlanTimeMismatch": MessageLookupByLibrary.simpleMessage(
       "Довоз не подходит ко времени смены",
     ),
-    "tripPlanWithoutStop": m206,
+    "tripPlanWithoutStop": m214,
+    "tripPlanWithoutStopMany": MessageLookupByLibrary.simpleMessage(
+      "Такие сотрудники в рейс не попадут.",
+    ),
+    "tripPlanWithoutStopOne": MessageLookupByLibrary.simpleMessage(
+      "Такой сотрудник в рейс не попадёт.",
+    ),
     "tripRepeat": MessageLookupByLibrary.simpleMessage("Повторять рейс"),
     "tripRepeatUntil": MessageLookupByLibrary.simpleMessage("Повторять до"),
     "tripRepeatWeekdays": MessageLookupByLibrary.simpleMessage("Дни рейса"),
+    "tripSeatsTaken": m215,
     "tripSelection": MessageLookupByLibrary.simpleMessage(
       "Рейс · дата и смена",
     ),
@@ -3297,11 +3372,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tripSeriesAddDate": MessageLookupByLibrary.simpleMessage("Добавить дату"),
     "tripSeriesBadge": MessageLookupByLibrary.simpleMessage("Постоянный рейс"),
-    "tripSeriesCancelledDays": m207,
-    "tripSeriesChangedDays": m208,
+    "tripSeriesCancelledDays": m216,
+    "tripSeriesChangedDays": m217,
     "tripSeriesCreated": MessageLookupByLibrary.simpleMessage(
       "Постоянный рейс создан",
     ),
+    "tripSeriesDayOff": MessageLookupByLibrary.simpleMessage("нет рейса"),
     "tripSeriesDayReset": MessageLookupByLibrary.simpleMessage(
       "Вернуть обычное время",
     ),
@@ -3312,7 +3388,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesDaysRequired": MessageLookupByLibrary.simpleMessage(
       "Выберите хотя бы один день рейса",
     ),
-    "tripSeriesDeleteConfirm": m209,
+    "tripSeriesDeleteConfirm": m218,
     "tripSeriesDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить постоянный рейс",
     ),
@@ -3338,10 +3414,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesExceptionsHint": MessageLookupByLibrary.simpleMessage(
       "Другое время или день без рейса на конкретную дату.",
     ),
-    "tripSeriesFrom": m210,
+    "tripSeriesFrom": m219,
+    "tripSeriesHeroTime": MessageLookupByLibrary.simpleMessage("Обычный выезд"),
     "tripSeriesHint": MessageLookupByLibrary.simpleMessage(
       "Один рейс на все дни: название, место работы, остановки и время выезда.",
     ),
+    "tripSeriesLeavesAt": m220,
     "tripSeriesNew": MessageLookupByLibrary.simpleMessage(
       "Новый постоянный рейс",
     ),
@@ -3349,7 +3427,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Смена заканчивается после полуночи: рейс уходит на следующий день.",
     ),
     "tripSeriesNoEnd": MessageLookupByLibrary.simpleMessage("Без срока"),
-    "tripSeriesNoTrip": MessageLookupByLibrary.simpleMessage("Без рейса"),
+    "tripSeriesNoTrip": MessageLookupByLibrary.simpleMessage("Рейса нет"),
     "tripSeriesNotFound": MessageLookupByLibrary.simpleMessage(
       "Постоянный рейс не найден",
     ),
@@ -3376,16 +3454,22 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesStopTimesHint": MessageLookupByLibrary.simpleMessage(
       "Для всех дней рейса, от времени отправления. (+1) — следующие сутки.",
     ),
+    "tripSeriesStopsShiftHint": MessageLookupByLibrary.simpleMessage(
+      "Время показано для обычного выезда; в другие дни сдвигается вместе с ним.",
+    ),
     "tripSeriesTab": MessageLookupByLibrary.simpleMessage("Постоянные"),
+    "tripSeriesTilesHint": MessageLookupByLibrary.simpleMessage(
+      "Нажмите на день, чтобы включить его; на время — чтобы задать своё",
+    ),
     "tripSeriesTimes": MessageLookupByLibrary.simpleMessage(
       "Время отправления по дням",
     ),
     "tripSeriesTimesHint": MessageLookupByLibrary.simpleMessage(
       "Нажмите на время дня, чтобы задать для него другое.",
     ),
-    "tripSeriesUntil": m211,
+    "tripSeriesUntil": m221,
     "tripSeriesUsualTime": MessageLookupByLibrary.simpleMessage(
-      "Обычное время отправления",
+      "Обычное время выезда",
     ),
     "tripSeriesValidFrom": MessageLookupByLibrary.simpleMessage("Действует с"),
     "tripSeriesValidUntil": MessageLookupByLibrary.simpleMessage(
@@ -3393,6 +3477,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tripSingleBadge": MessageLookupByLibrary.simpleMessage("Разовый"),
     "tripStopAdd": MessageLookupByLibrary.simpleMessage("Добавить остановку"),
+    "tripStopDragHint": MessageLookupByLibrary.simpleMessage(
+      "Перетащите, чтобы изменить порядок остановок",
+    ),
     "tripStopMoveDown": MessageLookupByLibrary.simpleMessage("Ниже"),
     "tripStopMoveUp": MessageLookupByLibrary.simpleMessage("Выше"),
     "tripStopRemove": MessageLookupByLibrary.simpleMessage("Убрать из рейса"),
@@ -3406,6 +3493,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Только для выбранной даты и смены. (+1) — следующие сутки.",
     ),
     "tripStops": MessageLookupByLibrary.simpleMessage("Остановки по порядку"),
+    "tripStopsCount": m222,
     "tripStopsEmpty": MessageLookupByLibrary.simpleMessage(
       "Остановок пока нет",
     ),
@@ -3418,6 +3506,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripStopsOrderHint": MessageLookupByLibrary.simpleMessage(
       "Время должно идти по порядку: каждая следующая точка не раньше предыдущей.",
     ),
+    "tripValidity": MessageLookupByLibrary.simpleMessage("Действует"),
     "tripVehicleBusy": MessageLookupByLibrary.simpleMessage(
       "Автобус уже занят в другом рейсе в это время",
     ),
@@ -3448,7 +3537,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripWorkplaceSearch": MessageLookupByLibrary.simpleMessage(
       "Название или город",
     ),
-    "tripsBeyondHorizon": m212,
+    "tripsBeyondHorizon": m223,
     "tripsDayEmpty": MessageLookupByLibrary.simpleMessage(
       "На эту дату рейсов нет",
     ),
@@ -3462,7 +3551,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не удалось загрузить рейсы. Попробуйте ещё раз.",
     ),
     "tripsNextWeek": MessageLookupByLibrary.simpleMessage("Следующая неделя"),
-    "tripsNow": m213,
+    "tripsNow": m224,
     "tripsPickDate": MessageLookupByLibrary.simpleMessage("Выбрать дату"),
     "tripsPreviousWeek": MessageLookupByLibrary.simpleMessage(
       "Предыдущая неделя",
@@ -3501,7 +3590,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vehicleArchived": MessageLookupByLibrary.simpleMessage(
       "Автобус удалён из списка и сохранён в архиве до удаления его рейсов",
     ),
-    "vehicleDeleteConfirm": m214,
+    "vehicleDeleteConfirm": m225,
     "vehicleDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить автобус",
     ),
@@ -3509,7 +3598,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Удалить автобус?",
     ),
     "vehicleDeleted": MessageLookupByLibrary.simpleMessage("Автобус удалён"),
-    "vehicleDetails": m215,
+    "vehicleDetails": m226,
+    "vehicleSeats": m227,
     "weekdayPriorities": MessageLookupByLibrary.simpleMessage(
       "Приоритеты дней",
     ),

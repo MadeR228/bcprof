@@ -75,15 +75,7 @@ class _DriverHandoverFeedState extends State<DriverHandoverFeed> {
 
   Future<void> _openPage(int page) async {
     await _controller.loadHandoverRequests(page: page);
-    // The new page is read from its top, not from where the pager stood.
-    final top = _top.currentContext;
-    if (mounted && top != null && top.mounted) {
-      await Scrollable.ensureVisible(
-        top,
-        duration: const Duration(milliseconds: 200),
-        alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
-      );
-    }
+    await showListTop(_top);
   }
 
   Future<void> _showFilters() async {
@@ -932,26 +924,31 @@ class _HandoverTripPickerState extends State<_HandoverTripPicker> {
             itemBuilder: (context, index) {
               final trip = trips[index];
               final selected = trip.id == widget.selectedId;
-              return ListTile(
-                key: ValueKey('handover-trip-${trip.id}'),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+              // A row's colour is painted on its own surface: on the
+              // dialog's it would show past the list.
+              return Material(
+                type: MaterialType.transparency,
+                child: ListTile(
+                  key: ValueKey('handover-trip-${trip.id}'),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  // A trip that is offered already waits for its answer.
+                  enabled: !trip.handoverPending,
+                  selected: selected,
+                  selectedTileColor: theme.colorScheme.primaryContainer
+                      .withValues(alpha: .5),
+                  leading: const AdminIconBadge(
+                    icon: Icons.directions_bus_outlined,
+                    size: 36,
+                  ),
+                  title: Text(_tripWhen(context, trip)),
+                  subtitle: Text(_tripWhat(s, trip)),
+                  trailing: selected
+                      ? const Icon(Icons.check_circle_rounded)
+                      : null,
+                  onTap: () => Navigator.pop(context, trip),
                 ),
-                // A trip that is offered already waits for its answer.
-                enabled: !trip.handoverPending,
-                selected: selected,
-                selectedTileColor: theme.colorScheme.primaryContainer
-                    .withValues(alpha: .5),
-                leading: const AdminIconBadge(
-                  icon: Icons.directions_bus_outlined,
-                  size: 36,
-                ),
-                title: Text(_tripWhen(context, trip)),
-                subtitle: Text(_tripWhat(s, trip)),
-                trailing: selected
-                    ? const Icon(Icons.check_circle_rounded)
-                    : null,
-                onTap: () => Navigator.pop(context, trip),
               );
             },
           ),
@@ -994,7 +991,6 @@ class _HandoverTripPickerState extends State<_HandoverTripPicker> {
                 child: TextField(
                   key: const ValueKey('handover-trip-search'),
                   controller: _search,
-                  autofocus: MediaQuery.sizeOf(context).width >= 720,
                   onChanged: _setSearch,
                   textInputAction: TextInputAction.search,
                   inputFormatters: [

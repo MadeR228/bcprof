@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../app_dialog.dart';
+import '../keyboard_action.dart';
 
 Future<bool> showRequestRejectionDialog(
   BuildContext context, {
@@ -84,6 +85,8 @@ class _RejectionDialogState extends State<_RejectionDialog> {
                 enabled: !_busy,
                 minLines: 3,
                 maxLines: 5,
+                keyboardType: multilineKeyboardType,
+                textInputAction: multilineInputAction,
                 maxLength: 1000,
                 textCapitalization: TextCapitalization.sentences,
                 onChanged: (value) => _note = value,

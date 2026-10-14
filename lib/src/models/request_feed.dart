@@ -1,3 +1,4 @@
+import 'json_values.dart';
 import 'models.dart';
 
 /// Requests are read ten at a time.
@@ -203,13 +204,7 @@ class RequestQuery {
   final String? userId;
 
   /// The words of [search] in lower case, as the server matches them.
-  List<String> get terms => search
-      .trim()
-      .toLowerCase()
-      .split(RegExp(r'\s+'))
-      .where((term) => term.isNotEmpty)
-      .take(5)
-      .toList(growable: false);
+  List<String> get terms => searchTerms(search);
 
   Map<String, String> toParameters() => {
     if (kind != null) 'type': kind!.wire,
@@ -279,16 +274,12 @@ class RequestPage {
   final int total;
 
   factory RequestPage.fromJson(Map<String, dynamic> json) {
-    final items = (json['items'] as List? ?? const [])
-        .whereType<Map>()
-        .map((item) => RequestEntry.fromJson(Map<String, dynamic>.from(item)))
-        .whereType<RequestEntry>()
-        .toList(growable: false);
+    final read = pageFromJson(json, RequestEntry.fromJson);
     return RequestPage(
-      items: items,
-      page: (json['page'] as num?)?.toInt() ?? 1,
-      pages: (json['pages'] as num?)?.toInt() ?? 1,
-      total: (json['total'] as num?)?.toInt() ?? items.length,
+      items: read.items,
+      page: read.page,
+      pages: read.pages,
+      total: read.total,
     );
   }
 

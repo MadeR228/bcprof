@@ -36,10 +36,11 @@ class _ShiftHistoryPageState extends State<ShiftHistoryPage> {
 
   bool get _sameSession =>
       mounted &&
-      _token != null &&
-      widget.controller.token == _token &&
-      widget.controller.currentUser?.id == _userId &&
-      widget.controller.activeExperienceKind == AccountKind.worker;
+      widget.controller.sameSession(
+        token: _token,
+        userId: _userId,
+        kind: AccountKind.worker,
+      );
 
   DateTime get _currentMonth =>
       DateTime(DateTime.now().year, DateTime.now().month);

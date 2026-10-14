@@ -14,13 +14,15 @@ import '../../widgets/admin/stop_widgets.dart';
 import '../../widgets/admin/transport_editor_widgets.dart';
 import '../../widgets/admin/transport_issue_widgets.dart';
 import '../../widgets/admin/trip_calendar_dialog.dart';
+import '../../widgets/admin/trip_form_widgets.dart';
 import '../../widgets/admin/trip_plan_dialog.dart';
 import '../../widgets/admin/trip_stops_editor.dart';
+import '../../widgets/app_date_picker.dart';
 import '../../widgets/debounce.dart';
 import '../../widgets/filters_dialog.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/pager.dart';
-import '../../widgets/app_date_picker.dart';
+import '../../widgets/theme/surface_theme.dart';
 
 class AdminTransportPage extends StatefulWidget {
   const AdminTransportPage({super.key, required this.controller});
@@ -226,37 +228,51 @@ class _AdminTransportPageState extends State<AdminTransportPage> {
     );
   }
 
-  Future<void> _deactivateVehicle(Vehicle vehicle) async {
+  /// Asks before something is taken away, does it and says how that went;
+  /// [failed] is said when the server gave no reason of its own.
+  Future<void> _confirmThen({
+    required String title,
+    required String text,
+    required String cancel,
+    required String confirm,
+    Key? confirmKey,
+    required Future<bool> Function() action,
+    required String done,
+    required String failed,
+  }) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).m362),
-        content: Text(S.of(context).m363(vehicle.label)),
+        title: Text(title),
+        content: Text(text),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(context).m62),
+            child: Text(cancel),
           ),
           FilledButton.tonal(
+            key: confirmKey,
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(context).m364),
+            child: Text(confirm),
           ),
         ],
       ),
     );
     if (confirmed != true) return;
-    final success = await widget.controller.deactivateVehicle(vehicle);
+    final success = await action();
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).m365
-              : widget.controller.error ?? S.of(context).m366,
-        ),
-      ),
-    );
+    showMessage(context, success ? done : widget.controller.error ?? failed);
   }
+
+  Future<void> _deactivateVehicle(Vehicle vehicle) => _confirmThen(
+    title: S.of(context).m362,
+    text: S.of(context).m363(vehicle.label),
+    cancel: S.of(context).m62,
+    confirm: S.of(context).m364,
+    action: () => widget.controller.deactivateVehicle(vehicle),
+    done: S.of(context).m365,
+    failed: S.of(context).m366,
+  );
 
   Future<void> _deleteVehicle(Vehicle vehicle) async {
     final confirmed = await showDialog<bool>(
@@ -315,71 +331,25 @@ class _AdminTransportPageState extends State<AdminTransportPage> {
     );
   }
 
-  Future<void> _cancelAssignment(DriverAssignment assignment) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).m369),
-        content: Text(
-          S.of(context).m370(assignment.routeLabel, assignment.driverName),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(context).m303),
-          ),
-          FilledButton.tonal(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(context).m371),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final success = await widget.controller.cancelDriverAssignment(assignment);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).m372
-              : widget.controller.error ?? S.of(context).m373,
-        ),
-      ),
-    );
-  }
+  Future<void> _cancelAssignment(DriverAssignment assignment) => _confirmThen(
+    title: S.of(context).m369,
+    text: S.of(context).m370(assignment.routeLabel, assignment.driverName),
+    cancel: S.of(context).m303,
+    confirm: S.of(context).m371,
+    action: () => widget.controller.cancelDriverAssignment(assignment),
+    done: S.of(context).m372,
+    failed: S.of(context).m373,
+  );
 
-  Future<void> _archiveAssignment(DriverAssignment assignment) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).m59),
-        content: Text(S.of(context).tripArchiveConfirm),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(context).m303),
-          ),
-          FilledButton.tonal(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(context).m59),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final success = await widget.controller.archiveDriverAssignment(assignment);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).tripArchived
-              : widget.controller.error ?? S.of(context).m373,
-        ),
-      ),
-    );
-  }
+  Future<void> _archiveAssignment(DriverAssignment assignment) => _confirmThen(
+    title: S.of(context).m59,
+    text: S.of(context).tripArchiveConfirm,
+    cancel: S.of(context).m303,
+    confirm: S.of(context).m59,
+    action: () => widget.controller.archiveDriverAssignment(assignment),
+    done: S.of(context).tripArchived,
+    failed: S.of(context).m373,
+  );
 
   Future<void> _editSeries([TripSeries? series]) async {
     if (series != null) {
@@ -435,38 +405,16 @@ class _AdminTransportPageState extends State<AdminTransportPage> {
     ).showSnackBar(SnackBar(content: Text(S.of(context).tripPlanSaved)));
   }
 
-  Future<void> _deletePlan(TripPlan plan) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).tripPlanDeleteTitle),
-        content: Text(S.of(context).tripPlanDeleteConfirm(plan.name)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(context).m303),
-          ),
-          FilledButton.tonal(
-            key: const ValueKey('trip-plan-delete-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(context).m59),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final success = await widget.controller.deleteTripPlan(plan);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).tripPlanDeleted
-              : widget.controller.error ?? S.of(context).tripSeriesDeleteFailed,
-        ),
-      ),
-    );
-  }
+  Future<void> _deletePlan(TripPlan plan) => _confirmThen(
+    title: S.of(context).tripPlanDeleteTitle,
+    text: S.of(context).tripPlanDeleteConfirm(plan.name),
+    cancel: S.of(context).m303,
+    confirm: S.of(context).m59,
+    confirmKey: const ValueKey('trip-plan-delete-confirm'),
+    action: () => widget.controller.deleteTripPlan(plan),
+    done: S.of(context).tripPlanDeleted,
+    failed: S.of(context).tripSeriesDeleteFailed,
+  );
 
   /// Changes the stop times of one day of a standing trip. A calendar
   /// offers the coming days the trip runs on, read a month at a time; the
@@ -506,38 +454,16 @@ class _AdminTransportPageState extends State<AdminTransportPage> {
     },
   );
 
-  Future<void> _deleteSeries(TripSeries series) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AdminDialog(
-        title: Text(S.of(context).tripSeriesDeleteTitle),
-        content: Text(S.of(context).tripSeriesDeleteConfirm(series.routeName)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(context).m303),
-          ),
-          FilledButton.tonal(
-            key: const ValueKey('trip-series-delete-confirm'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(context).m59),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-    final success = await widget.controller.deleteTripSeries(series);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          success
-              ? S.of(context).tripSeriesDeleted
-              : widget.controller.error ?? S.of(context).tripSeriesDeleteFailed,
-        ),
-      ),
-    );
-  }
+  Future<void> _deleteSeries(TripSeries series) => _confirmThen(
+    title: S.of(context).tripSeriesDeleteTitle,
+    text: S.of(context).tripSeriesDeleteConfirm(series.routeName),
+    cancel: S.of(context).m303,
+    confirm: S.of(context).m59,
+    confirmKey: const ValueKey('trip-series-delete-confirm'),
+    action: () => widget.controller.deleteTripSeries(series),
+    done: S.of(context).tripSeriesDeleted,
+    failed: S.of(context).tripSeriesDeleteFailed,
+  );
 
   /// The trips of the date on screen, narrowed by the words and the filters.
   List<DriverAssignment> _shownTrips() =>
@@ -1271,7 +1197,7 @@ class _TripDayHeader extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Text(
-              name.isEmpty ? name : name[0].toUpperCase() + name.substring(1),
+              capitalized(name),
               key: const ValueKey('admin-trips-date'),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
@@ -2984,6 +2910,7 @@ class _VehicleCard extends StatelessWidget {
     final s = S.of(context);
     final theme = Theme.of(context);
     return Card(
+      margin: const EdgeInsets.symmetric(vertical: 4.0, horizontal: 0.0),
       key: ValueKey('admin-vehicle-${vehicle.id}'),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(14, 12, 6, 12),
@@ -3056,23 +2983,11 @@ class _StandingTripDialogState extends State<_StandingTripDialog> {
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final mode = SegmentedButton<bool>(
+    final mode = TripSwitch<bool>(
       key: const ValueKey('standing-trip-mode'),
-      showSelectedIcon: false,
-      segments: [
-        ButtonSegment(
-          value: false,
-          icon: const Icon(Icons.event_repeat_rounded),
-          label: Text(s.tripModeWeekdays),
-        ),
-        ButtonSegment(
-          value: true,
-          icon: const Icon(Icons.groups_2_outlined),
-          label: Text(s.tripModeSchedule),
-        ),
-      ],
-      selected: {_bySchedule},
-      onSelectionChanged: (value) => setState(() => _bySchedule = value.single),
+      value: _bySchedule,
+      options: [(false, s.tripModeWeekdays), (true, s.tripModeSchedule)],
+      onChanged: (value) => setState(() => _bySchedule = value),
     );
     return _bySchedule
         ? TripPlanEditorDialog(controller: widget.controller, header: mode)
@@ -3080,12 +2995,8 @@ class _StandingTripDialogState extends State<_StandingTripDialog> {
   }
 }
 
-String _vehicleKindLabel(BuildContext context, String kind) => switch (kind) {
-  'bus' => S.of(context).m409,
-  'minibus' => S.of(context).transportMinibus,
-  'car' => S.of(context).transportCar,
-  _ => kind,
-};
+String _vehicleKindLabel(BuildContext context, String kind) =>
+    vehicleKindLabel(S.of(context), kind);
 
 class _VehicleEditorDialog extends StatefulWidget {
   const _VehicleEditorDialog({required this.controller, this.vehicle});
@@ -3258,10 +3169,41 @@ class _DriverAssignmentEditorDialog extends StatefulWidget {
       _DriverAssignmentEditorDialogState();
 }
 
+/// The drivers a trip can be given to, for the dialogs that edit one. They
+/// are read from the server when the dialog opens: the page keeps no list of
+/// the staff to pick them from.
+mixin _DriverChoice<T extends StatefulWidget> on State<T> {
+  /// Where the drivers are read from.
+  AppController get _driverSource;
+
+  /// The driver chosen in the dialog; one who is not among those read gives
+  /// way to the first of them.
+  String? get _driverId;
+  set _driverId(String? value);
+
+  List<AppUser> _availableDrivers = const [];
+  bool _driversLoaded = false;
+
+  Future<void> _loadDrivers() async {
+    final drivers = await _driverSource.activeDrivers();
+    if (!mounted) return;
+    setState(() {
+      _availableDrivers = drivers;
+      _driversLoaded = true;
+      if (!drivers.any((item) => item.id == _driverId)) {
+        _driverId = drivers.firstOrNull?.id;
+      }
+    });
+  }
+}
+
 class _DriverAssignmentEditorDialogState
-    extends State<_DriverAssignmentEditorDialog> {
+    extends State<_DriverAssignmentEditorDialog>
+    with _DriverChoice {
+  @override
+  AppController get _driverSource => widget.controller;
+
   final _formKey = GlobalKey<FormState>();
-  final _passengerSearch = TextEditingController();
   List<TransportPassenger> _passengers = const [];
   int _passengerGeneration = 0;
   bool _loadingPassengers = false;
@@ -3271,7 +3213,6 @@ class _DriverAssignmentEditorDialogState
   @override
   void dispose() {
     _passengerGeneration++;
-    _passengerSearch.dispose();
     _name.dispose();
     super.dispose();
   }
@@ -3286,19 +3227,26 @@ class _DriverAssignmentEditorDialogState
       _loadingPassengers = workplaceId != null && token != null;
     });
     if (!_loadingPassengers) return;
+    final repository = widget.controller.repository;
     try {
-      final passengers = await widget.controller.repository
-          .previewTransportPassengers(
-            token!,
-            workplaceId: workplaceId!,
-            serviceDate: _isoDate(_date),
-            shiftTypeId: _shiftTypeId,
-            shiftWorkDate: _isoDate(_shiftDate),
-            transportDirection: _direction,
-            departureTime: _clockText(_time),
-            workplaceOffsetMinutes: _workplaceOffset,
-            stopIds: [for (final stop in _stops) stop.stopId],
-          );
+      // A trip as it was saved has its own passengers, with the people put
+      // on it or taken off it by hand; a changed one is worked out anew.
+      final passengers = _asSaved
+          ? await repository.getTransportPassengers(
+              token!,
+              widget.assignment!.id,
+            )
+          : await repository.previewTransportPassengers(
+              token!,
+              workplaceId: workplaceId!,
+              serviceDate: dateOnly(_date),
+              shiftTypeId: _shiftTypeId,
+              shiftWorkDate: dateOnly(_shiftDate),
+              transportDirection: _direction,
+              departureTime: _clockText(_time),
+              workplaceOffsetMinutes: _workplaceOffset,
+              stopIds: [for (final stop in _stops) stop.stopId],
+            );
       if (!mounted || generation != _passengerGeneration) return;
       setState(() {
         _passengers = passengers;
@@ -3325,9 +3273,7 @@ class _DriverAssignmentEditorDialogState
   late List<TripStop> _stops = [...?widget.assignment?.stops];
   late int _workplaceOffset = widget.assignment?.workplaceOffsetMinutes ?? 0;
 
-  Workplace? get _workplace => widget.controller.workplaces
-      .where((item) => item.id == _workplaceId)
-      .firstOrNull;
+  Workplace? get _workplace => widget.controller.workplaceById(_workplaceId);
 
   String get _workplaceAddress => [
     _workplace?.address,
@@ -3363,6 +3309,7 @@ class _DriverAssignmentEditorDialogState
     return TimeOfDay(hour: clock ~/ 60, minute: clock % 60);
   }
 
+  @override
   late String? _driverId = widget.assignment?.driverUserId;
   late String? _vehicleId =
       widget.assignment?.vehicleId ??
@@ -3402,23 +3349,6 @@ class _DriverAssignmentEditorDialogState
     ).add(Duration(days: total ~/ 1440));
   }
 
-  // Read from the server when the dialog opens: the page keeps no list of
-  // the staff to pick the drivers from.
-  List<AppUser> _availableDrivers = const [];
-  bool _driversLoaded = false;
-
-  Future<void> _loadDrivers() async {
-    final drivers = await widget.controller.activeDrivers();
-    if (!mounted) return;
-    setState(() {
-      _availableDrivers = drivers;
-      _driversLoaded = true;
-      if (!drivers.any((item) => item.id == _driverId)) {
-        _driverId = drivers.firstOrNull?.id;
-      }
-    });
-  }
-
   // The other trips the chosen driver has on the chosen day: read for that
   // driver and day when either changes.
   List<DriverAssignment> _driverDay = const [];
@@ -3427,7 +3357,7 @@ class _DriverAssignmentEditorDialogState
 
   void _syncDriverDay() {
     final driver = _driverId;
-    final key = driver == null ? null : '$driver|${_isoDate(_date)}';
+    final key = driver == null ? null : '$driver|${dateOnly(_date)}';
     if (key == _driverDayKey) return;
     _driverDayKey = key;
     final generation = ++_driverDayGeneration;
@@ -3520,11 +3450,11 @@ class _DriverAssignmentEditorDialogState
       workplaceId: _workplaceId!,
       name: _name.text,
       shiftTypeId: _shiftTypeId,
-      shiftWorkDate: _shiftTypeId == null ? null : _isoDate(_shiftDate),
+      shiftWorkDate: _shiftTypeId == null ? null : dateOnly(_shiftDate),
       transportDirection: _direction,
       driverUserId: _driverId!,
       vehicleId: _vehicleId!,
-      serviceDate: _isoDate(_date),
+      serviceDate: dateOnly(_date),
       departureAt: departure,
       stops: _stops,
       workplaceOffsetMinutes: _workplaceOffset,
@@ -3562,166 +3492,310 @@ class _DriverAssignmentEditorDialogState
     _reloadPassengers();
   }
 
-  Widget _passengerPreview(Vehicle? vehicle) {
+  void _setDirection(String value) {
+    setState(() {
+      _direction = value;
+      // The workplace changes ends: its minutes start anew.
+      _workplaceOffset = _direction == 'outbound'
+          ? 0
+          : (_stops.isEmpty ? 0 : _stops.last.offsetMinutes);
+      _suggestShiftTime();
+    });
+    _reloadPassengers();
+  }
+
+  /// Whether the trip on screen is still the saved one: nothing that decides
+  /// who rides it has been changed.
+  bool get _asSaved {
+    final trip = widget.assignment;
+    if (trip == null) return false;
+    final stops = trip.stops;
+    return trip.workplaceId == _workplaceId &&
+        trip.serviceDate == dateOnly(_date) &&
+        trip.shiftTypeId == _shiftTypeId &&
+        (_shiftTypeId == null || trip.shiftWorkDate == dateOnly(_shiftDate)) &&
+        trip.transportDirection == _direction &&
+        _timeFrom(trip.departureDateTime) == _time &&
+        trip.workplaceOffsetMinutes == _workplaceOffset &&
+        stops.length == _stops.length &&
+        [
+          for (final (index, stop) in stops.indexed)
+            stop.stopId == _stops[index].stopId &&
+                stop.offsetMinutes == _stops[index].offsetMinutes,
+        ].every((same) => same);
+  }
+
+  /// The passengers of the saved trip, to put people on it or take them off
+  /// as on the page of trips; what the window changes is shown here after.
+  Future<void> _editPassengers() async {
+    await showTripPassengers(context, widget.controller, widget.assignment!);
+    if (mounted) _reloadPassengers();
+  }
+
+  void _showPassengers() => showDialog<void>(
+    context: context,
+    builder: (_) => _PassengerListDialog(
+      controller: widget.controller,
+      passengers: _passengers,
+    ),
+  );
+
+  /// How many of the seats of [vehicle] the passengers take.
+  String _seatsText(Vehicle? vehicle) {
+    if (_workplaceId == null || _passengerError != null) return '—';
+    if (_loadingPassengers) return '…';
+    return vehicle == null
+        ? '${_passengers.length}'
+        : S.of(context).tripSeatsTaken(_passengers.length, vehicle.capacity);
+  }
+
+  /// Who rides: how much of the bus they take, and their names. Pressing
+  /// the names opens the whole list, with the stop and the hour of each.
+  Widget _passengersBlock(Vehicle? vehicle, bool phone) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final words = _passengerSearch.text.trim().toLowerCase().split(
-      RegExp(r'\s+'),
-    );
-    final filtered = _passengers.where((person) {
-      // The login is known for people the app has already seen elsewhere.
-      final text =
-          '${person.fullName} ${widget.controller.knownUser(person.userId)?.login ?? ''} ${person.stopName ?? ''} ${person.workplaceName} ${person.phone ?? ''}'
-              .toLowerCase();
-      return words.every(text.contains);
-    }).toList();
-    return Card(
-      color: theme.colorScheme.surfaceContainerLow,
-      child: ExpansionTile(
-        key: const ValueKey('trip-passenger-preview'),
-        initiallyExpanded: true,
-        shape: const Border(),
-        collapsedShape: const Border(),
-        leading: Icon(Icons.groups_outlined, color: theme.colorScheme.primary),
-        title: Text(
-          s.transportPassengersCount(_passengers.length),
-          style: theme.textTheme.titleSmall,
-        ),
-        subtitle: Text(
-          s.transportPassengersHint,
-          style: theme.textTheme.bodySmall,
-        ),
-        childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-        children: [
-          if (_workplaceId == null)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 8),
-              child: Text(
-                s.tripWorkplaceRequired,
-                style: theme.textTheme.bodySmall,
-              ),
-            )
-          else if (_loadingPassengers)
-            const Padding(
-              padding: EdgeInsets.all(16),
-              child: SizedBox.square(
-                dimension: 24,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-            )
-          else if (_passengerError != null)
-            Column(
-              children: [
-                Text(
-                  _passengerError!,
-                  style: TextStyle(color: theme.colorScheme.error),
-                ),
-                TextButton.icon(
-                  onPressed: _reloadPassengers,
-                  icon: const Icon(Icons.refresh_rounded),
-                  label: Text(s.m376),
-                ),
-              ],
-            )
-          else ...[
-            TextField(
-              key: const ValueKey('trip-passenger-search'),
-              controller: _passengerSearch,
-              onChanged: (_) => setState(() {}),
-              decoration: InputDecoration(
-                hintText: s.transportPassengerSearch,
-                prefixIcon: const Icon(Icons.search_rounded),
-                suffixIcon: _passengerSearch.text.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: s.adminClearSearch,
-                        onPressed: () => setState(_passengerSearch.clear),
-                        icon: const Icon(Icons.close_rounded),
-                      ),
+    final colors = Theme.of(context).colorScheme;
+    final muted = tripHintText(colors);
+    final total = _passengers.length;
+    final seats = vehicle?.capacity;
+    final over = seats != null && total > seats;
+    // One name more is shown rather than a mark that hides it alone.
+    final limit = phone ? 3 : 5;
+    final shown = total <= limit + 1 ? total : limit;
+
+    Widget chip(String text, {bool more = false, bool problem = false}) =>
+        Container(
+          height: 32,
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          decoration: BoxDecoration(
+            color: more ? colors.primaryContainer : colors.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(16),
+            // Somebody the trip does not pick up as it is.
+            border: problem ? Border.all(color: colors.error) : null,
+          ),
+          child: Center(
+            widthFactor: 1,
+            child: Text(
+              text,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: more ? FontWeight.w600 : FontWeight.w400,
+                color: more ? colors.onPrimaryContainer : colors.onSurface,
               ),
             ),
-            const SizedBox(height: 8),
-            if (vehicle != null && _passengers.length > vehicle.capacity)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text(
-                  s.transportCapacityWarning(
-                    _passengers.length,
-                    vehicle.capacity,
-                  ),
-                  style: TextStyle(color: theme.colorScheme.error),
+          ),
+        );
+
+    final Widget content;
+    if (_workplaceId == null) {
+      content = Text(s.tripWorkplaceRequired, style: muted);
+    } else if (_loadingPassengers) {
+      content = const Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: SizedBox.square(
+          dimension: 24,
+          child: CircularProgressIndicator(strokeWidth: 2),
+        ),
+      );
+    } else if (_passengerError != null) {
+      content = Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(_passengerError!, style: TextStyle(color: colors.error)),
+          TextButton.icon(
+            onPressed: _reloadPassengers,
+            icon: const Icon(Icons.refresh_rounded),
+            label: Text(s.m376),
+          ),
+        ],
+      );
+    } else if (total == 0) {
+      content = Text(s.transportNoPassengers, style: muted);
+    } else {
+      content = Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final person in _passengers.take(shown))
+            chip(person.fullName, problem: person.problem != null),
+          if (total > shown)
+            chip(s.tripPassengersMore(total - shown), more: true),
+        ],
+      );
+    }
+    final listed =
+        _workplaceId != null &&
+        !_loadingPassengers &&
+        _passengerError == null &&
+        total > 0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TripSectionHeading(
+          s.m598,
+          trailing: Text(
+            _seatsText(vehicle),
+            key: const ValueKey('trip-seats'),
+            style: TextStyle(
+              fontSize: 13,
+              fontWeight: FontWeight.w600,
+              color: over ? colors.error : colors.onSurface,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        TripSeatsBar(taken: total, seats: seats),
+        if (seats != null && total > seats) ...[
+          const SizedBox(height: 8),
+          Text(
+            s.transportCapacityWarning(total, seats),
+            style: TextStyle(fontSize: 13, color: colors.error),
+          ),
+        ],
+        const SizedBox(height: 10),
+        Material(
+          color: colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+            side: BorderSide(color: tripFormHairline(colors)),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: const ValueKey('trip-passenger-preview'),
+            // A saved trip opens the window that puts people on it and takes
+            // them off; a new one only shows who it would carry.
+            onTap: widget.assignment != null
+                ? (_workplaceId == null || _loadingPassengers
+                      ? null
+                      : _editPassengers)
+                : listed
+                ? _showPassengers
+                : null,
+            child: Padding(
+              padding: phone
+                  ? const EdgeInsets.all(12)
+                  : const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: content,
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// The status of an edited trip: the one it has, and those it can be
+  /// moved to.
+  Widget _statusTiles(bool phone) {
+    final colors = Theme.of(context).colorScheme;
+    Widget tile(DriverAssignmentStatus status) {
+      final selected = status == _status;
+      final tone = statusTone(context, _colorForStatus(status));
+      return Semantics(
+        button: true,
+        selected: selected,
+        child: Material(
+          color: selected ? tone.withValues(alpha: .08) : colors.surface,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+            side: BorderSide(
+              color: selected ? tone : colors.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            key: ValueKey('trip-status-${status.name}'),
+            onTap: selected ? null : () => setState(() => _status = status),
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: phone ? 52 : 64),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 10,
                 ),
-              ),
-            if (filtered.isEmpty)
-              Padding(
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  _passengerSearch.text.trim().isEmpty
-                      ? s.transportNoPassengers
-                      : s.m39,
-                  style: theme.textTheme.bodySmall,
-                ),
-              )
-            else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 260),
-                child: ListView.separated(
-                  primary: false,
-                  shrinkWrap: true,
-                  itemCount: filtered.length,
-                  separatorBuilder: (_, index) => const Divider(height: 1),
-                  itemBuilder: (context, index) {
-                    final person = filtered[index];
-                    final user = widget.controller.knownUser(person.userId);
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: 4,
-                        vertical: 3,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: tone,
                       ),
-                      leading: CircleAvatar(
-                        radius: 17,
-                        child: Text(
-                          user?.initials ??
-                              person.fullName.characters.take(1).toString(),
-                          style: theme.textTheme.labelSmall,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        status.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: selected
+                              ? FontWeight.w700
+                              : FontWeight.w600,
+                          color: selected ? tone : colors.onSurface,
                         ),
                       ),
-                      title: Text(
-                        person.fullName,
-                        style: theme.textTheme.bodyMedium,
-                      ),
-                      subtitle: Text(
-                        [
-                          if (person.login ?? user?.login case final login?)
-                            '@$login',
-                          switch (person.problem) {
-                            'stop_not_in_trip' => s.tripPassengerStopElsewhere(
-                              person.ownStopName ?? '',
-                            ),
-                            'no_stop' => s.m493,
-                            _ => person.stopName ?? s.m493,
-                          },
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                      trailing: Text(
-                        person.requiredAt,
-                        style: theme.textTheme.labelMedium,
-                      ),
-                    );
-                  },
+                    ),
+                    if (selected) ...[
+                      const SizedBox(width: 8),
+                      Icon(Icons.check_rounded, size: 20, color: tone),
+                    ],
+                  ],
                 ),
               ),
-          ],
-        ],
-      ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final tiles = [for (final status in _statusOptions) tile(status)];
+    return TripSection(
+      title: S.of(context).m418,
+      children: [
+        if (phone)
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (index, item) in tiles.indexed) ...[
+                if (index > 0) const SizedBox(height: 8),
+                item,
+              ],
+            ],
+          )
+        else
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                // Three places, so a tile is as wide whatever the status.
+                for (var index = 0; index < 3; index++) ...[
+                  if (index > 0) const SizedBox(width: 12),
+                  Expanded(
+                    child: index < tiles.length
+                        ? tiles[index]
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final phone = tripFormIsPhone(context);
+    final locale = Localizations.localeOf(context).languageCode;
     final workplaces = widget.controller.workplaces;
     final vehicles = widget.controller.vehicles
         .where((item) => item.isActive)
@@ -3730,6 +3804,9 @@ class _DriverAssignmentEditorDialogState
     final drivers = _availableDrivers;
     // Not said while the drivers are still being read.
     final noDrivers = _driversLoaded && drivers.isEmpty;
+    final workplace = _workplace;
+    final inbound = _direction != 'outbound';
+    final editing = widget.assignment != null;
     _syncDriverDay();
     final dayTrips =
         _driverDay
@@ -3740,73 +3817,38 @@ class _DriverAssignmentEditorDialogState
             )
             .toList()
           ..sort((a, b) => a.departureAt.compareTo(b.departureAt));
-    final itinerary = TransportFormSection(
+
+    final itinerary = TripSection(
       title: s.transportItinerary,
-      icon: Icons.route_outlined,
       children: [
-        TextFormField(
-          key: const ValueKey('trip-name'),
-          controller: _name,
-          enabled: !_saving,
-          decoration: InputDecoration(
-            labelText: s.tripName,
-            hintText: s.tripNameHint,
-            prefixIcon: const Icon(Icons.label_outline_rounded),
+        TripLabeled(
+          label: s.tripName,
+          child: TextFormField(
+            key: const ValueKey('trip-name'),
+            controller: _name,
+            enabled: !_saving,
+            style: tripFieldText,
+            decoration: InputDecoration(hintText: s.tripNameHint),
           ),
         ),
-        const SizedBox(height: 12),
-        TransportSearchField(
+        tripWorkplaceField(
+          context,
           key: const ValueKey('trip-workplace'),
-          label: s.tripWorkplace,
-          hint: s.tripWorkplaceSearch,
-          icon: Icons.factory_outlined,
+          workplaces: workplaces,
           value: _workplaceId,
-          requiredMessage: s.tripWorkplaceRequired,
-          choices: [
-            for (final item in workplaces)
-              TransportChoice(
-                id: item.id,
-                title: item.name,
-                subtitle: [item.address, item.city]
-                    .whereType<String>()
-                    .where((part) => part.isNotEmpty)
-                    .join(', '),
-                icon: Icons.factory_outlined,
-              ),
-          ],
           onChanged: _saving ? null : _selectWorkplace,
         ),
-        const SizedBox(height: 12),
-        TransportSearchField(
+        _shiftField(
+          context,
           key: const ValueKey('trip-shift'),
-          label: s.m411,
-          hint: s.adminShiftSearch,
-          icon: Icons.schedule_outlined,
-          value: _shiftTypeId ?? '',
-          choices: [
-            TransportChoice(
-              id: '',
-              title: s.m412,
-              icon: Icons.remove_circle_outline,
-            ),
-            for (final shift in widget.controller.shiftTypes)
-              if (shift.active &&
-                  (shift.workplaceId == null ||
-                      shift.workplaceId == _workplaceId))
-                TransportChoice(
-                  id: shift.id,
-                  title: shift.name,
-                  subtitle:
-                      '${shift.scheduleLabel} · ${shift.workplaceId == null ? s.transportAnyWorkplace : _workplace?.name ?? ''}',
-                  searchText: shift.code,
-                  icon: Icons.schedule_outlined,
-                ),
-          ],
+          controller: widget.controller,
+          workplaceId: _workplaceId,
+          value: _shiftTypeId,
           onChanged: _saving || _workplaceId == null
               ? null
               : (value) {
                   setState(() {
-                    _shiftTypeId = value.isEmpty ? null : value;
+                    _shiftTypeId = value;
                     _suggestShiftTime();
                   });
                   _reloadPassengers();
@@ -3814,78 +3856,212 @@ class _DriverAssignmentEditorDialogState
         ),
       ],
     );
-    final crew = TransportFormSection(
+    final crew = TripSection(
       title: s.transportCrew,
-      icon: Icons.directions_bus_outlined,
       children: [
-        TransportSearchField(
+        tripDriverField(
+          context,
           key: const ValueKey('trip-driver'),
-          label: s.m177,
-          hint: s.transportDriverSearch,
-          icon: Icons.person_outline_rounded,
+          drivers: drivers,
           value: _driverId,
-          requiredMessage: s.m407,
-          choices: [
-            for (final driver in drivers)
-              TransportChoice(
-                id: driver.id,
-                title: driver.displayName,
-                subtitle:
-                    '@${driver.login}${driver.city == null ? '' : ' · ${driver.city}'}',
-                searchText: driver.city ?? '',
-                icon: Icons.person_outline_rounded,
-              ),
-          ],
+          noDrivers: noDrivers,
           onChanged: _saving
               ? null
               : (value) => setState(() => _driverId = value),
         ),
-        SizedBox(
-          height: 44,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              noDrivers ? s.m408 : s.transportDriversHint,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: noDrivers
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-        TransportSearchField(
+        tripVehicleField(
+          context,
           key: const ValueKey('trip-vehicle'),
-          label: s.m409,
-          hint: s.transportVehicleSearch,
-          icon: Icons.directions_bus_outlined,
+          vehicles: vehicles,
           value: _vehicleId,
-          requiredMessage: s.m410,
-          choices: [
-            for (final item in vehicles)
-              TransportChoice(
-                id: item.id,
-                title: item.displayName,
-                subtitle: s.vehicleDetails(
-                  _vehicleKindLabel(context, item.kind),
-                  item.capacity,
-                ),
-                searchText: item.kind,
-                icon: Icons.directions_bus_outlined,
-              ),
-          ],
+          withPlate: !phone,
           onChanged: _saving
               ? null
               : (value) => setState(() => _vehicleId = value),
         ),
+        if (dayTrips.isNotEmpty)
+          TripLabeled(
+            label: s.driverTripsThatDay,
+            child: Container(
+              key: const ValueKey('trip-driver-day'),
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              decoration: BoxDecoration(
+                color: colors.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  for (final trip in dayTrips)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 48),
+                      child: Row(
+                        children: [
+                          Text(
+                            trip.departureDateTime == null
+                                ? '—'
+                                : _displayTime(trip.departureDateTime!),
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                              color: colors.onSurface,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Text(
+                              '${trip.inbound ? s.transportInbound : s.transportOutbound} · ${trip.routeName}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          if (!phone) ...[
+                            const SizedBox(width: 10),
+                            Text(
+                              trip.status.label,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: colors.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
       ],
     );
-    return TransportEditorDialog(
-      title: widget.assignment == null ? s.m386 : s.m393,
-      subtitle: s.transportTripHint,
-      icon: Icons.add_road_rounded,
+
+    final direction = TripSwitch<String>(
+      key: const ValueKey('trip-direction'),
+      value: _direction,
+      options: [
+        ('inbound', s.transportInbound),
+        ('outbound', s.transportOutbound),
+      ],
+      onChanged: _saving ? null : _setDirection,
+    );
+    final shiftDate = TripLabeled(
+      label: s.transportShiftDate,
+      child: TripOpener(
+        key: const ValueKey('trip-shift-date'),
+        icon: Icons.calendar_month_outlined,
+        text: _displayDate(_shiftDate),
+        onTap: _pickShiftDate,
+      ),
+    );
+    final departureDate = TripLabeled(
+      label: s.transportDepartureDate,
+      child: TripOpener(
+        key: const ValueKey('trip-date'),
+        icon: phone ? null : Icons.calendar_month_outlined,
+        text: _displayDate(_date),
+        onTap: _pickDate,
+      ),
+    );
+    final departureTime = TripLabeled(
+      label: s.transportDepartureTime,
+      child: TripOpener(
+        key: const ValueKey('trip-time'),
+        icon: phone ? null : Icons.schedule_outlined,
+        text: _time.format(context),
+        strong: true,
+        onTap: _pickTime,
+      ),
+    );
+    final schedule = TripSection(
+      title: s.transportSchedule,
+      children: [
+        if (phone) ...[
+          direction,
+          if (_shiftTypeId != null) shiftDate,
+          TripFieldRow(gap: 10, children: [departureDate, departureTime]),
+        ] else
+          TripFieldRow(
+            children: [
+              TripLabeled(label: s.m98, child: direction),
+              if (_shiftTypeId != null) shiftDate,
+              departureDate,
+              departureTime,
+            ],
+          ),
+        // On a phone each of its two sentences takes a line.
+        Text(
+          phone
+              ? s.transportScheduleHint
+              : s.transportScheduleHint.replaceAll('\n', ' '),
+          textAlign: phone ? TextAlign.justify : TextAlign.start,
+          style: tripHintText(colors),
+        ),
+      ],
+    );
+
+    final counted =
+        _workplaceId != null && !_loadingPassengers && _passengerError == null;
+    final stops = TripStopsEditor(
+      controller: widget.controller,
+      id: 'trip',
+      stops: _stops,
+      inbound: inbound,
+      departure: _clockText(_time),
+      workplaceOffsetMinutes: _workplaceOffset,
+      workplaceName: workplace?.name ?? '',
+      workplaceAddress: _workplaceAddress,
+      riders: counted
+          ? {
+              for (final stop in _stops)
+                stop.stopId: _passengers
+                    .where((person) => person.stopId == stop.stopId)
+                    .length,
+            }
+          : null,
+      enabled:
+          !_saving &&
+          widget.assignment?.status != DriverAssignmentStatus.inProgress,
+      onChanged: (stops, offset) {
+        setState(() {
+          _stops = stops;
+          _workplaceOffset = offset;
+        });
+        _reloadPassengers();
+      },
+    );
+    final passengers = _passengersBlock(vehicle, phone);
+
+    final leaves = _clockText(_time);
+    // Where the trip ends: at work, or at its last stop on the way back.
+    final lastOffset = inbound || _stops.isEmpty
+        ? _workplaceOffset
+        : _stops.last.offsetMinutes;
+    const gap = SizedBox(height: 22);
+    return TripFormDialog(
+      title: editing ? s.m393 : s.m386,
+      icon: Icons.directions_bus_outlined,
+      hero: TripHero(
+        figureLabel: s.tripHeroTimes,
+        figure: lastOffset > 0
+            ? '$leaves — ${clockAfter(leaves, lastOffset)}'
+            : leaves,
+        label: inbound ? s.transportInbound : s.transportOutbound,
+        text: [
+          ?workplace?.name,
+          DateFormat('EEEE, d MMMM', locale).format(_date),
+        ].join(' · '),
+        phoneText: [
+          ?workplace?.name,
+          DateFormat('E, d MMMM', locale).format(_date),
+        ].join(' · '),
+        sideLabel: s.m598,
+        side: _seatsText(vehicle),
+      ),
+      saveLabel: editing ? s.m105 : s.m386,
       saving: _saving,
       error: _error,
       onSave: workplaces.isEmpty || vehicles.isEmpty || drivers.isEmpty
@@ -3897,163 +4073,187 @@ class _DriverAssignmentEditorDialogState
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            LayoutBuilder(
-              builder: (context, constraints) => constraints.maxWidth < 600
-                  ? Column(
-                      children: [itinerary, const SizedBox(height: 24), crew],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: itinerary),
-                        const SizedBox(width: 24),
-                        Expanded(child: crew),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 24),
-            TransportFormSection(
-              title: s.transportSchedule,
-              icon: Icons.event_outlined,
-              children: [
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: 'inbound',
-                      icon: const Icon(Icons.north_east_rounded),
-                      label: Text(s.transportInbound),
-                    ),
-                    ButtonSegment(
-                      value: 'outbound',
-                      icon: const Icon(Icons.south_west_rounded),
-                      label: Text(s.transportOutbound),
-                    ),
-                  ],
-                  selected: {_direction},
-                  onSelectionChanged: _saving
-                      ? null
-                      : (value) {
-                          setState(() {
-                            _direction = value.single;
-                            // The workplace changes ends: its minutes start anew.
-                            _workplaceOffset = _direction == 'outbound'
-                                ? 0
-                                : (_stops.isEmpty
-                                      ? 0
-                                      : _stops.last.offsetMinutes);
-                            _suggestShiftTime();
-                          });
-                          _reloadPassengers();
-                        },
-                ),
-                const SizedBox(height: 12),
-                if (_shiftTypeId != null) ...[
-                  _TransportDateField(
-                    label: s.transportShiftDate,
-                    value: _displayDate(_shiftDate),
-                    icon: Icons.calendar_month_outlined,
-                    onTap: _pickShiftDate,
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                Row(
-                  children: [
-                    Expanded(
-                      child: _TransportDateField(
-                        label: s.transportDepartureDate,
-                        value: _displayDate(_date),
-                        icon: Icons.event_outlined,
-                        onTap: _pickDate,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _TransportDateField(
-                        label: s.transportDepartureTime,
-                        value: _time.format(context),
-                        icon: Icons.schedule_outlined,
-                        onTap: _pickTime,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  s.transportScheduleHint,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                if (dayTrips.isNotEmpty) ...[
-                  const SizedBox(height: 14),
-                  Text(s.driverTripsThatDay, style: theme.textTheme.titleSmall),
-                  const SizedBox(height: 6),
-                  for (final trip in dayTrips)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          const Icon(Icons.schedule_outlined, size: 18),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              '${trip.departureDateTime == null ? '—' : TimeOfDay.fromDateTime(trip.departureDateTime!).format(context)} · ${trip.routeName} · ${trip.status.label}',
-                              style: theme.textTheme.bodySmall,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Text(
-                    s.driverTripsSequentialHint,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ],
-              ],
-            ),
-            const SizedBox(height: 20),
-            _passengerPreview(vehicle),
-            const SizedBox(height: 12),
-            TripStopsEditor(
-              controller: widget.controller,
-              id: 'trip',
-              stops: _stops,
-              inbound: _direction != 'outbound',
-              departure: _clockText(_time),
-              workplaceOffsetMinutes: _workplaceOffset,
-              workplaceName: _workplace?.name ?? '',
-              workplaceAddress: _workplaceAddress,
-              enabled:
-                  !_saving &&
-                  widget.assignment?.status !=
-                      DriverAssignmentStatus.inProgress,
-              onChanged: (stops, offset) {
-                setState(() {
-                  _stops = stops;
-                  _workplaceOffset = offset;
-                });
-                _reloadPassengers();
-              },
-            ),
-            if (widget.assignment != null) ...[
-              const SizedBox(height: 16),
-              DropdownButtonFormField<DriverAssignmentStatus>(
-                initialValue: _status,
-                isExpanded: true,
-                decoration: InputDecoration(
-                  labelText: s.m418,
-                  prefixIcon: Icon(_iconForStatus(_status)),
-                ),
-                items: [
-                  for (final status in _statusOptions)
-                    DropdownMenuItem(value: status, child: Text(status.label)),
-                ],
-                onChanged: (value) =>
-                    setState(() => _status = value ?? _status),
-              ),
+            if (editing) ...[_statusTiles(phone), gap],
+            // Side by side only where each column has room for its rows.
+            if (!tripFormIsWide(context)) ...[
+              itinerary,
+              gap,
+              schedule,
+              gap,
+              crew,
+              gap,
+              stops,
+              gap,
+              passengers,
+            ] else ...[
+              TripColumns(left: itinerary, right: crew),
+              gap,
+              schedule,
+              gap,
+              TripColumns(left: stops, right: passengers),
             ],
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The people a trip is going to carry, with the stop and the hour of each.
+class _PassengerListDialog extends StatefulWidget {
+  const _PassengerListDialog({
+    required this.controller,
+    required this.passengers,
+  });
+
+  final AppController controller;
+  final List<TransportPassenger> passengers;
+
+  @override
+  State<_PassengerListDialog> createState() => _PassengerListDialogState();
+}
+
+class _PassengerListDialogState extends State<_PassengerListDialog> {
+  final _search = TextEditingController();
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = S.of(context);
+    final theme = compactSurfaceTheme(Theme.of(context));
+    final words = _search.text.trim().toLowerCase().split(RegExp(r'\s+'));
+    final found = widget.passengers.where((person) {
+      // The login is known for people the app has already seen elsewhere.
+      final text =
+          '${person.fullName} ${widget.controller.knownUser(person.userId)?.login ?? ''} ${person.stopName ?? ''} ${person.workplaceName} ${person.phone ?? ''}'
+              .toLowerCase();
+      return words.every(text.contains);
+    }).toList();
+    return Theme(
+      data: theme,
+      child: Dialog(
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        clipBehavior: Clip.antiAlias,
+        child: SizedBox(
+          width: 520,
+          height: 560,
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 12, 8, 8),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        s.transportPassengersCount(widget.passengers.length),
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => Navigator.pop(context),
+                      tooltip: MaterialLocalizations.of(
+                        context,
+                      ).closeButtonTooltip,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: TextField(
+                  key: const ValueKey('trip-passenger-search'),
+                  controller: _search,
+                  onChanged: (_) => setState(() {}),
+                  textInputAction: TextInputAction.search,
+                  decoration: InputDecoration(
+                    hintText: s.transportPassengerSearch,
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    suffixIcon: _search.text.isEmpty
+                        ? null
+                        : IconButton(
+                            tooltip: s.adminClearSearch,
+                            onPressed: () => setState(_search.clear),
+                            icon: const Icon(Icons.close_rounded),
+                          ),
+                  ),
+                ),
+              ),
+              const Divider(height: 1),
+              Expanded(
+                child: found.isEmpty
+                    ? Center(
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Text(s.m39),
+                        ),
+                      )
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 4,
+                        ),
+                        itemCount: found.length,
+                        separatorBuilder: (_, _) => const Divider(height: 1),
+                        itemBuilder: (context, index) {
+                          final person = found[index];
+                          final user = widget.controller.knownUser(
+                            person.userId,
+                          );
+                          return ListTile(
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 3,
+                            ),
+                            leading: CircleAvatar(
+                              radius: 17,
+                              child: Text(
+                                user?.initials ??
+                                    person.fullName.characters
+                                        .take(1)
+                                        .toString(),
+                                style: theme.textTheme.labelSmall,
+                              ),
+                            ),
+                            title: Text(
+                              person.fullName,
+                              style: theme.textTheme.bodyMedium,
+                            ),
+                            subtitle: Text(
+                              [
+                                if (person.login ?? user?.login
+                                    case final login?)
+                                  '@$login',
+                                switch (person.problem) {
+                                  'stop_not_in_trip' =>
+                                    s.tripPassengerStopElsewhere(
+                                      person.ownStopName ?? '',
+                                    ),
+                                  'no_stop' => s.m493,
+                                  _ => person.stopName ?? s.m493,
+                                },
+                              ].join(' · '),
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: person.problem == null
+                                    ? null
+                                    : theme.colorScheme.error,
+                              ),
+                            ),
+                            trailing: Text(
+                              person.requiredAt,
+                              style: theme.textTheme.labelMedium,
+                            ),
+                          );
+                        },
+                      ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -4080,7 +4280,11 @@ class _TripSeriesEditorDialog extends StatefulWidget {
       _TripSeriesEditorDialogState();
 }
 
-class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
+class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog>
+    with _DriverChoice {
+  @override
+  AppController get _driverSource => widget.controller;
+
   final _formKey = GlobalKey<FormState>();
   bool _saving = false;
   String? _error;
@@ -4095,6 +4299,7 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
   late int _workplaceOffset = widget.series?.workplaceOffsetMinutes ?? 0;
   late String? _shiftTypeId = widget.series?.shiftTypeId;
   late String _direction = widget.series?.transportDirection ?? 'inbound';
+  @override
   late String? _driverId = widget.series?.driverUserId;
   late String? _vehicleId =
       widget.series?.vehicleId ??
@@ -4130,23 +4335,11 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
       entry.key: _clockOf(entry.value),
   };
   late DateTime _validFrom =
-      DateTime.tryParse(widget.series?.validFrom ?? '') ?? _today;
+      DateTime.tryParse(widget.series?.validFrom ?? '') ?? startOfToday();
   late DateTime? _validUntil = DateTime.tryParse(
     widget.series?.validUntil ?? '',
   );
-  // Read from the server when the dialog opens: the page keeps no list of
-  // the staff to pick the drivers from.
-  List<AppUser> _availableDrivers = const [];
-  bool _driversLoaded = false;
-
-  static DateTime get _today {
-    final now = DateTime.now();
-    return DateTime(now.year, now.month, now.day);
-  }
-
-  Workplace? get _workplace => widget.controller.workplaces
-      .where((item) => item.id == _workplaceId)
-      .firstOrNull;
+  Workplace? get _workplace => widget.controller.workplaceById(_workplaceId);
 
   @override
   void dispose() {
@@ -4171,18 +4364,6 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
   void initState() {
     super.initState();
     _loadDrivers();
-  }
-
-  Future<void> _loadDrivers() async {
-    final drivers = await widget.controller.activeDrivers();
-    if (!mounted) return;
-    setState(() {
-      _availableDrivers = drivers;
-      _driversLoaded = true;
-      if (!drivers.any((item) => item.id == _driverId)) {
-        _driverId = drivers.firstOrNull?.id;
-      }
-    });
   }
 
   void _selectWorkplace(String? value) {
@@ -4234,7 +4415,7 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
   }
 
   Future<void> _pickValidUntil() async {
-    final today = _today;
+    final today = startOfToday();
     final value = await showAppDatePicker(
       context: context,
       initialDate:
@@ -4247,7 +4428,7 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
 
   /// The first and the last day that can be given a time of its own.
   (DateTime, DateTime) get _specialRange {
-    final today = _today;
+    final today = startOfToday();
     final first = _validFrom.isAfter(today) ? _validFrom : today;
     return (
       first,
@@ -4342,8 +4523,8 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
       serviceDayOffset: _dayOffset,
       workplaceOffsetMinutes: _workplaceOffset,
       stops: _stops,
-      validFrom: _isoDate(_validFrom),
-      validUntil: _validUntil == null ? null : _isoDate(_validUntil!),
+      validFrom: dateOnly(_validFrom),
+      validUntil: _validUntil == null ? null : dateOnly(_validUntil!),
     );
     final success = widget.series == null
         ? await widget.controller.createTripSeries(input)
@@ -4359,13 +4540,156 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
     }
   }
 
+  void _toggleDay(int weekday) => setState(() {
+    _daysChosen = true;
+    if (!_weekdays.contains(weekday)) {
+      _weekdays.add(weekday);
+    } else if (_weekdays.length > 1) {
+      // A trip runs on one day at least.
+      _weekdays.remove(weekday);
+    }
+  });
+
+  void _setDirection(String value) => setState(() {
+    _direction = value;
+    // The workplace changes ends: its minutes start anew.
+    _workplaceOffset = _direction == 'outbound'
+        ? 0
+        : (_stops.isEmpty ? 0 : _stops.last.offsetMinutes);
+  });
+
+  /// One day of the week. Pressing it turns the trip on or off for that
+  /// day; pressing its time gives the day a time of its own, which the mark
+  /// beside the name of the day takes back.
+  Widget _dayTile(int weekday, int dayOffset) {
+    final s = S.of(context);
+    final colors = Theme.of(context).colorScheme;
+    final on = _weekdays.contains(weekday);
+    final time = _dayTimes[weekday] ?? _time;
+    final own = on && time != _time;
+    String short(int day) =>
+        capitalized(_weekdayName(context, day, short: true));
+    return Material(
+      color: on ? colors.primary.withValues(alpha: .08) : colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: on ? colors.primary : colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        key: ValueKey('series-weekday-$weekday'),
+        onTap: _saving ? null : () => _toggleDay(weekday),
+        child: Padding(
+          padding: const EdgeInsets.all(6),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                height: 28,
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          // With a day between them, the day the trip
+                          // leaves on follows the shift day.
+                          dayOffset == 0
+                              ? short(weekday)
+                              : '${short(weekday)} → ${short((weekday - 1 + dayOffset) % 7 + 1)}',
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: on ? FontWeight.w700 : FontWeight.w600,
+                            color: on
+                                ? colors.primary
+                                : colors.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (own)
+                      IconButton(
+                        key: ValueKey('series-day-reset-$weekday'),
+                        tooltip: s.tripSeriesDayReset,
+                        onPressed: () =>
+                            setState(() => _dayTimes.remove(weekday)),
+                        iconSize: 16,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 28,
+                          height: 28,
+                        ),
+                        // No wider than it is drawn: the name of the day
+                        // needs the room of a narrow tile.
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                        ),
+                        color: colors.primary,
+                        icon: const Icon(Icons.restart_alt),
+                      ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 2),
+              if (on)
+                Material(
+                  color: own ? colors.primary : colors.surface,
+                  borderRadius: BorderRadius.circular(9),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    key: ValueKey('series-day-time-$weekday'),
+                    onTap: () => _pickDayTime(weekday),
+                    child: SizedBox(
+                      height: 36,
+                      width: double.infinity,
+                      child: Center(
+                        child: Text(
+                          _clockText(time),
+                          maxLines: 1,
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: own ? FontWeight.w700 : FontWeight.w600,
+                            color: own ? colors.onPrimary : colors.onSurface,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                )
+              else
+                SizedBox(
+                  height: 36,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        s.tripSeriesDayOff,
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 14,
+                          color: colors.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final s = S.of(context);
-    final theme = Theme.of(context);
-    final muted = theme.textTheme.bodySmall?.copyWith(
-      color: theme.colorScheme.onSurfaceVariant,
-    );
+    final colors = Theme.of(context).colorScheme;
+    final phone = tripFormIsPhone(context);
+    // Room for two columns, and for a note beside a heading.
+    final wide = tripFormIsWide(context);
+    final locale = Localizations.localeOf(context).languageCode;
+    final muted = tripHintText(colors);
     final workplaces = widget.controller.workplaces;
     final vehicles = widget.controller.vehicles
         .where((item) => item.isActive)
@@ -4373,6 +4697,8 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
     final drivers = _availableDrivers;
     // Not said while the drivers are still being read.
     final noDrivers = _driversLoaded && drivers.isEmpty;
+    final workplace = _workplace;
+    final inbound = _direction != 'outbound';
     final days = _weekdays.toList()..sort();
     final dayOffset = _dayOffset;
     final specialDates =
@@ -4382,149 +4708,313 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
             )
             .toList()
           ..sort();
-    final itinerary = TransportFormSection(
+
+    final itinerary = TripSection(
       title: s.transportItinerary,
-      icon: Icons.route_outlined,
       children: [
-        TextFormField(
-          key: const ValueKey('series-name'),
-          controller: _name,
-          enabled: !_saving,
-          validator: (value) =>
-              (value?.trim().length ?? 0) < 2 ? s.tripNameRequired : null,
-          decoration: InputDecoration(
-            labelText: s.tripName,
-            hintText: s.tripNameHint,
-            prefixIcon: const Icon(Icons.label_outline_rounded),
+        TripLabeled(
+          label: s.tripName,
+          child: TextFormField(
+            key: const ValueKey('series-name'),
+            controller: _name,
+            enabled: !_saving,
+            style: tripFieldText,
+            validator: (value) =>
+                (value?.trim().length ?? 0) < 2 ? s.tripNameRequired : null,
+            decoration: InputDecoration(hintText: s.tripNameHint),
           ),
         ),
-        const SizedBox(height: 12),
-        TransportSearchField(
+        tripWorkplaceField(
+          context,
           key: const ValueKey('series-workplace'),
-          label: s.tripWorkplace,
-          hint: s.tripWorkplaceSearch,
-          icon: Icons.factory_outlined,
+          workplaces: workplaces,
           value: _workplaceId,
-          requiredMessage: s.tripWorkplaceRequired,
-          choices: [
-            for (final item in workplaces)
-              TransportChoice(
-                id: item.id,
-                title: item.name,
-                subtitle: [item.address, item.city]
-                    .whereType<String>()
-                    .where((part) => part.isNotEmpty)
-                    .join(', '),
-                icon: Icons.factory_outlined,
-              ),
-          ],
           onChanged: _saving ? null : _selectWorkplace,
         ),
-        const SizedBox(height: 12),
-        TransportSearchField(
+        _shiftField(
+          context,
           key: const ValueKey('series-shift'),
-          label: s.m411,
-          hint: s.adminShiftSearch,
-          icon: Icons.schedule_outlined,
-          value: _shiftTypeId ?? '',
-          choices: [
-            TransportChoice(
-              id: '',
-              title: s.m412,
-              icon: Icons.remove_circle_outline,
-            ),
-            for (final shift in widget.controller.shiftTypes)
-              if (shift.active &&
-                  (shift.workplaceId == null ||
-                      shift.workplaceId == _workplaceId))
-                TransportChoice(
-                  id: shift.id,
-                  title: shift.name,
-                  subtitle:
-                      '${shift.scheduleLabel} · ${shift.workplaceId == null ? s.transportAnyWorkplace : _workplace?.name ?? ''}',
-                  searchText: shift.code,
-                  icon: Icons.schedule_outlined,
-                ),
-          ],
+          controller: widget.controller,
+          workplaceId: _workplaceId,
+          value: _shiftTypeId,
           onChanged: _saving || _workplaceId == null
               ? null
-              : (value) =>
-                    setState(() => _selectShift(value.isEmpty ? null : value)),
+              : (value) => setState(() => _selectShift(value)),
         ),
       ],
     );
-    final crew = TransportFormSection(
+    final crew = TripSection(
       title: s.transportCrew,
-      icon: Icons.directions_bus_outlined,
       children: [
-        TransportSearchField(
+        tripDriverField(
+          context,
           key: const ValueKey('series-driver'),
-          label: s.m177,
-          hint: s.transportDriverSearch,
-          icon: Icons.person_outline_rounded,
+          drivers: drivers,
           value: _driverId,
-          requiredMessage: s.m407,
-          choices: [
-            for (final driver in drivers)
-              TransportChoice(
-                id: driver.id,
-                title: driver.displayName,
-                subtitle:
-                    '@${driver.login}${driver.city == null ? '' : ' · ${driver.city}'}',
-                searchText: driver.city ?? '',
-                icon: Icons.person_outline_rounded,
-              ),
-          ],
+          noDrivers: noDrivers,
           onChanged: _saving
               ? null
               : (value) => setState(() => _driverId = value),
         ),
-        SizedBox(
-          height: 44,
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              noDrivers ? s.m408 : s.transportDriversHint,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: noDrivers
-                    ? theme.colorScheme.error
-                    : theme.colorScheme.onSurfaceVariant,
-              ),
-            ),
-          ),
-        ),
-        TransportSearchField(
+        tripVehicleField(
+          context,
           key: const ValueKey('series-vehicle'),
-          label: s.m409,
-          hint: s.transportVehicleSearch,
-          icon: Icons.directions_bus_outlined,
+          vehicles: vehicles,
           value: _vehicleId,
-          requiredMessage: s.m410,
-          choices: [
-            for (final item in vehicles)
-              TransportChoice(
-                id: item.id,
-                title: item.displayName,
-                subtitle: s.vehicleDetails(
-                  _vehicleKindLabel(context, item.kind),
-                  item.capacity,
-                ),
-                searchText: item.kind,
-                icon: Icons.directions_bus_outlined,
-              ),
-          ],
+          withPlate: !phone,
           onChanged: _saving
               ? null
               : (value) => setState(() => _vehicleId = value),
         ),
+        TripLabeled(
+          label: s.m98,
+          child: TripSwitch<String>(
+            key: const ValueKey('series-direction'),
+            value: _direction,
+            options: [
+              ('inbound', s.transportInbound),
+              ('outbound', s.transportOutbound),
+            ],
+            onChanged: _saving ? null : _setDirection,
+          ),
+        ),
       ],
     );
-    return TransportEditorDialog(
+
+    Widget week(List<int> weekdays, int places) => Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (var index = 0; index < places; index++) ...[
+          if (index > 0) const SizedBox(width: 8),
+          Expanded(
+            child: index < weekdays.length
+                ? _dayTile(weekdays[index], dayOffset)
+                : const SizedBox.shrink(),
+          ),
+        ],
+      ],
+    );
+    final usualTime = TripLabeled(
+      label: s.tripSeriesUsualTime,
+      child: TripOpener(
+        key: const ValueKey('series-time'),
+        icon: Icons.schedule_outlined,
+        text: _clockText(_time),
+        strong: true,
+        onTap: _pickTime,
+      ),
+    );
+    final validFrom = TripLabeled(
+      label: s.tripSeriesValidFrom,
+      child: TripOpener(
+        key: const ValueKey('series-valid-from'),
+        icon: phone ? null : Icons.calendar_month_outlined,
+        text: _displayDate(_validFrom),
+        onTap: _pickValidFrom,
+      ),
+    );
+    final validUntil = TripLabeled(
+      label: s.tripSeriesValidUntil,
+      child: TripOpener(
+        key: const ValueKey('series-valid-until'),
+        icon: phone ? null : Icons.calendar_month_outlined,
+        text: _validUntil == null
+            ? s.tripSeriesNoEnd
+            : _displayDate(_validUntil!),
+        muted: _validUntil == null,
+        onTap: _pickValidUntil,
+        trailing: _validUntil == null
+            ? null
+            : IconButton(
+                key: const ValueKey('series-valid-until-clear'),
+                tooltip: s.tripSeriesNoEnd,
+                onPressed: () => setState(() => _validUntil = null),
+                iconSize: 18,
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 44,
+                  height: 44,
+                ),
+                color: colors.onSurfaceVariant,
+                icon: const Icon(Icons.close_rounded),
+              ),
+      ),
+    );
+    final timetable = TripSection(
+      title: s.tripColumnDays,
+      trailing: wide
+          ? Text(
+              s.tripSeriesTilesHint,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
+            )
+          : null,
+      children: [
+        if (!wide) Text(s.tripSeriesTilesHint, style: muted),
+        if (phone) ...[
+          week(const [1, 2, 3, 4], 4),
+          week(const [5, 6, 7], 4),
+          usualTime,
+          TripFieldRow(gap: 10, children: [validFrom, validUntil]),
+        ] else ...[
+          week(const [1, 2, 3, 4, 5, 6, 7], 7),
+          TripFieldRow(children: [usualTime, validFrom, validUntil]),
+        ],
+        if (dayOffset != 0)
+          Text(
+            dayOffset > 0 ? s.tripSeriesNextDay : s.tripSeriesPreviousDay,
+            key: const ValueKey('series-day-offset'),
+            style: muted,
+          ),
+      ],
+    );
+
+    final stops = TripStopsEditor(
+      controller: widget.controller,
+      id: 'series',
+      hint: s.tripSeriesStopsShiftHint,
+      stops: _stops,
+      inbound: inbound,
+      departure: _clockText(_time),
+      workplaceOffsetMinutes: _workplaceOffset,
+      workplaceName: workplace?.name ?? '',
+      workplaceAddress: [
+        workplace?.address,
+        workplace?.city,
+      ].whereType<String>().where((part) => part.isNotEmpty).join(', '),
+      enabled: !_saving,
+      onChanged: (stops, offset) => setState(() {
+        _stops = stops;
+        _workplaceOffset = offset;
+      }),
+    );
+
+    Widget specialRow(int index, String date) {
+      final time = _dateTimes[date];
+      return Container(
+        constraints: const BoxConstraints(minHeight: 52),
+        decoration: index == 0
+            ? null
+            : BoxDecoration(
+                border: Border(
+                  top: BorderSide(color: tripFormHairline(colors)),
+                ),
+              ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                DateFormat('d MMMM, EEEE', locale).format(DateTime.parse(date)),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w500,
+                  color: colors.onSurface,
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            // The mark opens the choice of another time for the date.
+            InkWell(
+              key: ValueKey('series-date-$date'),
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => _editSpecialDay(date),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 44),
+                child: Center(
+                  widthFactor: 1,
+                  child: TripPill(
+                    text: time == null
+                        ? s.tripSeriesNoTrip
+                        : s.tripSeriesLeavesAt(_clockText(time)),
+                    fill: time == null
+                        ? colors.errorContainer
+                        : colors.primaryContainer,
+                    color: time == null
+                        ? colors.onErrorContainer
+                        : colors.onPrimaryContainer,
+                  ),
+                ),
+              ),
+            ),
+            IconButton(
+              key: ValueKey('series-date-remove-$date'),
+              tooltip: s.m59,
+              onPressed: () => setState(() => _dateTimes.remove(date)),
+              iconSize: 18,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              color: colors.onSurfaceVariant,
+              icon: const Icon(Icons.close_rounded),
+            ),
+          ],
+        ),
+      );
+    }
+
+    final special = Column(
+      key: const ValueKey('series-special-dates'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        TripSectionHeading(
+          s.tripSeriesExceptions,
+          trailing: specialDates.isEmpty
+              ? null
+              : Text(
+                  '${specialDates.length}',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: colors.onSurface,
+                  ),
+                ),
+        ),
+        const SizedBox(height: 10),
+        if (specialDates.isEmpty)
+          Text(s.tripSeriesExceptionsHint, style: muted)
+        else
+          TripBox(
+            padding: const EdgeInsets.fromLTRB(14, 6, 8, 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (index, date) in specialDates.indexed)
+                  specialRow(index, date),
+              ],
+            ),
+          ),
+        const SizedBox(height: 10),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: TripAddButton(
+            key: const ValueKey('series-add-date'),
+            label: s.tripSeriesAddDate,
+            wide: phone,
+            onPressed: _firstSpecialDay() == null
+                ? null
+                : () => _editSpecialDay(),
+          ),
+        ),
+      ],
+    );
+
+    const gap = SizedBox(height: 22);
+    return TripFormDialog(
       title: widget.series == null ? s.tripSeriesNew : s.tripSeriesSettings,
-      subtitle: s.tripSeriesHint,
-      icon: Icons.event_repeat_rounded,
+      icon: Icons.repeat_rounded,
+      above: widget.header,
+      hero: TripHero(
+        figureLabel: s.tripSeriesHeroTime,
+        figure: _clockText(_time),
+        label: inbound ? s.transportInbound : s.transportOutbound,
+        text: [?workplace?.name, _weekdayRuns(context, days)].join(' · '),
+        sideLabel: s.tripValidity,
+        side: tripValidityWords(context, _validFrom, _validUntil),
+      ),
+      saveLabel: widget.series == null ? s.issueCreateTrip : s.m105,
       saving: _saving,
       error: _error,
       onSave: workplaces.isEmpty || vehicles.isEmpty || drivers.isEmpty
@@ -4535,272 +5025,15 @@ class _TripSeriesEditorDialogState extends State<_TripSeriesEditorDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            if (widget.header case final header?) ...[
-              header,
-              const SizedBox(height: 20),
-            ],
-            LayoutBuilder(
-              builder: (context, constraints) => constraints.maxWidth < 600
-                  ? Column(
-                      children: [itinerary, const SizedBox(height: 24), crew],
-                    )
-                  : Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Expanded(child: itinerary),
-                        const SizedBox(width: 24),
-                        Expanded(child: crew),
-                      ],
-                    ),
-            ),
-            const SizedBox(height: 24),
-            TransportFormSection(
-              title: s.transportSchedule,
-              icon: Icons.event_repeat_rounded,
-              children: [
-                SegmentedButton<String>(
-                  showSelectedIcon: false,
-                  segments: [
-                    ButtonSegment(
-                      value: 'inbound',
-                      icon: const Icon(Icons.north_east_rounded),
-                      label: Text(s.transportInbound),
-                    ),
-                    ButtonSegment(
-                      value: 'outbound',
-                      icon: const Icon(Icons.south_west_rounded),
-                      label: Text(s.transportOutbound),
-                    ),
-                  ],
-                  selected: {_direction},
-                  onSelectionChanged: _saving
-                      ? null
-                      : (value) => setState(() {
-                          _direction = value.single;
-                          // The workplace changes ends: its minutes start anew.
-                          _workplaceOffset = _direction == 'outbound'
-                              ? 0
-                              : (_stops.isEmpty
-                                    ? 0
-                                    : _stops.last.offsetMinutes);
-                        }),
-                ),
-                const SizedBox(height: 16),
-                Text(s.tripSeriesDays, style: theme.textTheme.labelLarge),
-                const SizedBox(height: 2),
-                Text(s.tripSeriesDaysHint, style: muted),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    for (var weekday = 1; weekday <= 7; weekday++)
-                      FilterChip(
-                        key: ValueKey('series-weekday-$weekday'),
-                        label: Text(
-                          _weekdayName(context, weekday, short: true),
-                        ),
-                        selected: _weekdays.contains(weekday),
-                        onSelected: _saving
-                            ? null
-                            : (selected) => setState(() {
-                                _daysChosen = true;
-                                if (selected) {
-                                  _weekdays.add(weekday);
-                                } else if (_weekdays.length > 1) {
-                                  // A trip runs on one day at least.
-                                  _weekdays.remove(weekday);
-                                }
-                              }),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 16),
-                _TransportDateField(
-                  key: const ValueKey('series-time'),
-                  label: s.tripSeriesUsualTime,
-                  value: _clockText(_time),
-                  icon: Icons.schedule_outlined,
-                  onTap: _pickTime,
-                ),
-                if (dayOffset != 0) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    dayOffset > 0
-                        ? s.tripSeriesNextDay
-                        : s.tripSeriesPreviousDay,
-                    key: const ValueKey('series-day-offset'),
-                    style: muted,
-                  ),
+          children: !wide
+              ? [itinerary, gap, crew, gap, timetable, gap, stops, gap, special]
+              : [
+                  TripColumns(left: itinerary, right: crew),
+                  gap,
+                  timetable,
+                  gap,
+                  TripColumns(left: stops, right: special),
                 ],
-                const SizedBox(height: 16),
-                Text(s.tripSeriesTimes, style: theme.textTheme.labelLarge),
-                const SizedBox(height: 2),
-                Text(s.tripSeriesTimesHint, style: muted),
-                const SizedBox(height: 4),
-                for (final weekday in days)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            // With a day between them, the day the trip
-                            // leaves on follows the shift day.
-                            dayOffset == 0
-                                ? _weekdayName(context, weekday)
-                                : '${_weekdayName(context, weekday)} → ${_weekdayName(context, (weekday - 1 + dayOffset) % 7 + 1, short: true)}',
-                            style: theme.textTheme.bodyMedium,
-                          ),
-                        ),
-                        OutlinedButton(
-                          key: ValueKey('series-day-time-$weekday'),
-                          onPressed: () => _pickDayTime(weekday),
-                          child: Text(_clockText(_dayTimes[weekday] ?? _time)),
-                        ),
-                        SizedBox(
-                          width: 44,
-                          child: (_dayTimes[weekday] ?? _time) == _time
-                              ? null
-                              : IconButton(
-                                  key: ValueKey('series-day-reset-$weekday'),
-                                  tooltip: s.tripSeriesDayReset,
-                                  onPressed: () =>
-                                      setState(() => _dayTimes.remove(weekday)),
-                                  icon: const Icon(Icons.restart_alt, size: 20),
-                                ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 16),
-                Row(
-                  children: [
-                    Expanded(
-                      child: _TransportDateField(
-                        key: const ValueKey('series-valid-from'),
-                        label: s.tripSeriesValidFrom,
-                        value: _displayDate(_validFrom),
-                        icon: Icons.event_outlined,
-                        onTap: _pickValidFrom,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _TransportDateField(
-                        key: const ValueKey('series-valid-until'),
-                        label: s.tripSeriesValidUntil,
-                        value: _validUntil == null
-                            ? s.tripSeriesNoEnd
-                            : _displayDate(_validUntil!),
-                        icon: Icons.event_busy_outlined,
-                        onTap: _pickValidUntil,
-                      ),
-                    ),
-                  ],
-                ),
-                if (_validUntil != null)
-                  Align(
-                    alignment: Alignment.centerRight,
-                    child: TextButton.icon(
-                      key: const ValueKey('series-valid-until-clear'),
-                      onPressed: () => setState(() => _validUntil = null),
-                      icon: const Icon(Icons.close_rounded, size: 18),
-                      label: Text(s.tripSeriesNoEnd),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Card(
-              color: theme.colorScheme.surfaceContainerLow,
-              child: ExpansionTile(
-                key: const ValueKey('series-special-dates'),
-                initiallyExpanded: _dateTimes.isNotEmpty,
-                shape: const Border(),
-                collapsedShape: const Border(),
-                leading: Icon(
-                  Icons.edit_calendar_outlined,
-                  color: theme.colorScheme.primary,
-                ),
-                title: Text(
-                  specialDates.isEmpty
-                      ? s.tripSeriesExceptions
-                      : '${s.tripSeriesExceptions}: ${specialDates.length}',
-                  style: theme.textTheme.titleSmall,
-                ),
-                subtitle: Text(
-                  s.tripSeriesExceptionsHint,
-                  style: theme.textTheme.bodySmall,
-                ),
-                childrenPadding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-                children: [
-                  for (final date in specialDates)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(vertical: 3),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              _dayLabel(context, DateTime.parse(date)),
-                              style: theme.textTheme.bodyMedium,
-                            ),
-                          ),
-                          OutlinedButton(
-                            key: ValueKey('series-date-$date'),
-                            onPressed: () => _editSpecialDay(date),
-                            child: Text(
-                              _dateTimes[date] == null
-                                  ? s.tripSeriesNoTrip
-                                  : _clockText(_dateTimes[date]!),
-                            ),
-                          ),
-                          IconButton(
-                            key: ValueKey('series-date-remove-$date'),
-                            tooltip: s.m59,
-                            onPressed: () =>
-                                setState(() => _dateTimes.remove(date)),
-                            icon: const Icon(Icons.close_rounded, size: 20),
-                          ),
-                        ],
-                      ),
-                    ),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      key: const ValueKey('series-add-date'),
-                      onPressed: _firstSpecialDay() == null
-                          ? null
-                          : () => _editSpecialDay(),
-                      icon: const Icon(Icons.add_rounded, size: 18),
-                      label: Text(s.tripSeriesAddDate),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            TripStopsEditor(
-              controller: widget.controller,
-              id: 'series',
-              hint: s.tripSeriesStopTimesHint,
-              stops: _stops,
-              inbound: _direction != 'outbound',
-              departure: _clockText(_time),
-              workplaceOffsetMinutes: _workplaceOffset,
-              workplaceName: _workplace?.name ?? '',
-              workplaceAddress: [
-                _workplace?.address,
-                _workplace?.city,
-              ].whereType<String>().where((part) => part.isNotEmpty).join(', '),
-              enabled: !_saving,
-              onChanged: (stops, offset) => setState(() {
-                _stops = stops;
-                _workplaceOffset = offset;
-              }),
-            ),
-          ],
         ),
       ),
     );
@@ -4926,6 +5159,79 @@ class _SpecialDayDialogState extends State<_SpecialDayDialog> {
   }
 }
 
+/// The field the shift of the passengers is chosen in: a shift of the
+/// workplace, or none.
+Widget _shiftField(
+  BuildContext context, {
+  required Key key,
+  required AppController controller,
+  required String? workplaceId,
+  required String? value,
+  required ValueChanged<String?>? onChanged,
+}) {
+  final s = S.of(context);
+  final workplace = controller.workplaceById(workplaceId);
+  final chosen = controller.shiftTypes
+      .where((type) => type.id == value)
+      .firstOrNull;
+  final summary = chosen == null
+      ? null
+      : '${chosen.name} · ${shiftHours(chosen)}';
+  return TripLabeled(
+    label: s.m411,
+    child: TripChoiceField(
+      key: key,
+      title: s.m411,
+      searchHint: s.adminShiftSearch,
+      icon: Icons.schedule_outlined,
+      value: value ?? '',
+      text: summary,
+      // A shift that is no longer offered is still named.
+      placeholder: summary,
+      choices: [
+        TransportChoice(
+          id: '',
+          title: s.m412,
+          icon: Icons.remove_circle_outline,
+        ),
+        for (final shift in controller.shiftTypes)
+          if (shift.active &&
+              (shift.workplaceId == null || shift.workplaceId == workplaceId))
+            TransportChoice(
+              id: shift.id,
+              title: shift.name,
+              subtitle:
+                  '${shift.scheduleLabel} · ${shift.workplaceId == null ? s.transportAnyWorkplace : workplace?.name ?? ''}',
+              searchText: shift.code,
+              icon: Icons.schedule_outlined,
+            ),
+      ],
+      onChanged: onChanged == null
+          ? null
+          : (id) => onChanged(id.isEmpty ? null : id),
+    ),
+  );
+}
+
+/// The days of a trip as runs of weekdays, such as `Пн–Пт, Вс`.
+String _weekdayRuns(BuildContext context, List<int> days) {
+  String short(int day) => capitalized(_weekdayName(context, day, short: true));
+  final runs = <String>[];
+  for (var first = 0; first < days.length;) {
+    var last = first;
+    while (last + 1 < days.length && days[last + 1] == days[last] + 1) {
+      last++;
+    }
+    runs.add(switch (last - first) {
+      0 => short(days[first]),
+      1 => '${short(days[first])}, ${short(days[last])}',
+      _ => '${short(days[first])}–${short(days[last])}',
+    });
+    first = last + 1;
+  }
+  return runs.join(', ');
+}
+
 class _TransportDateField extends StatelessWidget {
   const _TransportDateField({
     super.key,
@@ -4968,9 +5274,6 @@ IconData _iconForStatus(DriverAssignmentStatus status) => switch (status) {
 TimeOfDay? _timeFrom(DateTime? value) =>
     value == null ? null : TimeOfDay(hour: value.hour, minute: value.minute);
 
-String _isoDate(DateTime value) =>
-    '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
-
 String _displayDate(DateTime value) =>
     '${value.day.toString().padLeft(2, '0')}.${value.month.toString().padLeft(2, '0')}.${value.year}';
 
@@ -4995,7 +5298,7 @@ String _weekdayName(BuildContext context, int weekday, {bool short = false}) {
   final day = DateTime(2024, 1, weekday);
   if (short) return DateFormat.E(locale).format(day);
   final name = DateFormat.EEEE(locale).format(day);
-  return name.isEmpty ? name : name[0].toUpperCase() + name.substring(1);
+  return capitalized(name);
 }
 
 /// A date with its weekday, such as `чт, 08.10.2026`.

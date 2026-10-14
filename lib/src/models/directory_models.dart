@@ -1,3 +1,5 @@
+import 'json_values.dart';
+
 class DirectoryRole {
   const DirectoryRole({
     required this.id,
@@ -125,26 +127,26 @@ class DirectoryPerson {
       DirectoryPerson(
         id: json['id']?.toString() ?? '',
         fullName: json['fullName']?.toString() ?? '',
-        phone: _optionalString(json['phone']),
-        email: _optionalString(json['email']),
-        avatarUrl: _optionalString(json['avatarUrl']),
-        roles: _objectList(
+        phone: textOrNull(json['phone']),
+        email: textOrNull(json['email']),
+        avatarUrl: textOrNull(json['avatarUrl']),
+        roles: objectList(
           json['roles'],
         ).map(DirectoryRole.fromJson).toList(growable: false),
-        workplaceId: _optionalString(json['workplaceId']),
-        workplaceCode: _optionalString(json['workplaceCode']),
-        workplaceName: _optionalString(json['workplaceName']),
-        routeId: _optionalString(json['routeId']),
-        routeCode: _optionalString(json['routeCode']),
-        routeName: _optionalString(json['routeName']),
-        address: _optionalString(json['address']),
-        city: _optionalString(json['city']),
+        workplaceId: textOrNull(json['workplaceId']),
+        workplaceCode: textOrNull(json['workplaceCode']),
+        workplaceName: textOrNull(json['workplaceName']),
+        routeId: textOrNull(json['routeId']),
+        routeCode: textOrNull(json['routeCode']),
+        routeName: textOrNull(json['routeName']),
+        address: textOrNull(json['address']),
+        city: textOrNull(json['city']),
         boardingStop: json['boardingStop'] is Map
             ? DirectoryBoardingStop.fromJson(
                 Map<String, dynamic>.from(json['boardingStop'] as Map),
               )
             : null,
-        shiftsToday: _objectList(
+        shiftsToday: objectList(
           json['shiftsToday'],
         ).map(DirectoryShift.fromJson).toList(growable: false),
         isSelf: json['isSelf'] as bool? ?? false,
@@ -169,7 +171,7 @@ class DirectoryBoardingStop {
       DirectoryBoardingStop(
         name: json['name']?.toString() ?? '',
         address: json['address']?.toString() ?? '',
-        city: _optionalString(json['city']),
+        city: textOrNull(json['city']),
       );
 }
 
@@ -187,7 +189,7 @@ class DirectoryFeed {
   factory DirectoryFeed.fromJson(Map<String, dynamic> json) => DirectoryFeed(
     generatedAt: json['generatedAt']?.toString() ?? '',
     date: json['date']?.toString() ?? '',
-    items: _objectList(
+    items: objectList(
       json['items'],
     ).map(DirectoryPerson.fromJson).toList(growable: false),
   );
@@ -299,7 +301,7 @@ class DirectoryGroupCount {
           (category) => category.name == json['category'],
           orElse: () => DirectoryGroupCategory.other,
         ),
-        workplaceName: _optionalString(json['workplaceName']),
+        workplaceName: textOrNull(json['workplaceName']),
         count: (json['count'] as num?)?.toInt() ?? 0,
       );
 }
@@ -331,7 +333,7 @@ class DirectoryPage {
   final List<DirectoryGroupCount> groups;
 
   factory DirectoryPage.fromJson(Map<String, dynamic> json) {
-    final items = _objectList(
+    final items = objectList(
       json['items'],
     ).map(DirectoryPerson.fromJson).toList(growable: false);
     return DirectoryPage(
@@ -341,21 +343,9 @@ class DirectoryPage {
       nextCursor: json['nextCursor'] as String?,
       page: (json['page'] as num?)?.toInt() ?? 1,
       pages: (json['pages'] as num?)?.toInt() ?? 1,
-      groups: _objectList(
+      groups: objectList(
         json['groups'],
       ).map(DirectoryGroupCount.fromJson).toList(growable: false),
     );
   }
-}
-
-List<Map<String, dynamic>> _objectList(Object? value) => value is List
-    ? value
-          .whereType<Map>()
-          .map((item) => Map<String, dynamic>.from(item))
-          .toList(growable: false)
-    : const [];
-
-String? _optionalString(Object? value) {
-  final text = value?.toString().trim();
-  return text == null || text.isEmpty ? null : text;
 }

@@ -519,10 +519,7 @@ class _DashboardShellState extends State<DashboardShell> {
                     },
                     onToggle: () =>
                         setState(() => _sidebarExpanded = !extended),
-                    accountMenu: _AccountMenu(
-                      controller: widget.controller,
-                      compact: !extended,
-                    ),
+                    accountMenu: _AccountMenu(controller: widget.controller),
                   ),
                 ),
               ),
@@ -614,10 +611,9 @@ class _Destination {
 }
 
 class _AccountMenu extends StatelessWidget {
-  const _AccountMenu({required this.controller, this.compact = false});
+  const _AccountMenu({required this.controller});
 
   final AppController controller;
-  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -759,11 +755,10 @@ class _AccountMenu extends StatelessWidget {
         ),
       ],
       child: Padding(
-        padding: EdgeInsets.symmetric(horizontal: compact ? 0 : 4, vertical: 8),
+        // Always laid out whole: the folded panel covers all but the
+        // picture.
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
         child: Row(
-          mainAxisAlignment: compact
-              ? MainAxisAlignment.center
-              : MainAxisAlignment.start,
           children: [
             CircleAvatar(
               radius: 18,
@@ -777,31 +772,29 @@ class _AccountMenu extends StatelessWidget {
                     )
                   : null,
             ),
-            if (!compact) ...[
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      user.displayName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.labelLarge,
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      role,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ],
-                ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    user.displayName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.labelLarge,
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    role,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
               ),
-              const Icon(Icons.unfold_more_rounded, size: 18),
-            ],
+            ),
+            const Icon(Icons.unfold_more_rounded, size: 18),
           ],
         ),
       ),
@@ -869,104 +862,176 @@ class _DashboardSidebar extends StatelessWidget {
   final VoidCallback onToggle;
   final Widget accountMenu;
 
+  // The panel itself moves between its two widths, and everything in it
+  // moves with it: the icons slide to their places while the words beside
+  // them are uncovered, instead of one layout replacing the other at once.
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(end: extended ? 1 : 0),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 320),
+    curve: Curves.easeInOutCubic,
+    builder: (context, open, _) => _panel(context, open),
+  );
+
+  /// The panel [open] of the way from folded (0) to full width (1).
+  Widget _panel(BuildContext context, double open) {
     final colors = Theme.of(context).colorScheme;
     final s = S.of(context);
-    return AnimatedSize(
-      duration: MediaQuery.disableAnimationsOf(context)
-          ? Duration.zero
-          : const Duration(milliseconds: 200),
-      curve: Curves.easeOutCubic,
-      alignment: Alignment.topLeft,
-      child: SizedBox(
-        width: extended ? 240 : 76,
-        child: Material(
-          color: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-            side: BorderSide(
-              color: colors.outlineVariant.withValues(alpha: .45),
+    double between(double folded, double full) =>
+        folded + (full - folded) * open;
+    return SizedBox(
+      width: between(76, 240),
+      child: Material(
+        color: colors.surface,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(22),
+          side: BorderSide(color: colors.outlineVariant.withValues(alpha: .45)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: EdgeInsets.fromLTRB(between(21, 18), 20, 0, 18),
+              child: _Uncovered(
+                shown: between(34, 204),
+                width: 204,
+                child: const Align(
+                  alignment: Alignment.centerLeft,
+                  child: BcLogo(size: 34),
+                ),
+              ),
             ),
-          ),
-          clipBehavior: Clip.antiAlias,
-          child: Column(
-            children: [
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  extended ? 18 : 0,
-                  20,
-                  extended ? 18 : 0,
-                  18,
+            Expanded(
+              child: ListView(
+                key: const ValueKey('web-navigation'),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 4,
                 ),
-                child: BcLogo(compact: !extended, size: 34),
-              ),
-              Expanded(
-                child: ListView(
-                  key: const ValueKey('web-navigation'),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  children: [
-                    for (var i = 0; i < destinations.length; i++)
-                      _SidebarDestination(
-                        key: ValueKey('web-nav-$i'),
-                        destination: destinations[i],
-                        selected: selectedIndex == i,
-                        extended: extended,
-                        // The count of waiting requests stands by the
-                        // page of requests, wherever it is in the list.
-                        badgeCount: destinations[i].icon == Icons.inbox_outlined
-                            ? pendingRequestCount
-                            : 0,
-                        onTap: () => onSelected(i),
-                      ),
-                  ],
-                ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    extended
-                        ? TextButton.icon(
-                            key: const ValueKey('sidebar-toggle'),
-                            onPressed: onToggle,
-                            icon: const Icon(
-                              Icons.keyboard_double_arrow_left_rounded,
-                              size: 18,
-                            ),
-                            label: Text(s.collapseSidebar),
-                            style: TextButton.styleFrom(
-                              foregroundColor: colors.onSurfaceVariant,
-                              alignment: Alignment.centerLeft,
-                            ),
-                          )
-                        : IconButton(
-                            key: const ValueKey('sidebar-toggle'),
-                            tooltip: s.expandSidebar,
-                            onPressed: onToggle,
-                            icon: const Icon(
-                              Icons.keyboard_double_arrow_right_rounded,
-                              size: 20,
-                            ),
-                          ),
-                    Divider(
-                      height: 16,
-                      color: colors.outlineVariant.withValues(alpha: .5),
+                children: [
+                  for (var i = 0; i < destinations.length; i++)
+                    _SidebarDestination(
+                      key: ValueKey('web-nav-$i'),
+                      destination: destinations[i],
+                      selected: selectedIndex == i,
+                      extended: extended,
+                      open: open,
+                      // The count of waiting requests stands by the
+                      // page of requests, wherever it is in the list.
+                      badgeCount: destinations[i].icon == Icons.inbox_outlined
+                          ? pendingRequestCount
+                          : 0,
+                      onTap: () => onSelected(i),
                     ),
-                    accountMenu,
-                  ],
-                ),
+                ],
               ),
-            ],
-          ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Tooltip(
+                    message: extended ? '' : s.expandSidebar,
+                    child: Semantics(
+                      button: true,
+                      label: extended ? null : s.expandSidebar,
+                      child: InkWell(
+                        key: const ValueKey('sidebar-toggle'),
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: onToggle,
+                        child: Padding(
+                          padding: EdgeInsets.only(
+                            left: between(18, 12),
+                            top: 10,
+                            bottom: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              // The arrows turn to point the way the
+                              // panel goes next.
+                              Transform.rotate(
+                                angle: 3.141592653589793 * (1 - open),
+                                child: Icon(
+                                  Icons.keyboard_double_arrow_left_rounded,
+                                  size: 20,
+                                  color: colors.onSurfaceVariant,
+                                ),
+                              ),
+                              _Uncovered(
+                                shown: between(0, 176),
+                                width: 176,
+                                child: Padding(
+                                  padding: const EdgeInsets.only(left: 8),
+                                  child: Text(
+                                    s.collapseSidebar,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelLarge
+                                        ?.copyWith(
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  Divider(
+                    height: 16,
+                    color: colors.outlineVariant.withValues(alpha: .5),
+                  ),
+                  Padding(
+                    padding: EdgeInsets.only(left: between(6, 0)),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: _Uncovered(
+                        shown: between(44, 220),
+                        width: 220,
+                        child: accountMenu,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
+}
+
+/// Shows the left [shown] pixels of a [child] that is laid out [width]
+/// wide: what stands further right is covered until there is room for it,
+/// so nothing in it moves or wraps while the room grows.
+class _Uncovered extends StatelessWidget {
+  const _Uncovered({
+    required this.shown,
+    required this.width,
+    required this.child,
+  });
+
+  final double shown, width;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    width: shown,
+    child: SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      physics: const NeverScrollableScrollPhysics(),
+      child: SizedBox(width: width, child: child),
+    ),
+  );
 }
 
 class _SidebarDestination extends StatelessWidget {
@@ -974,12 +1039,16 @@ class _SidebarDestination extends StatelessWidget {
     super.key,
     required this.destination,
     required this.extended,
+    required this.open,
     required this.selected,
     required this.onTap,
     this.badgeCount = 0,
   });
   final _Destination destination;
   final bool extended, selected;
+
+  /// How far the panel is from folded (0) to full width (1).
+  final double open;
   final int badgeCount;
   final VoidCallback onTap;
 
@@ -1006,14 +1075,14 @@ class _SidebarDestination extends StatelessWidget {
             child: InkWell(
               onTap: onTap,
               child: Padding(
-                padding: EdgeInsets.symmetric(
-                  horizontal: extended ? 12 : 0,
-                  vertical: 13,
+                // The icon stands in the middle of the folded panel and
+                // slides to the edge as the panel opens.
+                padding: EdgeInsets.only(
+                  left: 17 - 5 * open,
+                  top: 13,
+                  bottom: 13,
                 ),
                 child: Row(
-                  mainAxisAlignment: extended
-                      ? MainAxisAlignment.start
-                      : MainAxisAlignment.center,
                   children: [
                     Badge(
                       isLabelVisible: !extended && badgeCount > 0,
@@ -1023,26 +1092,34 @@ class _SidebarDestination extends StatelessWidget {
                         size: 22,
                       ),
                     ),
-                    if (extended) ...[
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          destination.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelLarge?.copyWith(
-                            color: color,
-                            fontWeight: selected
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                          ),
+                    _Uncovered(
+                      shown: 174 * open,
+                      width: 174,
+                      child: Padding(
+                        padding: const EdgeInsets.only(left: 12),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                destination.label,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: color,
+                                  fontWeight: selected
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
+                                ),
+                              ),
+                            ),
+                            if (extended && badgeCount > 0) ...[
+                              const SizedBox(width: 6),
+                              Badge.count(count: badgeCount),
+                            ],
+                          ],
                         ),
                       ),
-                      if (badgeCount > 0) ...[
-                        const SizedBox(width: 6),
-                        Badge.count(count: badgeCount),
-                      ],
-                    ],
+                    ),
                   ],
                 ),
               ),

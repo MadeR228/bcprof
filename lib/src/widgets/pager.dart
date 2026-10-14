@@ -2,6 +2,18 @@ import 'package:flutter/material.dart';
 
 import '../localization/app_localizations.dart';
 
+/// Shows a newly read page of a list from its top, not from where the pager
+/// stood. [top] is the key of what the list begins under.
+Future<void> showListTop(GlobalKey top) async {
+  final context = top.currentContext;
+  if (context == null || !context.mounted) return;
+  await Scrollable.ensureVisible(
+    context,
+    duration: const Duration(milliseconds: 200),
+    alignmentPolicy: ScrollPositionAlignmentPolicy.keepVisibleAtStart,
+  );
+}
+
 /// Moves between the numbered pages of a list the server keeps: in the
 /// middle of the line, the page on screen out of how many there are, between
 /// the steps to its neighbours. A list of a single page only says how much

@@ -1,4 +1,5 @@
 import '../localization/app_localizations.dart';
+import 'json_values.dart';
 
 enum AccountKind { admin, driver, worker }
 
@@ -402,14 +403,14 @@ class ShiftRequest {
     workDate: '${json['workDate'] ?? json['work_date'] ?? ''}',
     status: '${json['approvalStatus'] ?? json['status'] ?? 'pending'}',
     requestNote: json['requestNote']?.toString(),
-    userId: _blankToNull(json['userId']?.toString()),
-    createdAt: _blankToNull(json['createdAt']?.toString()),
-    reviewedAt: _blankToNull(json['reviewedAt']?.toString()),
-    reviewNote: _blankToNull(json['reviewNote']?.toString()),
-    startTime: _blankToNull(json['startTime']?.toString()),
+    userId: textOrNull(json['userId']?.toString()),
+    createdAt: textOrNull(json['createdAt']?.toString()),
+    reviewedAt: textOrNull(json['reviewedAt']?.toString()),
+    reviewNote: textOrNull(json['reviewNote']?.toString()),
+    startTime: textOrNull(json['startTime']?.toString()),
     durationMinutes: _jsonNullableInt(json['durationMinutes']),
     breakMinutes: _jsonInt(json['breakMinutes']),
-    workplaceName: _blankToNull(json['workplaceName']?.toString()),
+    workplaceName: textOrNull(json['workplaceName']?.toString()),
   );
 }
 
@@ -460,16 +461,16 @@ class AdvanceRequest {
     id: '${json['id'] ?? ''}',
     userId: '${json['userId'] ?? ''}',
     userName: '${json['userName'] ?? ''}',
-    userLogin: _blankToNull(json['userLogin']?.toString()),
+    userLogin: textOrNull(json['userLogin']?.toString()),
     amountMinor: _jsonInt(json['amountMinor']),
-    salaryMonth: _blankToNull(json['salaryMonth']?.toString()),
+    salaryMonth: textOrNull(json['salaryMonth']?.toString()),
     status: advanceRequestStatusFromWire(json['status']),
     requestedAt: '${json['requestedAt'] ?? ''}',
-    requestNote: _blankToNull(json['requestNote']?.toString()),
-    reviewedAt: _blankToNull(json['reviewedAt']?.toString()),
-    reviewedBy: _blankToNull(json['reviewedBy']?.toString()),
-    reviewerName: _blankToNull(json['reviewerName']?.toString()),
-    reviewNote: _blankToNull(json['reviewNote']?.toString()),
+    requestNote: textOrNull(json['requestNote']?.toString()),
+    reviewedAt: textOrNull(json['reviewedAt']?.toString()),
+    reviewedBy: textOrNull(json['reviewedBy']?.toString()),
+    reviewerName: textOrNull(json['reviewerName']?.toString()),
+    reviewNote: textOrNull(json['reviewNote']?.toString()),
   );
 }
 
@@ -781,7 +782,7 @@ class ShiftScheduleDay {
         json['overtimeDeferredMinutes'],
       ).clamp(0, _jsonInt(json['overtimeMinutes'])),
       extraBreakMinutes: _jsonInt(json['extraBreakMinutes']).clamp(0, 1440),
-      workplaceName: _blankToNull(json['workplaceName']?.toString()),
+      workplaceName: textOrNull(json['workplaceName']?.toString()),
       baseShift: rawBase is Map
           ? ShiftType.fromJson(Map<String, dynamic>.from(rawBase))
           : null,
@@ -822,7 +823,7 @@ class ShiftSchedule {
     userId: '${json['userId'] ?? ''}',
     from: '${json['from'] ?? ''}',
     days: _jsonInt(json['days']),
-    historyStartedOn: _blankToNull(json['historyStartedOn']?.toString()),
+    historyStartedOn: textOrNull(json['historyStartedOn']?.toString()),
     items: (json['items'] as List? ?? const [])
         .whereType<Map>()
         .map((raw) => ShiftScheduleDay.fromJson(Map<String, dynamic>.from(raw)))
@@ -1107,9 +1108,9 @@ class SalaryDeduction {
         amountMinor: _jsonInt(json['amountMinor']),
         comment: '${json['comment'] ?? ''}',
         createdAt: '${json['createdAt'] ?? ''}',
-        createdByName: _blankToNull(json['createdByName']?.toString()),
-        cancelledAt: _blankToNull(json['cancelledAt']?.toString()),
-        cancelledByName: _blankToNull(json['cancelledByName']?.toString()),
+        createdByName: textOrNull(json['createdByName']?.toString()),
+        cancelledAt: textOrNull(json['cancelledAt']?.toString()),
+        cancelledByName: textOrNull(json['cancelledByName']?.toString()),
         cancellable: json['cancellable'] as bool? ?? false,
       );
 }
@@ -1253,15 +1254,15 @@ class OvertimeRequest {
         shiftName: '${json['shiftName'] ?? ''}',
         plannedStartTime: '${json['plannedStartTime']}',
         plannedEndTime: '${json['plannedEndTime']}',
-        actualStartTime: _blankToNull(json['actualStartTime']?.toString()),
+        actualStartTime: textOrNull(json['actualStartTime']?.toString()),
         actualEndTime: '${json['actualEndTime']}',
         minutes: _jsonInt(json['minutes']),
         status: '${json['status'] ?? 'pending'}',
         requestedAt: '${json['requestedAt']}',
-        requestNote: _blankToNull(json['requestNote']?.toString()),
-        reviewNote: _blankToNull(json['reviewNote']?.toString()),
-        reviewedAt: _blankToNull(json['reviewedAt']?.toString()),
-        overtimeAssignmentId: _blankToNull(
+        requestNote: textOrNull(json['requestNote']?.toString()),
+        reviewNote: textOrNull(json['reviewNote']?.toString()),
+        reviewedAt: textOrNull(json['reviewedAt']?.toString()),
+        overtimeAssignmentId: textOrNull(
           json['overtimeAssignmentId']?.toString(),
         ),
       );
@@ -1327,7 +1328,7 @@ class OvertimeAssignment {
         workerIncomeMinor: _jsonInt(json['workerIncomeMinor']),
         agencyHourlyRateMinor: _jsonInt(json['agencyHourlyRateMinor']),
         agencyIncomeMinor: _jsonInt(json['agencyIncomeMinor']),
-        note: _blankToNull(json['note']?.toString()),
+        note: textOrNull(json['note']?.toString()),
         cancelledAt: json['cancelledAt']?.toString(),
         createdAt: '${json['createdAt'] ?? ''}',
         updatedAt: '${json['updatedAt'] ?? ''}',
@@ -1369,7 +1370,7 @@ class OvertimeAssignmentInput {
     } else
       'minutes': minutes,
     if (paymentMonth != null) 'paymentMonth': paymentMonth,
-    if (_blankToNull(note) != null) 'note': _blankToNull(note),
+    if (textOrNull(note) != null) 'note': textOrNull(note),
   };
 }
 
@@ -1406,8 +1407,8 @@ class OvertimeAssignmentUpdate {
     if (paymentMonth != null) 'paymentMonth': paymentMonth,
     if (clearNote)
       'note': null
-    else if (_blankToNull(note) != null)
-      'note': _blankToNull(note),
+    else if (textOrNull(note) != null)
+      'note': textOrNull(note),
   };
 }
 
@@ -1792,11 +1793,6 @@ String? _emptyToNull(String? value) {
   return trimmed == null || trimmed.isEmpty ? null : trimmed.toLowerCase();
 }
 
-String? _blankToNull(String? value) {
-  final trimmed = value?.trim();
-  return trimmed == null || trimmed.isEmpty ? null : trimmed;
-}
-
 int? parseKcMinor(String value) {
   final normalized = value
       .trim()
@@ -1946,6 +1942,56 @@ String lunchPaidLine({
 
 String dateOnly(DateTime value) =>
     '${value.year.toString().padLeft(4, '0')}-${value.month.toString().padLeft(2, '0')}-${value.day.toString().padLeft(2, '0')}';
+
+/// Today as a date, without the time of day.
+DateTime startOfToday() {
+  final now = DateTime.now();
+  return DateTime(now.year, now.month, now.day);
+}
+
+/// [text] with its first letter in upper case: dates and names of months
+/// come in lower case from the formatters of some languages.
+String capitalized(String text) =>
+    text.isEmpty ? text : text[0].toUpperCase() + text.substring(1);
+
+/// The words of a search in lower case, as the server matches them: no more
+/// than five, every one of which has to occur.
+List<String> searchTerms(String search) => search
+    .trim()
+    .toLowerCase()
+    .split(RegExp(r'\s+'))
+    .where((term) => term.isNotEmpty)
+    .take(5)
+    .toList(growable: false);
+
+/// What an employee calls one of the roles the application knows; null for
+/// a role an administrator has added, which goes by its own name.
+String? knownRoleName(S s, String code) => switch (code) {
+  'super_admin' => s.chiefAdministrator,
+  'admin' => s.m176,
+  'driver' => s.m177,
+  'worker' => s.m178,
+  _ => null,
+};
+
+/// Whether the shift that started at [workDate] is over at [now]. A shift
+/// whose start cannot be read is taken as not over.
+bool shiftHasEnded(String workDate, ShiftType shift, DateTime now) {
+  final date = DateTime.tryParse(workDate);
+  final clock = shift.startTime.split(':');
+  if (date == null || clock.length != 2) return false;
+  final hour = int.tryParse(clock[0]);
+  final minute = int.tryParse(clock[1]);
+  if (hour == null || minute == null) return false;
+  final end = DateTime(
+    date.year,
+    date.month,
+    date.day,
+    hour,
+    minute,
+  ).add(Duration(minutes: shift.durationMinutes));
+  return !end.isAfter(now);
+}
 
 DateTime mondayOf(DateTime value) {
   final date = DateTime(value.year, value.month, value.day);

@@ -1,14 +1,13 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart' show DateFormat;
 
-import '../../api/api_repository.dart';
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../../models/transport_models.dart';
 import '../../pages/admin/admin_shift_pages.dart';
 import '../app_date_picker.dart';
+import '../page_widgets.dart';
 import '../payment_timing.dart';
 
 /// Opens what an administrator wants to know about one employee without
@@ -73,14 +72,6 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
   bool get _driver => user.kind == AccountKind.driver;
   bool get _worker => user.active && user.roles.contains('worker');
   String get _monthKey => dateOnly(_month).substring(0, 7);
-
-  /// Whether money can still be taken off the salary of the month on
-  /// screen: of this month, or of the last one.
-  bool get _deductionMonthOpen {
-    final now = DateTime.now();
-    final months = (now.year - _month.year) * 12 + now.month - _month.month;
-    return months == 0 || months == 1;
-  }
 
   @override
   void initState() {
@@ -226,12 +217,6 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     await _loadDay();
   }
 
-  void _say(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
-  }
-
   Future<void> _deduct() async {
     final row = _row;
     if (row == null) return;
@@ -243,47 +228,25 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     );
     if (!saved || !mounted) return;
     await _loadPayroll();
-    if (mounted) _say(S.of(context).deductionSaved);
+    if (mounted) showMessage(context, S.of(context).deductionSaved);
   }
 
   Future<void> _cancelDeduction(SalaryDeduction deduction) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(S.of(dialogContext).deductionCancelTitle),
-        content: Text(
-          S
-              .of(dialogContext)
-              .deductionCancelText(
-                formatKc(deduction.amountMinor),
-                adminMonthLabel(DateTime.parse('${deduction.month}-01')),
-              ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: Text(S.of(dialogContext).m62),
-          ),
-          FilledButton(
-            key: const ValueKey('user-details-return-confirm'),
-            style: FilledButton.styleFrom(
-              backgroundColor: Theme.of(dialogContext).colorScheme.error,
-              foregroundColor: Theme.of(dialogContext).colorScheme.onError,
-            ),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(S.of(dialogContext).detailsReturn),
-          ),
-        ],
-      ),
+    final confirmed = await confirmSalaryDeductionCancel(
+      context,
+      deduction,
+      confirmLabel: S.of(context).detailsReturn,
+      confirmKey: const ValueKey('user-details-return-confirm'),
     );
-    if (confirmed != true || !mounted) return;
+    if (!confirmed || !mounted) return;
     setState(() => _busy = true);
     final success = await controller.cancelSalaryDeduction(deduction);
     if (!mounted) return;
     setState(() => _busy = false);
     if (success) await _loadPayroll();
     if (!mounted) return;
-    _say(
+    showMessage(
+      context,
       success
           ? S.of(context).deductionCancelled
           : controller.error ?? S.of(context).deductionCancelFailed,
@@ -302,53 +265,30 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     await Future.wait([_loadPayroll(), _loadDay()]);
   }
 
-  Future<void> _downloadPayrollPdf() async {
-    final from = _month;
-    final to = DateTime(_month.year, _month.month + 1, 0);
+  /// The buttons wait while a file is prepared and saved.
+  Future<void> _whileBusy(Future<void> Function() work) async {
     setState(() => _busy = true);
-    final bytes = await controller.downloadPayroll(
-      format: PayrollFileFormat.pdf,
-      from: from,
-      to: to,
-      userId: user.id,
-    );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (bytes == null) {
-      _say(controller.error ?? S.of(context).m182);
-      return;
+    try {
+      await work();
+    } finally {
+      if (mounted) setState(() => _busy = false);
     }
-    final saved = await FilePicker.saveFile(
-      dialogTitle: S.of(context).m183,
-      fileName: 'payroll-${user.login}-${dateOnly(from)}-${dateOnly(to)}.pdf',
-      mimeType: pdfContentType,
-      bytes: bytes,
-    );
-    if (!mounted || saved == null) return;
-    _say(S.of(context).m184);
   }
 
-  Future<void> _downloadShiftsPdf() async {
-    setState(() => _busy = true);
-    final bytes = await controller.downloadShiftSchedulePdf(
-      user: user,
+  Future<void> _downloadPayrollPdf() => _whileBusy(
+    () => saveUserPayrollPdf(
+      context,
+      controller,
+      userId: user.id,
+      login: user.login,
       month: _month,
-    );
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (bytes == null) {
-      _say(controller.error ?? S.of(context).m185);
-      return;
-    }
-    final saved = await FilePicker.saveFile(
-      dialogTitle: 'Uložit rozpis směn',
-      fileName: 'rozpis-smen-${user.login}-$_monthKey.pdf',
-      mimeType: pdfContentType,
-      bytes: bytes,
-    );
-    if (!mounted || saved == null) return;
-    _say(S.of(context).m186);
-  }
+    ),
+  );
+
+  Future<void> _downloadShiftsPdf() => _whileBusy(
+    () =>
+        saveShiftSchedulePdf(context, controller, worker: user, month: _month),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -429,15 +369,8 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            _header(context, wide),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
-              // The switcher stands at the right edge of the dialog.
-              child: Align(
-                alignment: Alignment.centerRight,
-                child: _monthSwitcher(context, wide),
-              ),
-            ),
+            // The switcher stands beside the name, at the right edge.
+            _header(context, wide, trailing: _monthSwitcher(context, wide)),
             line,
             Flexible(child: SingleChildScrollView(child: content)),
             line,
@@ -451,7 +384,8 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     );
   }
 
-  Widget _header(BuildContext context, bool wide) {
+  /// The person, with [trailing] between the name and the close button.
+  Widget _header(BuildContext context, bool wide, {Widget? trailing}) {
     final colors = Theme.of(context).colorScheme;
     final details = [
       widget.roleLabel,
@@ -510,6 +444,8 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
               ],
             ),
           ),
+          if (trailing != null) ...[const SizedBox(width: 16), trailing],
+          const SizedBox(width: 8),
           IconButton(
             key: const ValueKey('user-details-close'),
             tooltip: S.of(context).m90,
@@ -1256,7 +1192,10 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     );
     const text = TextStyle(fontSize: 15, fontWeight: FontWeight.w600);
     final canDeduct =
-        !_busy && !_payrollLoading && _row != null && _deductionMonthOpen;
+        !_busy &&
+        !_payrollLoading &&
+        _row != null &&
+        salaryDeductionMonthOpen(_month);
     final deduct = OutlinedButton.icon(
       key: const ValueKey('user-details-deduct'),
       onPressed: canDeduct ? _deduct : null,
