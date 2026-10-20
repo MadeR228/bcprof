@@ -31,7 +31,7 @@ class LocalNotificationDevice extends NotificationDevice {
         ),
         linux: LinuxInitializationSettings(defaultActionName: 'Open'),
         windows: WindowsInitializationSettings(
-          appName: 'BC Profession',
+          appName: 'BC',
           appUserModelId: 'BCProfession.App',
           guid: '31d511c6-f87c-4578-931d-032dc8cf8d51',
         ),
@@ -112,9 +112,38 @@ class LocalNotificationDevice extends NotificationDevice {
               ?.areNotificationsEnabled() ??
           false;
     }
-    // Darwin show() respects OS permission; never prompts from a timer.
-    return true;
+    // Asks the system what it allows; never prompts, so it is safe from a
+    // timer.
+    return switch (defaultTargetPlatform) {
+      TargetPlatform.iOS =>
+        (await _plugin
+                    .resolvePlatformSpecificImplementation<
+                      IOSFlutterLocalNotificationsPlugin
+                    >()
+                    ?.checkPermissions())
+                ?.isEnabled ??
+            false,
+      TargetPlatform.macOS =>
+        (await _plugin
+                    .resolvePlatformSpecificImplementation<
+                      MacOSFlutterLocalNotificationsPlugin
+                    >()
+                    ?.checkPermissions())
+                ?.isEnabled ??
+            false,
+      _ => true,
+    };
   }
+
+  @override
+  Future<bool> readMuted() async =>
+      await _storage.read(key: 'notification_device_muted_v1') == '1';
+
+  @override
+  Future<void> writeMuted(bool muted) => _storage.write(
+    key: 'notification_device_muted_v1',
+    value: muted ? '1' : '0',
+  );
 
   @override
   Future<String?> readCursor(String userId) =>
@@ -137,7 +166,7 @@ class LocalNotificationDevice extends NotificationDevice {
     notificationDetails: const NotificationDetails(
       android: AndroidNotificationDetails(
         'bc_profession_updates',
-        'BC Profession',
+        'BC',
         importance: Importance.high,
         priority: Priority.high,
         visibility: NotificationVisibility.private,

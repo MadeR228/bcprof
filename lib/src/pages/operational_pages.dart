@@ -117,6 +117,13 @@ class WorkerHomePage extends StatelessWidget {
     final displayedSalaryDeduction = user.employmentStartedOn == null
         ? 0
         : personalPayroll?.salaryDeductionMinor ?? 0;
+    // And what an administrator added, told the same way.
+    final salaryAdditions = user.employmentStartedOn == null
+        ? const <SalaryDeductionAmount>[]
+        : personalPayroll?.salaryAdditions ?? const <SalaryDeductionAmount>[];
+    final displayedSalaryAddition = user.employmentStartedOn == null
+        ? 0
+        : personalPayroll?.salaryAdditionMinor ?? 0;
     String deductedOn(SalaryDeductionAmount item) {
       final day = DateTime.tryParse(item.deductedOn);
       return day == null
@@ -177,6 +184,10 @@ class WorkerHomePage extends StatelessWidget {
           '${formatKc(displayedSalaryDeduction)} Kč',
         if (user.employmentStartedOn != null && displayedAdvanceDeduction > 0)
           '${formatKc(displayedAdvanceDeduction)} Kč · ${S.of(context).advance}',
+      ],
+      additions: [
+        if (displayedSalaryAddition > 0)
+          '${formatKc(displayedSalaryAddition)} Kč',
       ],
       label: user.employmentStartedOn == null
           ? S.of(context).m486
@@ -301,7 +312,6 @@ class WorkerHomePage extends StatelessWidget {
 
       return PageLayout(
         title: s.mobileGreeting(user.firstName),
-        overline: 'BC Profession',
         titleTrailing: mobileHeaderAction,
         children: [
           ?absenceBanner,
@@ -543,6 +553,20 @@ class WorkerHomePage extends StatelessWidget {
                     deducted: true,
                   ),
                 ],
+                for (final item in salaryAdditions) ...[
+                  const Divider(height: 1),
+                  MobileDetailRow(
+                    key: ValueKey(
+                      'home-added-${salaryAdditions.indexOf(item)}',
+                    ),
+                    icon: Icons.add_circle_outline_rounded,
+                    label: S.of(context).additionByAdmin,
+                    detail: item.comment.isEmpty ? null : item.comment,
+                    note: deductedOn(item),
+                    value: '+${formatKc(item.amountMinor)} Kč',
+                    added: true,
+                  ),
+                ],
               ],
             ),
           ),
@@ -614,6 +638,22 @@ class WorkerHomePage extends StatelessWidget {
                     ].join(' · '),
                 ].join('\n'),
                 iconColor: Theme.of(context).colorScheme.error,
+              ),
+            if (displayedSalaryAddition > 0)
+              MetricCard(
+                key: const ValueKey('home-added-card'),
+                icon: Icons.add_circle_outline_rounded,
+                value: '+${formatKc(displayedSalaryAddition)} Kč',
+                label: S.of(context).additionByAdmin,
+                // A line an addition: its day and what it was given for.
+                note: [
+                  for (final item in salaryAdditions)
+                    [
+                      deductedOn(item),
+                      if (item.comment.isNotEmpty) item.comment,
+                    ].join(' · '),
+                ].join('\n'),
+                iconColor: salaryAdditionColor(context),
               ),
             MetricCard(
               key: const ValueKey('home-bus-card'),
@@ -1710,7 +1750,6 @@ class DriverRoutePage extends StatelessWidget {
     final isMobile = EmployeeMobileScope.maybeOf(context) != null;
     return PageLayout(
       title: S.of(context).mobileGreeting(user.firstName),
-      overline: isMobile ? 'BC Profession' : null,
       titleTrailing: isMobile ? mobileHeaderAction : null,
       subtitle: _todayLabel(),
       // Web: PageLayout puts `actions` in an outer Row, to the right of the

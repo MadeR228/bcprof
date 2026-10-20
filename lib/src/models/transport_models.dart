@@ -294,6 +294,10 @@ class Vehicle {
   final int capacity;
   final bool isActive;
   final String? createdAt;
+
+  /// The version of the record as it was read: sent back with a change, so
+  /// that the server refuses the change when somebody changed the record
+  /// meanwhile. Null when it is not known.
   final String? updatedAt;
 
   String get label => displayName;
@@ -349,6 +353,7 @@ class TransportStop {
     this.isActive = true,
     this.userCount = 0,
     this.templateCount = 0,
+    this.updatedAt,
   });
 
   final String id;
@@ -362,6 +367,9 @@ class TransportStop {
   /// How many people board here now, and how many trip templates pass it.
   final int userCount;
   final int templateCount;
+
+  /// The version read; see [Vehicle.updatedAt].
+  final String? updatedAt;
 
   String get addressLabel => addressLine(address, city);
   String get placeLabel => [
@@ -380,6 +388,7 @@ class TransportStop {
     isActive: json['isActive'] as bool? ?? true,
     userCount: (json['userCount'] as num?)?.toInt() ?? 0,
     templateCount: (json['templateCount'] as num?)?.toInt() ?? 0,
+    updatedAt: textOrNull(json['updatedAt']),
   );
 }
 
@@ -923,6 +932,7 @@ class TripSeries {
     this.validUntil,
     this.changedDays = 0,
     this.cancelledDays = 0,
+    this.updatedAt,
   });
 
   final String id;
@@ -975,6 +985,9 @@ class TripSeries {
   final int changedDays;
   final int cancelledDays;
 
+  /// The version read; see [Vehicle.updatedAt].
+  final String? updatedAt;
+
   bool get inbound => transportDirection != 'outbound';
   String get routeName => name;
 
@@ -1024,6 +1037,7 @@ class TripSeries {
     validUntil: validUntil,
     changedDays: changedDays ?? this.changedDays,
     cancelledDays: cancelledDays ?? this.cancelledDays,
+    updatedAt: updatedAt,
   );
 
   /// Whether every day of the trip leaves at the same time.
@@ -1091,6 +1105,7 @@ class TripSeries {
     validUntil: textOrNull(json['validUntil']),
     changedDays: (json['changedDays'] as num?)?.toInt() ?? 0,
     cancelledDays: (json['cancelledDays'] as num?)?.toInt() ?? 0,
+    updatedAt: textOrNull(json['updatedAt']),
   );
 }
 
@@ -1205,6 +1220,7 @@ class TripPlan {
     this.validUntil,
     this.members = const [],
     this.legs = const [],
+    this.updatedAt,
   });
 
   final String id;
@@ -1215,6 +1231,9 @@ class TripPlan {
   final String? validUntil;
   final List<TripPlanMember> members;
   final List<TripSeries> legs;
+
+  /// The version read; see [Vehicle.updatedAt].
+  final String? updatedAt;
 
   /// Coming days of its trips changed, and cancelled, by hand.
   int get changedDays => legs.fold(0, (sum, leg) => sum + leg.changedDays);
@@ -1230,6 +1249,7 @@ class TripPlan {
     validUntil: validUntil,
     members: members,
     legs: legs,
+    updatedAt: updatedAt,
   );
 
   factory TripPlan.fromJson(Map<String, dynamic> json) => TripPlan(
@@ -1245,6 +1265,7 @@ class TripPlan {
     legs: objectList(
       json['legs'],
     ).map(TripSeries.fromJson).toList(growable: false),
+    updatedAt: textOrNull(json['updatedAt']),
   );
 }
 

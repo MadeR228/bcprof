@@ -217,7 +217,9 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     await _loadDay();
   }
 
-  Future<void> _deduct() async {
+  /// Takes money off the salary of the month on screen, or with [addition]
+  /// adds money to it.
+  Future<void> _deduct({bool addition = false}) async {
     final row = _row;
     if (row == null) return;
     final saved = await showSalaryDeductionDialog(
@@ -225,10 +227,13 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
       controller,
       row: row,
       month: _monthKey,
+      addition: addition,
     );
     if (!saved || !mounted) return;
     await _loadPayroll();
-    if (mounted) showMessage(context, S.of(context).deductionSaved);
+    if (!mounted) return;
+    final s = S.of(context);
+    showMessage(context, addition ? s.additionSaved : s.deductionSaved);
   }
 
   Future<void> _cancelDeduction(SalaryDeduction deduction) async {
@@ -245,11 +250,15 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
     setState(() => _busy = false);
     if (success) await _loadPayroll();
     if (!mounted) return;
+    final s = S.of(context);
     showMessage(
       context,
       success
-          ? S.of(context).deductionCancelled
-          : controller.error ?? S.of(context).deductionCancelFailed,
+          ? (deduction.isAddition ? s.additionCancelled : s.deductionCancelled)
+          : controller.error ??
+                (deduction.isAddition
+                    ? s.additionCancelFailed
+                    : s.deductionCancelFailed),
     );
   }
 
@@ -653,6 +662,20 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
           ].join(' · '),
           showIcon: wide,
         ),
+        // What an administrator added on top, with the reasons given.
+        if (row.salaryAdditionMinor > 0)
+          _SalaryCard(
+            icon: Icons.add_circle_outline_rounded,
+            tint: salaryAdditionColor(context),
+            label: s.detailsAdded,
+            value: '+${formatKc(row.salaryAdditionMinor)} Kč',
+            valueColor: salaryAdditionColor(context),
+            note: [
+              for (final item in row.salaryAdditions)
+                if (item.comment.isNotEmpty) item.comment,
+            ].join(' · '),
+            showIcon: wide,
+          ),
       ];
       final perRow = wide ? cards.length : 2;
       final gap = wide ? 12.0 : 10.0;
@@ -1013,11 +1036,15 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
       final muted = deduction.isCancelled;
       final created = deduction.createdDateTime;
       final amount = Text(
-        '−${formatKc(deduction.amountMinor)} Kč',
+        '${deduction.isAddition ? '+' : '−'}${formatKc(deduction.amountMinor)} Kč',
         style: TextStyle(
           fontSize: 15,
           fontWeight: FontWeight.w700,
-          color: muted ? colors.onSurfaceVariant : colors.error,
+          color: muted
+              ? colors.onSurfaceVariant
+              : deduction.isAddition
+              ? salaryAdditionColor(context)
+              : colors.error,
           decoration: muted ? TextDecoration.lineThrough : null,
         ),
       );
@@ -1103,7 +1130,12 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
       key: const ValueKey('user-details-deductions'),
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _heading(context, s.deductionsFor(adminMonthName(_month))),
+        _heading(
+          context,
+          _deductions.any((item) => item.isAddition)
+              ? s.adjustmentsFor(adminMonthName(_month))
+              : s.deductionsFor(adminMonthName(_month)),
+        ),
         const SizedBox(height: 10),
         DecoratedBox(
           decoration: _box(context),
@@ -1212,6 +1244,23 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
       icon: const Icon(Icons.remove_circle_outline_rounded, size: 18),
       label: Text(s.deductionAction),
     );
+    final addColor = salaryAdditionColor(context);
+    final add = OutlinedButton.icon(
+      key: const ValueKey('user-details-add'),
+      onPressed: canDeduct ? () => _deduct(addition: true) : null,
+      style: OutlinedButton.styleFrom(
+        foregroundColor: addColor,
+        side: canDeduct
+            ? BorderSide(color: addColor.withValues(alpha: .4))
+            : null,
+        minimumSize: const Size(0, 48),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        shape: shape,
+        textStyle: text,
+      ),
+      icon: const Icon(Icons.add_circle_outline_rounded, size: 18),
+      label: Text(s.additionAction),
+    );
     final overtime = _worker
         ? FilledButton.icon(
             key: const ValueKey('user-details-overtime'),
@@ -1263,6 +1312,8 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
           if (overtime != null) ...[overtime, const SizedBox(height: 10)],
           deduct,
           const SizedBox(height: 10),
+          add,
+          const SizedBox(height: 10),
           Row(
             children: [
               Expanded(child: payrollPdf),
@@ -1282,7 +1333,7 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
       spacing: 12,
       runSpacing: 10,
       children: [
-        Wrap(spacing: 12, runSpacing: 10, children: [deduct, ?overtime]),
+        Wrap(spacing: 12, runSpacing: 10, children: [deduct, add, ?overtime]),
         Wrap(spacing: 12, runSpacing: 10, children: [payrollPdf, ?shiftsPdf]),
       ],
     );

@@ -4989,10 +4989,10 @@ class S {
     );
   }
 
-  /// `Откройте BC Profession, чтобы посмотреть изменения.`
+  /// `Откройте BC, чтобы посмотреть изменения.`
   String get notificationBody {
     return Intl.message(
-      'Откройте BC Profession, чтобы посмотреть изменения.',
+      'Откройте BC, чтобы посмотреть изменения.',
       name: 'notificationBody',
       desc: '',
       args: [],
@@ -5239,10 +5239,10 @@ class S {
     );
   }
 
-  /// `Обновление в BC Profession`
+  /// `Обновление в BC`
   String get notificationUpdate {
     return Intl.message(
-      'Обновление в BC Profession',
+      'Обновление в BC',
       name: 'notificationUpdate',
       desc: '',
       args: [],
@@ -6039,14 +6039,9 @@ class S {
     return Intl.message('Добрый день, $p0', name: 'm1', desc: '', args: [p0]);
   }
 
-  /// `Сводка BC Profession на сегодня`
+  /// `Сводка BC на сегодня`
   String get m2 {
-    return Intl.message(
-      'Сводка BC Profession на сегодня',
-      name: 'm2',
-      desc: '',
-      args: [],
-    );
+    return Intl.message('Сводка BC на сегодня', name: 'm2', desc: '', args: []);
   }
 
   /// `Создать аккаунт`
@@ -9244,10 +9239,10 @@ class S {
     return Intl.message('$p0 мин. назад', name: 'm445', desc: '', args: [p0]);
   }
 
-  /// `BC Profession — геолокация включена`
+  /// `BC — геолокация включена`
   String get m446 {
     return Intl.message(
-      'BC Profession — геолокация включена',
+      'BC — геолокация включена',
       name: 'm446',
       desc: '',
       args: [],
@@ -9454,10 +9449,10 @@ class S {
     );
   }
 
-  /// `Смены, довоз, маршруты и команда BC Profession — всегда под рукой.`
+  /// `Смены, довоз, маршруты и команда BC — всегда под рукой.`
   String get m471 {
     return Intl.message(
-      'Смены, довоз, маршруты и команда BC Profession — всегда под рукой.',
+      'Смены, довоз, маршруты и команда BC — всегда под рукой.',
       name: 'm471',
       desc: '',
       args: [],
@@ -9484,10 +9479,10 @@ class S {
     );
   }
 
-  /// `Войдите в рабочий аккаунт BC Profession`
+  /// `Войдите в рабочий аккаунт BC`
   String get m474 {
     return Intl.message(
-      'Войдите в рабочий аккаунт BC Profession',
+      'Войдите в рабочий аккаунт BC',
       name: 'm474',
       desc: '',
       args: [],
@@ -13559,20 +13554,20 @@ class S {
     );
   }
 
-  /// `Зарплата за этот месяц закрыта: вычет можно назначить за текущий месяц или за прошлый, пока он не выплачен`
+  /// `Зарплата за этот месяц закрыта: изменить её можно за текущий месяц или за прошлый, пока он не выплачен`
   String get deductionMonthClosed {
     return Intl.message(
-      'Зарплата за этот месяц закрыта: вычет можно назначить за текущий месяц или за прошлый, пока он не выплачен',
+      'Зарплата за этот месяц закрыта: изменить её можно за текущий месяц или за прошлый, пока он не выплачен',
       name: 'deductionMonthClosed',
       desc: '',
       args: [],
     );
   }
 
-  /// `Вычет можно назначить только активному рабочему или водителю`
+  /// `Зарплату можно изменить только активному рабочему или водителю`
   String get deductionInvalidUser {
     return Intl.message(
-      'Вычет можно назначить только активному рабочему или водителю',
+      'Зарплату можно изменить только активному рабочему или водителю',
       name: 'deductionInvalidUser',
       desc: '',
       args: [],
@@ -14423,6 +14418,256 @@ class S {
     return Intl.message(
       'Убрать',
       name: 'announcementRemoveRecipient',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить к зарплате`
+  String get additionAction {
+    return Intl.message(
+      'Добавить к зарплате',
+      name: 'additionAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `доплата`
+  String get additionShort {
+    return Intl.message('доплата', name: 'additionShort', desc: '', args: []);
+  }
+
+  /// `Вычеты и доплаты за {p0}`
+  String adjustmentsFor(Object p0) {
+    return Intl.message(
+      'Вычеты и доплаты за $p0',
+      name: 'adjustmentsFor',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Отменить доплату?`
+  String get additionCancelTitle {
+    return Intl.message(
+      'Отменить доплату?',
+      name: 'additionCancelTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} Kč уйдут из зарплаты за {p1}. Сотрудник получит уведомление.`
+  String additionCancelText(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 Kč уйдут из зарплаты за $p1. Сотрудник получит уведомление.',
+      name: 'additionCancelText',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Сумма добавлена к зарплате`
+  String get additionSaved {
+    return Intl.message(
+      'Сумма добавлена к зарплате',
+      name: 'additionSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплата отменена`
+  String get additionCancelled {
+    return Intl.message(
+      'Доплата отменена',
+      name: 'additionCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось добавить сумму`
+  String get additionSaveFailed {
+    return Intl.message(
+      'Не удалось добавить сумму',
+      name: 'additionSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось отменить доплату`
+  String get additionCancelFailed {
+    return Intl.message(
+      'Не удалось отменить доплату',
+      name: 'additionCancelFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплата к зарплате`
+  String get additionTitle {
+    return Intl.message(
+      'Доплата к зарплате',
+      name: 'additionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `К зарплате за`
+  String get additionMonth {
+    return Intl.message(
+      'К зарплате за',
+      name: 'additionMonth',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудник увидит: «Добавлено администратором +{p0} Kč»`
+  String additionEmployeeSees(Object p0) {
+    return Intl.message(
+      'Сотрудник увидит: «Добавлено администратором +$p0 Kč»',
+      name: 'additionEmployeeSees',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Добавить {p0} Kč`
+  String additionSubmit(Object p0) {
+    return Intl.message(
+      'Добавить $p0 Kč',
+      name: 'additionSubmit',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Добавить`
+  String get additionSubmitEmpty {
+    return Intl.message(
+      'Добавить',
+      name: 'additionSubmitEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавлено администратором`
+  String get additionByAdmin {
+    return Intl.message(
+      'Добавлено администратором',
+      name: 'additionByAdmin',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `К зарплате добавлена сумма`
+  String get notificationSalaryAdded {
+    return Intl.message(
+      'К зарплате добавлена сумма',
+      name: 'notificationSalaryAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплата к зарплате отменена`
+  String get notificationSalaryAdditionCancelled {
+    return Intl.message(
+      'Доплата к зарплате отменена',
+      name: 'notificationSalaryAdditionCancelled',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `доплаты {p0}`
+  String detailsAdditions(Object p0) {
+    return Intl.message(
+      'доплаты $p0',
+      name: 'detailsAdditions',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Неизвестный вид изменения зарплаты`
+  String get deductionInvalidKind {
+    return Intl.message(
+      'Неизвестный вид изменения зарплаты',
+      name: 'deductionInvalidKind',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплаты`
+  String get detailsAdded {
+    return Intl.message('Доплаты', name: 'detailsAdded', desc: '', args: []);
+  }
+
+  /// `Сервер не понял запрос приложения. Обновите приложение.`
+  String get liveMessageInvalid {
+    return Intl.message(
+      'Сервер не понял запрос приложения. Обновите приложение.',
+      name: 'liveMessageInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Неверная область карты`
+  String get mapAreaInvalid {
+    return Intl.message(
+      'Неверная область карты',
+      name: 'mapAreaInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Геолокация отправляется слишком часто, следующая уйдёт через пару секунд`
+  String get locationTooOften {
+    return Intl.message(
+      'Геолокация отправляется слишком часто, следующая уйдёт через пару секунд',
+      name: 'locationTooOften',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Пока вы редактировали, эти данные кто-то изменил. Откройте их снова и повторите изменения.`
+  String get recordChanged {
+    return Intl.message(
+      'Пока вы редактировали, эти данные кто-то изменил. Откройте их снова и повторите изменения.',
+      name: 'recordChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Назначена дата выплаты`
+  String get notificationPaymentDateSet {
+    return Intl.message(
+      'Назначена дата выплаты',
+      name: 'notificationPaymentDateSet',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дата выплаты отменена`
+  String get notificationPaymentDateRemoved {
+    return Intl.message(
+      'Дата выплаты отменена',
+      name: 'notificationPaymentDateRemoved',
       desc: '',
       args: [],
     );

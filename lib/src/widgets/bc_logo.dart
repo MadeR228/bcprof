@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import 'theme/theme.dart';
 
-/// Scalable BC Profession logo drawn with Flutter primitives.
+/// Scalable BC logo drawn with Flutter primitives.
 ///
 /// The full variant falls back to the compact mark when its parent does not
 /// provide enough horizontal space.
@@ -16,7 +16,7 @@ class BcLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: 'BC Profession',
+      label: 'BC',
       image: true,
       child: ExcludeSemantics(
         child: Directionality(
@@ -48,7 +48,7 @@ class BcLogo extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'BC Profession',
+                              'BC WFM',
                               maxLines: 1,
                               softWrap: false,
                               textScaler: TextScaler.noScaling,

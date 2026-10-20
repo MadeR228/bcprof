@@ -20,495 +20,507 @@ typedef String MessageIfAbsent(String messageStr, List<dynamic> args);
 class MessageLookup extends MessageLookupByLibrary {
   String get localeName => 'ru';
 
-  static String m0(p0) => "Как смена ${p0}";
+  static String m0(p0, p1) =>
+      "${p0} Kč уйдут из зарплаты за ${p1}. Сотрудник получит уведомление.";
 
-  static String m1(p0) => "Оплачивается: ${p0}";
+  static String m1(p0) =>
+      "Сотрудник увидит: «Добавлено администратором +${p0} Kč»";
 
-  static String m2(p0) => "Заявок на рассмотрении: ${p0}";
+  static String m2(p0) => "Добавить ${p0} Kč";
 
-  static String m3(p0) => "Найдено: ${p0}";
+  static String m3(p0) => "Вычеты и доплаты за ${p0}";
 
-  static String m4(p0) =>
+  static String m4(p0) => "Как смена ${p0}";
+
+  static String m5(p0) => "Оплачивается: ${p0}";
+
+  static String m6(p0) => "Заявок на рассмотрении: ${p0}";
+
+  static String m7(p0) => "Найдено: ${p0}";
+
+  static String m8(p0) =>
       "Удалить маршрут «${p0}» из активных списков? История рейсов и остановок сохранится.";
 
-  static String m5(p0) => "Активных маршрутов: ${p0}";
+  static String m9(p0) => "Активных маршрутов: ${p0}";
 
-  static String m6(p0) => "обычно ${p0}";
+  static String m10(p0) => "обычно ${p0}";
 
-  static String m7(p0) => "Остановки · ${p0}";
+  static String m11(p0) => "Остановки · ${p0}";
 
-  static String m8(p0, p1) => "К выплате за ${p0}: ${p1} Kč";
+  static String m12(p0, p1) => "К выплате за ${p0}: ${p1} Kč";
 
-  static String m9(p0, p1) =>
+  static String m13(p0, p1) =>
       "Зарплата за ${p0} выплачивается ${p1}. До этого дня аванс берётся из неё.";
 
-  static String m10(p0, p1) => "От ${p0} до ${p1} Kč";
+  static String m14(p0, p1) => "От ${p0} до ${p1} Kč";
 
-  static String m11(p0) => "Из зарплаты за ${p0}";
+  static String m15(p0) => "Из зарплаты за ${p0}";
 
-  static String m12(p0) => "Получатели: ${p0}";
+  static String m16(p0) => "Получатели: ${p0}";
 
-  static String m13(p0) => "Выбрано: ${p0}";
+  static String m17(p0) => "Выбрано: ${p0}";
 
-  static String m14(p0) => "Отправить (${p0})";
+  static String m18(p0) => "Отправить (${p0})";
 
-  static String m15(p0) => "Объявление отправлено. Получателей: ${p0}";
+  static String m19(p0) => "Объявление отправлено. Получателей: ${p0}";
 
-  static String m16(p0) => "Не удалось выполнить запрос (${p0}).";
+  static String m20(p0) => "Не удалось выполнить запрос (${p0}).";
 
-  static String m17(p0) => "Выбрать ${p0}";
+  static String m21(p0) => "Выбрать ${p0}";
 
-  static String m18(p0) => "Приоритет ${p0}";
+  static String m22(p0) => "Приоритет ${p0}";
 
-  static String m19(p0, p1) =>
+  static String m23(p0, p1) =>
       "${p0} Kč вернутся в зарплату за ${p1}. Сотрудник получит уведомление.";
 
-  static String m20(p0) => "Отменено · ${p0}";
+  static String m24(p0) => "Отменено · ${p0}";
 
-  static String m21(p0, p1) => "Отменено: ${p0} · ${p1}";
+  static String m25(p0, p1) => "Отменено: ${p0} · ${p1}";
 
-  static String m22(p0) => "Назначено · ${p0}";
+  static String m26(p0) => "Назначено · ${p0}";
 
-  static String m23(p0, p1) => "Назначено: ${p0} · ${p1}";
+  static String m27(p0, p1) => "Назначено: ${p0} · ${p1}";
 
-  static String m24(p0) =>
+  static String m28(p0) =>
       "Сотрудник увидит: «Снято администратором −${p0} Kč»";
 
-  static String m25(p0) => "Вычесть ${p0} Kč";
+  static String m29(p0) => "Вычесть ${p0} Kč";
 
-  static String m26(p0, p1) => "${p0} · к выплате ${p1} Kč";
+  static String m30(p0, p1) => "${p0} · к выплате ${p1} Kč";
 
-  static String m27(p0) => "Вычеты за ${p0}";
+  static String m31(p0) => "Вычеты за ${p0}";
 
-  static String m28(p0) => "аванс ${p0}";
+  static String m32(p0) => "доплаты ${p0}";
 
-  static String m29(p0) => "вычеты ${p0}";
+  static String m33(p0) => "аванс ${p0}";
 
-  static String m30(p0) => "с ${p0}";
+  static String m34(p0) => "вычеты ${p0}";
 
-  static String m31(p0) => "жильё ${p0}";
+  static String m35(p0) => "с ${p0}";
 
-  static String m32(p0, p1) => "${p0} мин · оплачивается ${p1}";
+  static String m36(p0) => "жильё ${p0}";
 
-  static String m33(p0) => "водитель ${p0}";
+  static String m37(p0, p1) => "${p0} мин · оплачивается ${p1}";
 
-  static String m34(p0) => "Остановка «${p0}»";
+  static String m38(p0) => "водитель ${p0}";
 
-  static String m35(p0) => "До остановки «${p0}»";
+  static String m39(p0) => "Остановка «${p0}»";
 
-  static String m36(p0) => "Сегодня, ${p0}";
+  static String m40(p0) => "До остановки «${p0}»";
 
-  static String m37(p0) => "до ${p0}";
+  static String m41(p0) => "Сегодня, ${p0}";
 
-  static String m38(p0, p1) => "рейсов: ${p0} · выполнено ${p1}";
+  static String m42(p0) => "до ${p0}";
 
-  static String m39(p0) => "Задержка ${p0} мин";
+  static String m43(p0, p1) => "рейсов: ${p0} · выполнено ${p1}";
 
-  static String m40(p0) => "Высадка: ${p0}";
+  static String m44(p0) => "Задержка ${p0} мин";
 
-  static String m41(p0) => "Посадка: ${p0}";
+  static String m45(p0) => "Высадка: ${p0}";
 
-  static String m42(p0, p1) => "${p0} · пассажиров: ${p1}";
+  static String m46(p0) => "Посадка: ${p0}";
 
-  static String m43(p0, p1) => "Рейс ${p0} из ${p1}";
+  static String m47(p0, p1) => "${p0} · пассажиров: ${p1}";
 
-  static String m44(p0) => "с ${p0}";
+  static String m48(p0, p1) => "Рейс ${p0} из ${p1}";
 
-  static String m45(p0) => "Доп. обед ${p0} мин · не оплачивается";
+  static String m49(p0) => "с ${p0}";
 
-  static String m46(p0) => "Обед по смене · ${p0} мин";
+  static String m50(p0) => "Доп. обед ${p0} мин · не оплачивается";
 
-  static String m47(p0, p1) => "Было ${p0} · −${p1} мин";
+  static String m51(p0) => "Обед по смене · ${p0} мин";
 
-  static String m48(p0) => "Как ваша смена ${p0}";
+  static String m52(p0, p1) => "Было ${p0} · −${p1} мин";
 
-  static String m49(p0) => "Ответ: ${p0}";
+  static String m53(p0) => "Как ваша смена ${p0}";
 
-  static String m50(p0) => "От: ${p0}";
+  static String m54(p0) => "Ответ: ${p0}";
 
-  static String m51(p0) => "Кому: ${p0}";
+  static String m55(p0) => "От: ${p0}";
 
-  static String m52(p0) => "Автобус в ${p0}";
+  static String m56(p0) => "Кому: ${p0}";
 
-  static String m53(p0) => "через ${p0} ч";
+  static String m57(p0) => "Автобус в ${p0}";
 
-  static String m54(p0) => "через ${p0} мин";
+  static String m58(p0) => "через ${p0} ч";
 
-  static String m55(p0) => "К выплате за ${p0}";
+  static String m59(p0) => "через ${p0} мин";
 
-  static String m56(p0, p1) => "Смен: ${p0} · ${p1}";
+  static String m60(p0) => "К выплате за ${p0}";
 
-  static String m57(p0) => "Водитель занят в другом рейсе: ${p0}";
+  static String m61(p0, p1) => "Смен: ${p0} · ${p1}";
 
-  static String m58(p0) => "Автобус занят в другом рейсе: ${p0}";
+  static String m62(p0) => "Водитель занят в другом рейсе: ${p0}";
 
-  static String m59(p0) => "Даты: ${p0}";
+  static String m63(p0) => "Автобус занят в другом рейсе: ${p0}";
 
-  static String m60(p0, p1, p2, p3) =>
+  static String m64(p0) => "Даты: ${p0}";
+
+  static String m65(p0, p1, p2, p3) =>
       "${p0}: нужен другой довоз ${p1} к ${p2} (${p3})";
 
-  static String m61(p0) => "${p0}: не назначена остановка";
+  static String m66(p0) => "${p0}: не назначена остановка";
 
-  static String m62(p0, p1) => "Пассажиров ${p0}, мест ${p1}";
+  static String m67(p0, p1) => "Пассажиров ${p0}, мест ${p1}";
 
-  static String m63(p0) => "Посадить на рейс ${p0}";
+  static String m68(p0) => "Посадить на рейс ${p0}";
 
-  static String m64(p0, p1) => "${p0}: остановка «${p1}» не входит в рейс";
+  static String m69(p0, p1) => "${p0}: остановка «${p1}» не входит в рейс";
 
-  static String m65(p0, p1) =>
+  static String m70(p0, p1) =>
       "Не подходит к смене: прибытие на работу ${p0}, смена с ${p1}";
 
-  static String m66(p0, p1) =>
+  static String m71(p0, p1) =>
       "Не подходит к смене: выезд с работы ${p0}, смена до ${p1}";
 
-  static String m67(p0) => "У места работы «${p0}» не заполнен адрес";
+  static String m72(p0) => "У места работы «${p0}» не заполнен адрес";
 
-  static String m68(p0) => "${p0} мин";
+  static String m73(p0) => "${p0} мин";
 
-  static String m69(p0, p1) => "${p0} (${p1} мин)";
+  static String m74(p0, p1) => "${p0} (${p1} мин)";
 
-  static String m70(p0, p1, p2) =>
+  static String m75(p0, p1, p2) =>
       "Обед: ${p0} (${p1} мин) · оплачивается ${p2}";
 
-  static String m71(p0) => "Добрый день, ${p0}";
+  static String m76(p0) => "Добрый день, ${p0}";
 
-  static String m72(p0) => "Первый выход на работу: ${p0}";
+  static String m77(p0) => "Первый выход на работу: ${p0}";
 
-  static String m73(p0) =>
+  static String m78(p0) =>
       "Роль «${p0}» будет удалена полностью. Если она назначена аккаунту, сначала снимите её с пользователя.";
 
-  static String m74(p0) =>
+  static String m79(p0) =>
       "«${p0}» будет удалено полностью. Удаление доступно, только если с ним не связаны аккаунты, смены и рабочие дни.";
 
-  static String m75(p0) => "${p0} остановок";
+  static String m80(p0) => "${p0} остановок";
 
-  static String m76(p0) => "Отчёт ${p0} сохранён";
+  static String m81(p0) => "Отчёт ${p0} сохранён";
 
-  static String m77(p0) =>
+  static String m82(p0) =>
       "«${p0}» будет удалена из циклов и точечных назначений. Это действие нельзя отменить.";
 
-  static String m78(p0) => "Старт ${p0}";
+  static String m83(p0) => "Старт ${p0}";
 
-  static String m79(p0) => "${p0} для недельных циклов";
+  static String m84(p0) => "${p0} для недельных циклов";
 
-  static String m80(p0) => "${p0} Kč жильё";
+  static String m85(p0) => "${p0} Kč жильё";
 
-  static String m81(p0) => "К выплате: ${p0} Kč";
+  static String m86(p0) => "К выплате: ${p0} Kč";
 
-  static String m82(p0, p1) => "${p0} записей · ${p1}";
+  static String m87(p0, p1) => "${p0} записей · ${p1}";
 
-  static String m83(p0) => "Первый выход: ${p0}";
+  static String m88(p0) => "Первый выход: ${p0}";
 
-  static String m84(p0) => "Точечная смена · ${p0}";
+  static String m89(p0) => "Точечная смена · ${p0}";
 
-  static String m85(p0) => "Дата: ${p0}";
-
-  static String m86(p0, p1) =>
-      "${p0} будет отмечен как выходной для ${p1}. Недельный цикл для остальных дат не изменится.";
-
-  static String m87(p0) => "Смена полностью убрана из графика на ${p0}";
-
-  static String m88(p0, p1, p2) =>
-      "${p0} на ${p1} будет полностью удалена из графика ${p2} и из PDF.";
-
-  static String m89(p0) => "Неделя ${p0}";
-
-  static String m90(p0, p1, p2, p3, p4) =>
-      "${p0} · перерыв ${p1} мин · оплачивается ${p2} · ${p3} · ${p4}";
+  static String m90(p0) => "Дата: ${p0}";
 
   static String m91(p0, p1) =>
+      "${p0} будет отмечен как выходной для ${p1}. Недельный цикл для остальных дат не изменится.";
+
+  static String m92(p0) => "Смена полностью убрана из графика на ${p0}";
+
+  static String m93(p0, p1, p2) =>
+      "${p0} на ${p1} будет полностью удалена из графика ${p2} и из PDF.";
+
+  static String m94(p0) => "Неделя ${p0}";
+
+  static String m95(p0, p1, p2, p3, p4) =>
+      "${p0} · перерыв ${p1} мин · оплачивается ${p2} · ${p3} · ${p4}";
+
+  static String m96(p0, p1) =>
       "Действует с ${p0} · рабочие дни: ${p1} · повторяется по кругу";
 
-  static String m92(p0, p1) =>
+  static String m97(p0, p1) =>
       "${p0} смен · ${p1} выходных · нажмите, чтобы развернуть";
 
-  static String m93(p0) => "Доп. смена: ${p0}";
+  static String m98(p0) => "Доп. смена: ${p0}";
 
-  static String m94(p0) => "Удалить: ${p0}";
+  static String m99(p0) => "Удалить: ${p0}";
 
-  static String m95(p0) => "Водитель · фиксированная зарплата ${p0} Kč/мес.";
+  static String m100(p0) => "Водитель · фиксированная зарплата ${p0} Kč/мес.";
 
-  static String m96(p0) => "Рабочая ставка · ${p0} Kč/ч";
+  static String m101(p0) => "Рабочая ставка · ${p0} Kč/ч";
 
-  static String m97(p0, p1) =>
+  static String m102(p0, p1) =>
       "Рабочая · ${p0} Kč/ч  •  Агентурная · ${p1} Kč/ч";
 
-  static String m98(p0) => "${p0} Kč рабочему";
+  static String m103(p0) => "${p0} Kč рабочему";
 
-  static String m99(p0, p1) => "${p0} смен · ${p1}";
+  static String m104(p0, p1) => "${p0} смен · ${p1}";
 
-  static String m100(p0, p1) => "${p0} завершённых смен · ${p1}";
+  static String m105(p0, p1) => "${p0} завершённых смен · ${p1}";
 
-  static String m101(p0, p1) => "Факт ${p0} Kč · сверхчасы ${p1} Kč";
+  static String m106(p0, p1) => "Факт ${p0} Kč · сверхчасы ${p1} Kč";
 
-  static String m102(p0, p1) => "${p0} Kč/ч · ${p1}";
+  static String m107(p0, p1) => "${p0} Kč/ч · ${p1}";
 
-  static String m103(p0) => "${p0} Kč/ч · только для администратора";
+  static String m108(p0) => "${p0} Kč/ч · только для администратора";
 
-  static String m104(p0, p1) =>
+  static String m109(p0, p1) =>
       "Импорт завершён: ${p0} создано, ${p1} обновлено";
 
-  static String m105(p0) => "${p0} аккаунтов в системе";
+  static String m110(p0) => "${p0} аккаунтов в системе";
 
-  static String m106(p0) =>
+  static String m111(p0) =>
       "${p0} исчезнет из новых назначений. История рейсов сохранится.";
 
-  static String m107(p0, p1) =>
+  static String m112(p0, p1) =>
       "${p0} · ${p1}. Рейс останется в истории со статусом «Отменён».";
 
-  static String m108(p0, p1, p2) => "${p0} · ${p1} · ${p2} мест";
+  static String m113(p0, p1, p2) => "${p0} · ${p1} · ${p2} мест";
 
-  static String m109(p0) => "Жильё · ${p0} Kč/мес.";
+  static String m114(p0) => "Жильё · ${p0} Kč/мес.";
 
-  static String m110(p0) => "Дата начала смены: ${p0}";
+  static String m115(p0) => "Дата начала смены: ${p0}";
 
-  static String m111(p0) => "С ${p0}";
+  static String m116(p0) => "С ${p0}";
 
-  static String m112(p0) => "${p0} сек. назад";
+  static String m117(p0) => "${p0} сек. назад";
 
-  static String m113(p0) => "${p0} мин. назад";
+  static String m118(p0) => "${p0} мин. назад";
 
-  static String m114(p0, p1, p2) => "${p0} · ${p1}\nПассажиров: ${p2}";
+  static String m119(p0, p1, p2) => "${p0} · ${p1}\nПассажиров: ${p2}";
 
-  static String m115(p0) => "Добро пожаловать, ${p0}";
+  static String m120(p0) => "Добро пожаловать, ${p0}";
 
-  static String m116(p0, p1, p2) => "${p0} · ${p1} завершённых смен · ${p2}";
+  static String m121(p0, p1, p2) => "${p0} · ${p1} завершённых смен · ${p2}";
 
-  static String m117(p0) => "Заявка ожидает решения: ${p0}";
+  static String m122(p0) => "Заявка ожидает решения: ${p0}";
 
-  static String m118(p0) => "До начала ${p0} ч";
+  static String m123(p0) => "До начала ${p0} ч";
 
-  static String m119(p0, p1) => "Следующая: ${p0} · ${p1}";
+  static String m124(p0, p1) => "Следующая: ${p0} · ${p1}";
 
-  static String m120(p0, p1) => "Обед ${p0} мин · оплачивается ${p1}";
+  static String m125(p0, p1) => "Обед ${p0} мин · оплачивается ${p1}";
 
-  static String m121(p0) => "Фикс. ${p0}";
+  static String m126(p0) => "Фикс. ${p0}";
 
-  static String m122(p0, p1) => "${p0} · плановый старт ${p1}";
+  static String m127(p0, p1) => "${p0} · плановый старт ${p1}";
 
-  static String m123(p0) => "Ваша остановка: ${p0}";
+  static String m128(p0) => "Ваша остановка: ${p0}";
 
-  static String m124(p0) => "${p0} Kč/мес.";
+  static String m129(p0) => "${p0} Kč/мес.";
 
-  static String m125(p0) => "Остановки маршрута ${p0}";
+  static String m130(p0) => "Остановки маршрута ${p0}";
 
-  static String m126(p0) => "Автобус: ${p0}";
+  static String m131(p0) => "Автобус: ${p0}";
 
-  static String m127(p0, p1) => "Водитель: ${p0} · выезд ${p1}";
+  static String m132(p0, p1) => "Водитель: ${p0} · выезд ${p1}";
 
-  static String m128(p0) => "Маршрут ${p0}";
+  static String m133(p0) => "Маршрут ${p0}";
 
-  static String m129(p0) => "Последняя остановка ${p0}";
+  static String m134(p0) => "Последняя остановка ${p0}";
 
-  static String m130(p0) => "Рабочие · ${p0}";
+  static String m135(p0) => "Рабочие · ${p0}";
 
-  static String m131(p0) => "${p0} чел.";
+  static String m136(p0) => "${p0} чел.";
 
-  static String m132(p0) =>
+  static String m137(p0) =>
       "${p0}: профиль, фото, сессии, смены, сверхчасы, геопозиции и данные о зарплате будут удалены без возможности восстановления. Данные других сотрудников сохранятся без ссылки на этот аккаунт.";
 
-  static String m133(p0) => "${p0} Kč/ч";
+  static String m138(p0) => "${p0} Kč/ч";
 
-  static String m134(p0, p1) => "${p0} ч ${p1} мин";
+  static String m139(p0, p1) => "${p0} ч ${p1} мин";
 
-  static String m135(p0, p1) => "${p0} · старт ${p1}";
+  static String m140(p0, p1) => "${p0} · старт ${p1}";
 
-  static String m136(p0) => "Здравствуйте, ${p0}";
+  static String m141(p0) => "Здравствуйте, ${p0}";
 
-  static String m137(p0, p1) => "${p0} — смена — ${p1}";
+  static String m142(p0, p1) => "${p0} — смена — ${p1}";
 
-  static String m138(p0) => "${p0} после";
+  static String m143(p0) => "${p0} после";
 
-  static String m139(p0) => "${p0} до смены";
+  static String m144(p0) => "${p0} до смены";
 
-  static String m140(p0) => "Выплата: ${p0}";
+  static String m145(p0) => "Выплата: ${p0}";
 
-  static String m141(p0) => "+${p0} ч";
+  static String m146(p0) => "+${p0} ч";
 
-  static String m142(p0) => "На рассмотрение: ${p0}";
+  static String m147(p0) => "На рассмотрение: ${p0}";
 
-  static String m143(p0) => "Начислено за ${p0}";
+  static String m148(p0) => "Начислено за ${p0}";
 
-  static String m144(p0) => "авансы ${p0} %";
+  static String m149(p0) => "авансы ${p0} %";
 
-  static String m145(p0) => "Одобрено ${p0} %";
+  static String m150(p0) => "Одобрено ${p0} %";
 
-  static String m146(p0) => "вычеты ${p0} %";
+  static String m151(p0) => "вычеты ${p0} %";
 
-  static String m147(p0) => "${p0} ч";
+  static String m152(p0) => "${p0} ч";
 
-  static String m148(p0) => "жильё ${p0} %";
+  static String m153(p0) => "жильё ${p0} %";
 
-  static String m149(p0) => "не вышли: ${p0}";
+  static String m154(p0) => "не вышли: ${p0}";
 
-  static String m150(p0) => "из ${p0} по графику";
+  static String m155(p0) => "из ${p0} по графику";
 
-  static String m151(p0) => "дольше двух дней: ${p0}";
+  static String m156(p0) => "дольше двух дней: ${p0}";
 
-  static String m152(p0) => "сверхчасы ${p0}";
+  static String m157(p0) => "сверхчасы ${p0}";
 
-  static String m153(p0) => "к выплате ${p0} %";
+  static String m158(p0) => "к выплате ${p0} %";
 
-  static String m154(p0) => "${p0} % плана";
+  static String m159(p0) => "${p0} % плана";
 
-  static String m155(p0, p1) => "${p0} из ${p1}";
+  static String m160(p0, p1) => "${p0} из ${p1}";
 
-  static String m156(p0) => "Проблемы довоза: ${p0}";
+  static String m161(p0) => "Проблемы довоза: ${p0}";
 
-  static String m157(p0, p1) => "Самый слабый день — ${p0}: ${p1} % плана.";
+  static String m162(p0, p1) => "Самый слабый день — ${p0}: ${p1} % плана.";
 
-  static String m158(p0) => "недель: ${p0}";
+  static String m163(p0) => "недель: ${p0}";
 
-  static String m159(p0, p1) => "${p0} чел. · ${p1}";
+  static String m164(p0, p1) => "${p0} чел. · ${p1}";
 
-  static String m160(p0, p1) => "${p0} / ${p1}";
+  static String m165(p0, p1) => "${p0} / ${p1}";
 
-  static String m161(p0) => "Всего: ${p0}";
+  static String m166(p0) => "Всего: ${p0}";
 
-  static String m162(p0, p1) => "${p0} смен · ${p1}";
+  static String m167(p0, p1) => "${p0} смен · ${p1}";
 
-  static String m163(p0) => "День ${p0}";
+  static String m168(p0) => "День ${p0}";
 
-  static String m164(p0) => "Отправлено: ${p0}";
+  static String m169(p0) => "Отправлено: ${p0}";
 
-  static String m165(p0) => "Рассмотрено: ${p0}";
+  static String m170(p0) => "Рассмотрено: ${p0}";
 
-  static String m166(p0) => "Дата смены: ${p0}";
+  static String m171(p0) => "Дата смены: ${p0}";
 
-  static String m167(p0) => "С даты первого выхода · ${p0}";
+  static String m172(p0) => "С даты первого выхода · ${p0}";
 
-  static String m168(p0) => "Не работает с: ${p0}";
+  static String m173(p0) => "Не работает с: ${p0}";
 
-  static String m169(p0) => "Действует с ${p0}";
+  static String m174(p0) => "Действует с ${p0}";
 
-  static String m170(p0) => "снова ${p0}";
+  static String m175(p0) => "снова ${p0}";
 
-  static String m171(p0, p1) => "С ${p0} до ${p1} (не включая)";
+  static String m176(p0, p1) => "С ${p0} до ${p1} (не включая)";
 
-  static String m172(p0) => "Возобновление: ${p0}";
+  static String m177(p0) => "Возобновление: ${p0}";
 
-  static String m173(p0) => "Последний день отпуска: ${p0}";
+  static String m178(p0) => "Последний день отпуска: ${p0}";
 
-  static String m174(p0) => "Смена недели ${p0}";
+  static String m179(p0) => "Смена недели ${p0}";
 
-  static String m175(p0) =>
+  static String m180(p0) =>
       "${Intl.plural(p0, one: '${p0} неделя', few: '${p0} недели', many: '${p0} недель', other: '${p0} недели')}";
 
-  static String m176(p0) => "Остановка ${p0}";
+  static String m181(p0) => "Остановка ${p0}";
 
-  static String m177(p0) => "остановок: ${p0}";
+  static String m182(p0) => "остановок: ${p0}";
 
-  static String m178(p0, p1) => "${p0} · остановок: ${p1}";
+  static String m183(p0, p1) => "${p0} · остановок: ${p1}";
 
-  static String m179(p0) => "Зарплата за ${p0}";
+  static String m184(p0) => "Зарплата за ${p0}";
 
-  static String m180(p0) => "Действует общая дата: ${p0}";
+  static String m185(p0) => "Действует общая дата: ${p0}";
 
-  static String m181(p0) => "больничный до ${p0}";
+  static String m186(p0) => "больничный до ${p0}";
 
-  static String m182(p0) => "отпуск до ${p0}";
+  static String m187(p0) => "отпуск до ${p0}";
 
-  static String m183(p0) => "Дополнительная смена · ${p0}";
+  static String m188(p0) => "Дополнительная смена · ${p0}";
 
-  static String m184(p0) => "+${p0} сверхурочно";
+  static String m189(p0) => "+${p0} сверхурочно";
 
-  static String m185(p0, p1) =>
+  static String m190(p0, p1) =>
       "+${p0} сверхурочно · ${p1} оплачивается отдельно";
 
-  static String m186(p0) => "+${p0} сверхурочно · оплачивается отдельно";
+  static String m191(p0) => "+${p0} сверхурочно · оплачивается отдельно";
 
-  static String m187(p0) => "Оплачивается ${p0} — перерыв не оплачивается";
+  static String m192(p0) => "Оплачивается ${p0} — перерыв не оплачивается";
 
-  static String m188(p0) => "«${p0}» будет удалена из справочника.";
+  static String m193(p0) => "«${p0}» будет удалена из справочника.";
 
-  static String m189(p0, p1) =>
+  static String m194(p0, p1) =>
       "Все сотрудники и рейсы остановки «${p0}» перейдут на «${p1}», а первая будет удалена. Отменить это нельзя.";
 
-  static String m190(p0, p1) => "Сотрудников: ${p0} · постоянных рейсов: ${p1}";
+  static String m195(p0, p1) => "Сотрудников: ${p0} · постоянных рейсов: ${p1}";
 
-  static String m191(p0, p1) =>
+  static String m196(p0, p1) =>
       "Пассажиров: ${p0}, мест в автобусе: ${p1}. Проверьте вместимость.";
 
-  static String m192(p0) => "Требует внимания: ${p0}";
+  static String m197(p0) => "Требует внимания: ${p0}";
 
-  static String m193(p0) => "Пассажиры · ${p0}";
+  static String m198(p0) => "Пассажиры · ${p0}";
 
-  static String m194(p0) => "Рейсов: ${p0}";
+  static String m199(p0) => "Рейсов: ${p0}";
 
-  static String m195(p0) => "Время остановок на ${p0} сохранено";
+  static String m200(p0) => "Время остановок на ${p0} сохранено";
 
-  static String m196(p0) => "остановка «${p0}» не входит в рейс";
+  static String m201(p0) => "остановка «${p0}» не входит в рейс";
 
-  static String m197(p0) => "ещё ${p0}";
+  static String m202(p0) => "ещё ${p0}";
 
-  static String m198(p0, p1) => "Прибытие на работу ${p0} · смена с ${p1}";
+  static String m203(p0, p1) => "Прибытие на работу ${p0} · смена с ${p1}";
 
-  static String m199(p0) =>
+  static String m204(p0) =>
       "Проверьте поездку смены «${p0}»: время не подходит.";
 
-  static String m200(p0) =>
+  static String m205(p0) =>
       "${Intl.plural(p0, one: 'цикл ${p0} день', few: 'цикл ${p0} дня', many: 'цикл ${p0} дней', other: 'цикл ${p0} дня')}";
 
-  static String m201(p0) =>
+  static String m206(p0) =>
       "«${p0}»: будущие рейсы будут удалены, уже выполненные останутся.";
 
-  static String m202(p0) => "${p0} чел.";
+  static String m207(p0) => "${p0} чел.";
 
-  static String m203(p0, p1) => "${p0} из ${p1} чел.";
+  static String m208(p0, p1) => "${p0} из ${p1} чел.";
 
-  static String m204(p0) => "сейчас: ${p0}";
+  static String m209(p0) => "сейчас: ${p0}";
 
-  static String m205(p0) =>
+  static String m210(p0) =>
       "${Intl.plural(p0, one: '${p0} поездка', few: '${p0} поездки', many: '${p0} поездок', other: '${p0} поездки')}";
 
-  static String m206(p0, p1) => "Выезд с работы ${p0} · смена до ${p1}";
+  static String m211(p0, p1) => "Выезд с работы ${p0} · смена до ${p1}";
 
-  static String m207(p0, p1) => "${p0} · выезд ${p1}";
+  static String m212(p0, p1) => "${p0} · выезд ${p1}";
 
-  static String m208(p0) => "Уже в другом довозе для той же смены: ${p0}";
+  static String m213(p0) => "Уже в другом довозе для той же смены: ${p0}";
 
-  static String m209(p0) => "сотрудников: ${p0}";
+  static String m214(p0) => "сотрудников: ${p0}";
 
-  static String m210(p0) => "Остановки сотрудников не входят в рейс: ${p0}";
+  static String m215(p0) => "Остановки сотрудников не входят в рейс: ${p0}";
 
-  static String m211(p0) => "на ${p0}";
+  static String m216(p0) => "на ${p0}";
 
-  static String m212(p0) => "выбрано: ${p0}";
-
-  static String m213(p0) =>
-      "${Intl.plural(p0, one: '${p0} смена', few: '${p0} смены', many: '${p0} смен', other: '${p0} смены')}";
-
-  static String m214(p0) => "Без остановки: ${p0}.";
-
-  static String m215(p0, p1) => "${p0} из ${p1} мест";
-
-  static String m216(p0) => "Отменено дней: ${p0}";
-
-  static String m217(p0) => "Изменено вручную дней: ${p0}";
+  static String m217(p0) => "выбрано: ${p0}";
 
   static String m218(p0) =>
-      "Рейсы «${p0}» на будущие дни будут убраны. Уже начатые и прошедшие останутся.";
+      "${Intl.plural(p0, one: '${p0} смена', few: '${p0} смены', many: '${p0} смен', other: '${p0} смены')}";
 
-  static String m219(p0) => "с ${p0}";
+  static String m219(p0) => "Без остановки: ${p0}.";
 
-  static String m220(p0) => "Выезд в ${p0}";
+  static String m220(p0, p1) => "${p0} из ${p1} мест";
 
-  static String m221(p0) => "до ${p0}";
+  static String m221(p0) => "Отменено дней: ${p0}";
 
-  static String m222(p0) =>
-      "${Intl.plural(p0, one: '${p0} остановка', few: '${p0} остановки', many: '${p0} остановок', other: '${p0} остановки')}";
+  static String m222(p0) => "Изменено вручную дней: ${p0}";
 
   static String m223(p0) =>
-      "Дни постоянных рейсов после ${p0} создаются, когда их открывают в календаре постоянного рейса. Здесь показаны рейсы, которые уже созданы.";
+      "Рейсы «${p0}» на будущие дни будут убраны. Уже начатые и прошедшие останутся.";
 
-  static String m224(p0) => "Сейчас ${p0}";
+  static String m224(p0) => "с ${p0}";
 
-  static String m225(p0) =>
-      "${p0} исчезнет из списка транспорта. Если по нему есть рейсы в истории, автобус останется в архиве и удалится вместе с ними.";
+  static String m225(p0) => "Выезд в ${p0}";
 
-  static String m226(p0, p1) => "${p0} · ${p1} мест";
+  static String m226(p0) => "до ${p0}";
 
   static String m227(p0) =>
+      "${Intl.plural(p0, one: '${p0} остановка', few: '${p0} остановки', many: '${p0} остановок', other: '${p0} остановки')}";
+
+  static String m228(p0) =>
+      "Дни постоянных рейсов после ${p0} создаются, когда их открывают в календаре постоянного рейса. Здесь показаны рейсы, которые уже созданы.";
+
+  static String m229(p0) => "Сейчас ${p0}";
+
+  static String m230(p0) =>
+      "${p0} исчезнет из списка транспорта. Если по нему есть рейсы в истории, автобус останется в архиве и удалится вместе с ними.";
+
+  static String m231(p0, p1) => "${p0} · ${p1} мест";
+
+  static String m232(p0) =>
       "${Intl.plural(p0, one: '${p0} место', few: '${p0} места', many: '${p0} мест', other: '${p0} места')}";
 
   final messages = _notInlinedMessages(_notInlinedMessages);
@@ -520,7 +532,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "activeTripCannotBeArchived": MessageLookupByLibrary.simpleMessage(
       "Сначала отмените текущий рейс, затем удалите его.",
     ),
+    "additionAction": MessageLookupByLibrary.simpleMessage(
+      "Добавить к зарплате",
+    ),
+    "additionByAdmin": MessageLookupByLibrary.simpleMessage(
+      "Добавлено администратором",
+    ),
+    "additionCancelFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось отменить доплату",
+    ),
+    "additionCancelText": m0,
+    "additionCancelTitle": MessageLookupByLibrary.simpleMessage(
+      "Отменить доплату?",
+    ),
+    "additionCancelled": MessageLookupByLibrary.simpleMessage(
+      "Доплата отменена",
+    ),
+    "additionEmployeeSees": m1,
+    "additionMonth": MessageLookupByLibrary.simpleMessage("К зарплате за"),
+    "additionSaveFailed": MessageLookupByLibrary.simpleMessage(
+      "Не удалось добавить сумму",
+    ),
+    "additionSaved": MessageLookupByLibrary.simpleMessage(
+      "Сумма добавлена к зарплате",
+    ),
+    "additionShort": MessageLookupByLibrary.simpleMessage("доплата"),
+    "additionSubmit": m2,
+    "additionSubmitEmpty": MessageLookupByLibrary.simpleMessage("Добавить"),
+    "additionTitle": MessageLookupByLibrary.simpleMessage("Доплата к зарплате"),
     "address": MessageLookupByLibrary.simpleMessage("Адрес"),
+    "adjustmentsFor": m3,
     "adminClearSearch": MessageLookupByLibrary.simpleMessage("Очистить поиск"),
     "adminCycle": MessageLookupByLibrary.simpleMessage("Цикл"),
     "adminDay": MessageLookupByLibrary.simpleMessage("День"),
@@ -530,7 +571,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "adminDirectorySearch": MessageLookupByLibrary.simpleMessage(
       "Поиск роли или места работы",
     ),
-    "adminExtraShiftAsRegular": m0,
+    "adminExtraShiftAsRegular": m4,
     "adminExtraShiftAssigned": MessageLookupByLibrary.simpleMessage(
       "Доп. смена назначена",
     ),
@@ -585,37 +626,37 @@ class MessageLookup extends MessageLookupByLibrary {
       "Рейсы и автобусы",
     ),
     "adminOvertime": MessageLookupByLibrary.simpleMessage("Сверхчасы"),
-    "adminPaidTime": m1,
+    "adminPaidTime": m5,
     "adminPayrollSummary": MessageLookupByLibrary.simpleMessage(
       "Итоги за месяц",
     ),
-    "adminPendingCount": m2,
+    "adminPendingCount": m6,
     "adminQuickActions": MessageLookupByLibrary.simpleMessage(
       "Быстрые действия",
     ),
     "adminReports": MessageLookupByLibrary.simpleMessage("Отчёты"),
     "adminRequests": MessageLookupByLibrary.simpleMessage("Заявки"),
-    "adminResultsCount": m3,
+    "adminResultsCount": m7,
     "adminRouteDelete": MessageLookupByLibrary.simpleMessage("Удалить маршрут"),
     "adminRouteDeleteBlocked": MessageLookupByLibrary.simpleMessage(
       "Сначала отмените запланированные или активные рейсы этого маршрута",
     ),
-    "adminRouteDeleteConfirm": m4,
+    "adminRouteDeleteConfirm": m8,
     "adminRouteDeleted": MessageLookupByLibrary.simpleMessage(
       "Маршрут удалён из активных списков",
     ),
     "adminRouteSearch": MessageLookupByLibrary.simpleMessage(
       "Маршрут, предприятие или остановка",
     ),
-    "adminRoutesCount": m5,
+    "adminRoutesCount": m9,
     "adminSchedule": MessageLookupByLibrary.simpleMessage("График"),
     "adminShiftGlobal": MessageLookupByLibrary.simpleMessage("Общая"),
     "adminShiftSearch": MessageLookupByLibrary.simpleMessage(
       "Найти тип смены или место работы",
     ),
     "adminShiftTypes": MessageLookupByLibrary.simpleMessage("Типы смен"),
-    "adminShiftUsually": m6,
-    "adminStopsCount": m7,
+    "adminShiftUsually": m10,
+    "adminStopsCount": m11,
     "adminTransportSearch": MessageLookupByLibrary.simpleMessage(
       "Рейс, водитель, автобус или дата",
     ),
@@ -635,7 +676,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "advanceAmountLabel": MessageLookupByLibrary.simpleMessage("Сумма аванса"),
     "advanceApproved": MessageLookupByLibrary.simpleMessage("Одобрен"),
-    "advanceAvailableHint": m8,
+    "advanceAvailableHint": m12,
     "advanceAvailableLabel": MessageLookupByLibrary.simpleMessage(
       "Доступно для аванса",
     ),
@@ -664,9 +705,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "advanceNote": MessageLookupByLibrary.simpleMessage(
       "Комментарий (необязательно)",
     ),
-    "advancePaidOnHint": m9,
+    "advancePaidOnHint": m13,
     "advancePending": MessageLookupByLibrary.simpleMessage("На рассмотрении"),
-    "advanceRange": m10,
+    "advanceRange": m14,
     "advanceRejected": MessageLookupByLibrary.simpleMessage("Отклонён"),
     "advanceRemaining": MessageLookupByLibrary.simpleMessage(
       "Останется к выплате",
@@ -678,7 +719,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Заявка на аванс отправлена",
     ),
     "advanceRequests": MessageLookupByLibrary.simpleMessage("Заявки на аванс"),
-    "advanceSalaryMonth": m11,
+    "advanceSalaryMonth": m15,
     "advanceTaken": MessageLookupByLibrary.simpleMessage("Авансы за период"),
     "advanceUnavailableBody": MessageLookupByLibrary.simpleMessage(
       "Запросить можно от 2 000 Kč.",
@@ -734,7 +775,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementPreview": MessageLookupByLibrary.simpleMessage(
       "Проверить получателей",
     ),
-    "announcementRecipients": m12,
+    "announcementRecipients": m16,
     "announcementRecipientsChanged": MessageLookupByLibrary.simpleMessage(
       "Список получателей изменился. Проверьте его заново перед отправкой.",
     ),
@@ -753,9 +794,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementSearch": MessageLookupByLibrary.simpleMessage(
       "Имя, логин или место работы",
     ),
-    "announcementSelected": m13,
-    "announcementSend": m14,
-    "announcementSent": m15,
+    "announcementSelected": m17,
+    "announcementSend": m18,
+    "announcementSent": m19,
     "announcementShift": MessageLookupByLibrary.simpleMessage("Тип смены"),
     "announcementShowAll": MessageLookupByLibrary.simpleMessage(
       "Показать всех",
@@ -767,7 +808,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "announcementWorkplace": MessageLookupByLibrary.simpleMessage(
       "Место работы",
     ),
-    "apiRequestFailed": m16,
+    "apiRequestFailed": m20,
     "appTheme": MessageLookupByLibrary.simpleMessage("Тема приложения"),
     "approve": MessageLookupByLibrary.simpleMessage("Одобрить"),
     "avatarDelete": MessageLookupByLibrary.simpleMessage("Удалить фото"),
@@ -810,7 +851,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "czech": MessageLookupByLibrary.simpleMessage("Čeština"),
     "darkTheme": MessageLookupByLibrary.simpleMessage("Тёмная"),
-    "datePickerChoose": m17,
+    "datePickerChoose": m21,
     "datePickerChooseNothing": MessageLookupByLibrary.simpleMessage("Выбрать"),
     "datePickerMonthHint": MessageLookupByLibrary.simpleMessage(
       "Выберите месяц, затем день",
@@ -822,7 +863,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "datePickerPreviousYear": MessageLookupByLibrary.simpleMessage(
       "Предыдущий год",
     ),
-    "dayPriority": m18,
+    "dayPriority": m22,
     "deductionAction": MessageLookupByLibrary.simpleMessage(
       "Вычесть из зарплаты",
     ),
@@ -834,20 +875,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "deductionCancelFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось отменить вычет",
     ),
-    "deductionCancelText": m19,
+    "deductionCancelText": m23,
     "deductionCancelTitle": MessageLookupByLibrary.simpleMessage(
       "Отменить вычет?",
     ),
     "deductionCancelled": MessageLookupByLibrary.simpleMessage("Вычет отменён"),
-    "deductionCancelledAt": m20,
-    "deductionCancelledBy": m21,
+    "deductionCancelledAt": m24,
+    "deductionCancelledBy": m25,
     "deductionComment": MessageLookupByLibrary.simpleMessage("Комментарий"),
     "deductionCommentShown": MessageLookupByLibrary.simpleMessage(
       "Сотрудник увидит этот комментарий",
     ),
-    "deductionCreatedAt": m22,
-    "deductionCreatedBy": m23,
-    "deductionEmployeeSees": m24,
+    "deductionCreatedAt": m26,
+    "deductionCreatedBy": m27,
+    "deductionEmployeeSees": m28,
     "deductionExceeds": MessageLookupByLibrary.simpleMessage(
       "Больше, чем к выплате: зарплата за месяц уйдёт в минус",
     ),
@@ -860,12 +901,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "deductionInvalidComment": MessageLookupByLibrary.simpleMessage(
       "Напишите комментарий: до 300 символов",
     ),
+    "deductionInvalidKind": MessageLookupByLibrary.simpleMessage(
+      "Неизвестный вид изменения зарплаты",
+    ),
     "deductionInvalidUser": MessageLookupByLibrary.simpleMessage(
-      "Вычет можно назначить только активному рабочему или водителю",
+      "Зарплату можно изменить только активному рабочему или водителю",
     ),
     "deductionMonth": MessageLookupByLibrary.simpleMessage("Из зарплаты за"),
     "deductionMonthClosed": MessageLookupByLibrary.simpleMessage(
-      "Зарплата за этот месяц закрыта: вычет можно назначить за текущий месяц или за прошлый, пока он не выплачен",
+      "Зарплата за этот месяц закрыта: изменить её можно за текущий месяц или за прошлый, пока он не выплачен",
     ),
     "deductionNotFound": MessageLookupByLibrary.simpleMessage(
       "Вычет не найден",
@@ -877,24 +921,26 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сумма снята с зарплаты",
     ),
     "deductionShort": MessageLookupByLibrary.simpleMessage("вычет"),
-    "deductionSubmit": m25,
+    "deductionSubmit": m29,
     "deductionSubmitEmpty": MessageLookupByLibrary.simpleMessage("Вычесть"),
-    "deductionSubtitle": m26,
+    "deductionSubtitle": m30,
     "deductionTitle": MessageLookupByLibrary.simpleMessage("Вычет из зарплаты"),
     "deductionWas": MessageLookupByLibrary.simpleMessage("Было к выплате"),
-    "deductionsFor": m27,
+    "deductionsFor": m31,
     "detailsAccrued": MessageLookupByLibrary.simpleMessage("Начислено"),
-    "detailsAdvance": m28,
-    "detailsDeductions": m29,
+    "detailsAdded": MessageLookupByLibrary.simpleMessage("Доплаты"),
+    "detailsAdditions": m32,
+    "detailsAdvance": m33,
+    "detailsDeductions": m34,
     "detailsDriverTrips": MessageLookupByLibrary.simpleMessage(
       "Рейсы в этот день",
     ),
-    "detailsFrom": m30,
-    "detailsHousing": m31,
+    "detailsFrom": m35,
+    "detailsHousing": m36,
     "detailsLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить данные",
     ),
-    "detailsLunchValue": m32,
+    "detailsLunchValue": m37,
     "detailsNoRides": MessageLookupByLibrary.simpleMessage(
       "На этот день довоз не назначен",
     ),
@@ -905,16 +951,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "detailsPayrollPdf": MessageLookupByLibrary.simpleMessage("PDF зарплаты"),
     "detailsPlan": MessageLookupByLibrary.simpleMessage("План"),
     "detailsReturn": MessageLookupByLibrary.simpleMessage("Вернуть"),
-    "detailsRideDriver": m33,
-    "detailsRideStop": m34,
-    "detailsRideToStop": m35,
+    "detailsRideDriver": m38,
+    "detailsRideStop": m39,
+    "detailsRideToStop": m40,
     "detailsRides": MessageLookupByLibrary.simpleMessage("Довоз в этот день"),
     "detailsSalaryMonth": MessageLookupByLibrary.simpleMessage(
       "Зарплата за месяц",
     ),
     "detailsShiftsPdf": MessageLookupByLibrary.simpleMessage("PDF смен"),
-    "detailsToday": m36,
-    "detailsUntil": m37,
+    "detailsToday": m41,
+    "detailsUntil": m42,
     "detailsWithheld": MessageLookupByLibrary.simpleMessage("Удержано"),
     "directories": MessageLookupByLibrary.simpleMessage("Справочники"),
     "driver": MessageLookupByLibrary.simpleMessage("Водитель"),
@@ -922,7 +968,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverCompleteTrip": MessageLookupByLibrary.simpleMessage(
       "Завершить рейс",
     ),
-    "driverDaySummary": m38,
+    "driverDaySummary": m43,
     "driverDayTrips": MessageLookupByLibrary.simpleMessage("Рейсы дня"),
     "driverDelayAction": MessageLookupByLibrary.simpleMessage(
       "Сообщить о задержке",
@@ -930,7 +976,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverDelayMessage": MessageLookupByLibrary.simpleMessage(
       "Сообщение пассажирам",
     ),
-    "driverDelayMinutes": m39,
+    "driverDelayMinutes": m44,
     "driverDelayNotification": MessageLookupByLibrary.simpleMessage(
       "Задержка довоза",
     ),
@@ -982,8 +1028,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverStartTrip": MessageLookupByLibrary.simpleMessage(
       "Приступить к рейсу",
     ),
-    "driverStopAlighting": m40,
-    "driverStopBoarding": m41,
+    "driverStopAlighting": m45,
+    "driverStopBoarding": m46,
     "driverTodayOnly": MessageLookupByLibrary.simpleMessage(
       "Действие доступно только для ваших незавершённых рейсов сегодня",
     ),
@@ -993,11 +1039,11 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverTripNotStarted": MessageLookupByLibrary.simpleMessage(
       "Сначала начните рейс",
     ),
-    "driverTripPassengerSubtitle": m42,
+    "driverTripPassengerSubtitle": m47,
     "driverTripPassengers": MessageLookupByLibrary.simpleMessage(
       "Пассажиры рейса",
     ),
-    "driverTripSlidePosition": m43,
+    "driverTripSlidePosition": m48,
     "driverTripTooEarly": MessageLookupByLibrary.simpleMessage(
       "Время отправления рейса ещё не наступило",
     ),
@@ -1014,7 +1060,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "driverWorkdayOn": MessageLookupByLibrary.simpleMessage(
       "Рабочий день идёт",
     ),
-    "driverWorkdaySince": m44,
+    "driverWorkdaySince": m49,
     "driverWorkdayStart": MessageLookupByLibrary.simpleMessage("Начать"),
     "e0": MessageLookupByLibrary.simpleMessage(
       "Не удалось подключиться к серверу. Проверьте API и сеть.",
@@ -1249,7 +1295,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "extraBreakLength": MessageLookupByLibrary.simpleMessage("Длительность"),
     "extraBreakLess": MessageLookupByLibrary.simpleMessage("Меньше на 5 минут"),
-    "extraBreakLine": m45,
+    "extraBreakLine": m50,
     "extraBreakMore": MessageLookupByLibrary.simpleMessage("Больше на 5 минут"),
     "extraBreakRemove": MessageLookupByLibrary.simpleMessage("Убрать обед"),
     "extraBreakRemoved": MessageLookupByLibrary.simpleMessage(
@@ -1268,15 +1314,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "extraBreakSaved": MessageLookupByLibrary.simpleMessage(
       "Дополнительный обед назначен",
     ),
-    "extraBreakShiftBreak": m46,
+    "extraBreakShiftBreak": m51,
     "extraBreakTitle": MessageLookupByLibrary.simpleMessage(
       "Дополнительный обед",
     ),
     "extraBreakTooLong": MessageLookupByLibrary.simpleMessage(
       "Обед должен быть короче оплачиваемого времени смены",
     ),
-    "extraBreakWas": m47,
-    "extraShiftAsRegular": m48,
+    "extraBreakWas": m52,
+    "extraShiftAsRegular": m53,
     "extraShiftExists": MessageLookupByLibrary.simpleMessage(
       "Доп. смена на эту дату уже есть или ждёт решения.",
     ),
@@ -1301,8 +1347,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "handoverAlreadyAsked": MessageLookupByLibrary.simpleMessage(
       "Запрос уже отправлен",
     ),
-    "handoverAnsweredOn": m49,
-    "handoverFrom": m50,
+    "handoverAnsweredOn": m54,
+    "handoverFrom": m55,
     "handoverNoTrips": MessageLookupByLibrary.simpleMessage(
       "У вас нет запланированных рейсов на ближайшие недели",
     ),
@@ -1315,7 +1361,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ожидает ответа",
     ),
     "handoverStatusRejected": MessageLookupByLibrary.simpleMessage("Отклонено"),
-    "handoverTo": m51,
+    "handoverTo": m56,
     "handoverTrip": MessageLookupByLibrary.simpleMessage("Рейс"),
     "handoverTripSearch": MessageLookupByLibrary.simpleMessage(
       "Дата или название рейса",
@@ -1324,17 +1370,17 @@ class MessageLookup extends MessageLookupByLibrary {
       "Рейсы не найдены",
     ),
     "home": MessageLookupByLibrary.simpleMessage("Главная"),
-    "homeBusAt": m52,
+    "homeBusAt": m57,
     "homeBusNotAssigned": MessageLookupByLibrary.simpleMessage(
       "Время довоза ещё не назначено",
     ),
-    "homeInHours": m53,
-    "homeInMinutes": m54,
+    "homeInHours": m58,
+    "homeInMinutes": m59,
     "homeNextShift": MessageLookupByLibrary.simpleMessage("Следующая смена"),
     "homeNotAssigned": MessageLookupByLibrary.simpleMessage("Не назначена"),
-    "homePayableFor": m55,
+    "homePayableFor": m60,
     "homeShiftToday": MessageLookupByLibrary.simpleMessage("Смена сегодня"),
-    "homeShiftsHours": m56,
+    "homeShiftsHours": m61,
     "homeTomorrow": MessageLookupByLibrary.simpleMessage("Завтра"),
     "housingSetByAdmin": MessageLookupByLibrary.simpleMessage(
       "Сумма, назначенная администратором",
@@ -1343,12 +1389,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Назначить остановку",
     ),
     "issueCreateTrip": MessageLookupByLibrary.simpleMessage("Создать рейс"),
-    "issueCrewConflictDriver": m57,
-    "issueCrewConflictVehicle": m58,
-    "issueDates": m59,
-    "issueNeedsCommute": m60,
-    "issueNoStop": m61,
-    "issueOverCapacity": m62,
+    "issueCrewConflictDriver": m62,
+    "issueCrewConflictVehicle": m63,
+    "issueDates": m64,
+    "issueNeedsCommute": m65,
+    "issueNoStop": m66,
+    "issueOverCapacity": m67,
     "issuePassengerAdded": MessageLookupByLibrary.simpleMessage(
       "Пассажир добавлен в рейс",
     ),
@@ -1361,30 +1407,36 @@ class MessageLookup extends MessageLookupByLibrary {
     "issueReasonOvertimeBefore": MessageLookupByLibrary.simpleMessage(
       "сверхчасы до смены",
     ),
-    "issueSeatOnTrip": m63,
-    "issueStopNotInTrip": m64,
+    "issueSeatOnTrip": m68,
+    "issueStopNotInTrip": m69,
     "issueTemplateNotRunning": MessageLookupByLibrary.simpleMessage(
       "Рейсы не создаются: водитель, автобус или место работы недоступны",
     ),
-    "issueTimeMismatchIn": m65,
-    "issueTimeMismatchOut": m66,
+    "issueTimeMismatchIn": m70,
+    "issueTimeMismatchOut": m71,
     "issueTripNotCreated": MessageLookupByLibrary.simpleMessage(
       "Рейс не создан: водитель или автобус выезжает в это же время",
     ),
-    "issueWorkplaceAddress": m67,
+    "issueWorkplaceAddress": m72,
     "language": MessageLookupByLibrary.simpleMessage("Язык"),
     "lastChiefAdministrator": MessageLookupByLibrary.simpleMessage(
       "Нельзя удалить, отключить или понизить последнего активного главного администратора.",
     ),
     "lightTheme": MessageLookupByLibrary.simpleMessage("Светлая"),
+    "liveMessageInvalid": MessageLookupByLibrary.simpleMessage(
+      "Сервер не понял запрос приложения. Обновите приложение.",
+    ),
+    "locationTooOften": MessageLookupByLibrary.simpleMessage(
+      "Геолокация отправляется слишком часто, следующая уйдёт через пару секунд",
+    ),
     "login": MessageLookupByLibrary.simpleMessage("Логин"),
     "logout": MessageLookupByLibrary.simpleMessage("Выйти"),
     "logoutAccount": MessageLookupByLibrary.simpleMessage("Выйти из аккаунта"),
-    "lunchLength": m68,
-    "lunchesCount": m69,
-    "lunchesPaid": m70,
+    "lunchLength": m73,
+    "lunchesCount": m74,
+    "lunchesPaid": m75,
     "m0": MessageLookupByLibrary.simpleMessage("Водитель не назначен"),
-    "m1": m71,
+    "m1": m76,
     "m10": MessageLookupByLibrary.simpleMessage("Требуют решения"),
     "m100": MessageLookupByLibrary.simpleMessage("С работы"),
     "m101": MessageLookupByLibrary.simpleMessage("Маршрут активен"),
@@ -1489,18 +1541,18 @@ class MessageLookup extends MessageLookupByLibrary {
     "m155": MessageLookupByLibrary.simpleMessage(
       "Первый выход на работу: не указан",
     ),
-    "m156": m72,
+    "m156": m77,
     "m157": MessageLookupByLibrary.simpleMessage("Очистить дату"),
     "m158": MessageLookupByLibrary.simpleMessage("Телефон"),
     "m159": MessageLookupByLibrary.simpleMessage("Адрес"),
     "m16": MessageLookupByLibrary.simpleMessage("Активных маршрутов нет"),
     "m160": MessageLookupByLibrary.simpleMessage("Аккаунт активен"),
     "m161": MessageLookupByLibrary.simpleMessage("Удалить роль?"),
-    "m162": m73,
+    "m162": m78,
     "m163": MessageLookupByLibrary.simpleMessage("Роль удалена"),
     "m164": MessageLookupByLibrary.simpleMessage("Не удалось удалить роль"),
     "m165": MessageLookupByLibrary.simpleMessage("Удалить место работы?"),
-    "m166": m74,
+    "m166": m79,
     "m167": MessageLookupByLibrary.simpleMessage("Место работы удалено"),
     "m168": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить место работы",
@@ -1520,9 +1572,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "m179": MessageLookupByLibrary.simpleMessage(
       "Не удалось подготовить файл зарплаты",
     ),
-    "m18": m75,
+    "m18": m80,
     "m180": MessageLookupByLibrary.simpleMessage("Сохранить отчёт по зарплате"),
-    "m181": m76,
+    "m181": m81,
     "m182": MessageLookupByLibrary.simpleMessage(
       "Не удалось подготовить персональный отчёт",
     ),
@@ -1539,9 +1591,9 @@ class MessageLookup extends MessageLookupByLibrary {
       "Чешский график смен PDF сохранён",
     ),
     "m187": MessageLookupByLibrary.simpleMessage("Удалить тип смены?"),
-    "m188": m77,
+    "m188": m82,
     "m189": MessageLookupByLibrary.simpleMessage("Тип смены удалён"),
-    "m19": m78,
+    "m19": m83,
     "m190": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить тип смены",
     ),
@@ -1553,21 +1605,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "m194": MessageLookupByLibrary.simpleMessage("Зарплата PDF"),
     "m195": MessageLookupByLibrary.simpleMessage("Новый тип смены"),
     "m196": MessageLookupByLibrary.simpleMessage("Активных типов смен"),
-    "m197": m79,
+    "m197": m84,
     "m198": MessageLookupByLibrary.simpleMessage("Рабочих для распределения"),
     "m199": MessageLookupByLibrary.simpleMessage("Рабочие дни настраиваются"),
-    "m2": MessageLookupByLibrary.simpleMessage(
-      "Сводка BC Profession на сегодня",
-    ),
+    "m2": MessageLookupByLibrary.simpleMessage("Сводка BC на сегодня"),
     "m20": MessageLookupByLibrary.simpleMessage("Смена одобрена"),
     "m200": MessageLookupByLibrary.simpleMessage("Плановый доход сотрудников"),
-    "m201": m80,
-    "m202": m81,
+    "m201": m85,
+    "m202": m86,
     "m203": MessageLookupByLibrary.simpleMessage(
       "Начисления и сверхчасы за вычетом жилья",
     ),
     "m204": MessageLookupByLibrary.simpleMessage("Назначено сверхчасов"),
-    "m205": m82,
+    "m205": m87,
     "m206": MessageLookupByLibrary.simpleMessage("Типы смен"),
     "m207": MessageLookupByLibrary.simpleMessage(
       "Администратор задаёт начало, конец и назначение смены",
@@ -1590,7 +1640,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m216": MessageLookupByLibrary.simpleMessage(
       "Первый выход не указан — базовые смены пока не рассчитываются.",
     ),
-    "m217": m83,
+    "m217": m88,
     "m218": MessageLookupByLibrary.simpleMessage("Сверхчасы"),
     "m219": MessageLookupByLibrary.simpleMessage(
       "Отдельные назначения с фиксированной рабочей и агентурной ставкой на дату назначения",
@@ -1625,8 +1675,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "m233": MessageLookupByLibrary.simpleMessage(
       "Измените запрос или очистите поиск",
     ),
-    "m234": m84,
-    "m235": m85,
+    "m234": m89,
+    "m235": m90,
     "m236": MessageLookupByLibrary.simpleMessage("Что назначить на этот день"),
     "m237": MessageLookupByLibrary.simpleMessage("Выходной — убрать смену"),
     "m238": MessageLookupByLibrary.simpleMessage("Начало для сотрудника"),
@@ -1646,15 +1696,15 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m244": MessageLookupByLibrary.simpleMessage("Не удалось вернуть цикл"),
     "m245": MessageLookupByLibrary.simpleMessage("Удалить смену из графика?"),
-    "m246": m86,
+    "m246": m91,
     "m247": MessageLookupByLibrary.simpleMessage("Удалить смену"),
-    "m248": m87,
+    "m248": m92,
     "m249": MessageLookupByLibrary.simpleMessage("Не удалось удалить смену"),
     "m25": MessageLookupByLibrary.simpleMessage("Не удалось выгрузить XLSX"),
     "m250": MessageLookupByLibrary.simpleMessage(
       "Удалить дополнительную смену?",
     ),
-    "m251": m88,
+    "m251": m93,
     "m252": MessageLookupByLibrary.simpleMessage(
       "Дополнительная смена удалена из графика и PDF",
     ),
@@ -1665,13 +1715,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "m258": MessageLookupByLibrary.simpleMessage(
       "В невыбранные дни сотруднику автоматически ставится выходной.",
     ),
-    "m259": m89,
+    "m259": m94,
     "m26": MessageLookupByLibrary.simpleMessage("Сохранить список сотрудников"),
     "m260": MessageLookupByLibrary.simpleMessage("Удалить неделю"),
     "m261": MessageLookupByLibrary.simpleMessage("Добавить неделю"),
     "m262": MessageLookupByLibrary.simpleMessage("Сохранить цикл"),
     "m263": MessageLookupByLibrary.simpleMessage("Недельный цикл сохранён"),
-    "m264": m90,
+    "m264": m95,
     "m265": MessageLookupByLibrary.simpleMessage("Дополнительная"),
     "m266": MessageLookupByLibrary.simpleMessage("Активна"),
     "m267": MessageLookupByLibrary.simpleMessage("Отключена"),
@@ -1679,10 +1729,10 @@ class MessageLookup extends MessageLookupByLibrary {
     "m269": MessageLookupByLibrary.simpleMessage("Удалить тип смены"),
     "m27": MessageLookupByLibrary.simpleMessage("Список сотрудников сохранён"),
     "m270": MessageLookupByLibrary.simpleMessage("Цикл ещё не назначен"),
-    "m271": m91,
+    "m271": m96,
     "m272": MessageLookupByLibrary.simpleMessage("Предпросмотр графика"),
     "m273": MessageLookupByLibrary.simpleMessage("График пока не загружен"),
-    "m274": m92,
+    "m274": m97,
     "m275": MessageLookupByLibrary.simpleMessage(
       "За выбранный месяц смен нет.",
     ),
@@ -1693,32 +1743,32 @@ class MessageLookup extends MessageLookupByLibrary {
     "m278": MessageLookupByLibrary.simpleMessage(
       "Точечно назначена администратором",
     ),
-    "m279": m93,
+    "m279": m98,
     "m28": MessageLookupByLibrary.simpleMessage("Выберите один файл XLSX"),
     "m280": MessageLookupByLibrary.simpleMessage(
       "Удалить дополнительную смену",
     ),
-    "m281": m94,
+    "m281": m99,
     "m282": MessageLookupByLibrary.simpleMessage("Назначить смену"),
     "m283": MessageLookupByLibrary.simpleMessage("Изменить или убрать смену"),
     "m284": MessageLookupByLibrary.simpleMessage(
       "Полностью убрать смену из графика",
     ),
     "m285": MessageLookupByLibrary.simpleMessage("Вернуть недельный цикл"),
-    "m286": m95,
-    "m287": m96,
-    "m288": m97,
-    "m289": m98,
+    "m286": m100,
+    "m287": m101,
+    "m288": m102,
+    "m289": m103,
     "m29": MessageLookupByLibrary.simpleMessage("Выберите файл XLSX"),
     "m290": MessageLookupByLibrary.simpleMessage("Плановый доход"),
-    "m291": m99,
+    "m291": m104,
     "m292": MessageLookupByLibrary.simpleMessage(
       "Фиксированная сумма за выбранный период",
     ),
-    "m293": m100,
+    "m293": m105,
     "m294": MessageLookupByLibrary.simpleMessage("Сверхчасы рабочему"),
     "m295": MessageLookupByLibrary.simpleMessage("Агентурный доход"),
-    "m296": m101,
+    "m296": m106,
     "m297": MessageLookupByLibrary.simpleMessage("Отчёт зарплаты PDF"),
     "m298": MessageLookupByLibrary.simpleMessage("График смен PDF"),
     "m299": MessageLookupByLibrary.simpleMessage("Без комментария"),
@@ -1734,8 +1784,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "m303": MessageLookupByLibrary.simpleMessage("Назад"),
     "m304": MessageLookupByLibrary.simpleMessage("Отменить"),
     "m305": MessageLookupByLibrary.simpleMessage("Рабочему за сверхчасы"),
-    "m306": m102,
-    "m307": m103,
+    "m306": m107,
+    "m307": m108,
     "m308": MessageLookupByLibrary.simpleMessage(
       "Сначала создайте активного рабочего",
     ),
@@ -1757,7 +1807,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m317": MessageLookupByLibrary.simpleMessage("Введите название"),
     "m318": MessageLookupByLibrary.simpleMessage("Код (латиницей)"),
     "m319": MessageLookupByLibrary.simpleMessage("Например: morning_a"),
-    "m32": m104,
+    "m32": m109,
     "m320": MessageLookupByLibrary.simpleMessage("Начало HH:MM"),
     "m321": MessageLookupByLibrary.simpleMessage("Неверное время"),
     "m322": MessageLookupByLibrary.simpleMessage("Конец HH:MM"),
@@ -1793,7 +1843,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m338": MessageLookupByLibrary.simpleMessage("Тип активен"),
     "m339": MessageLookupByLibrary.simpleMessage("январь"),
-    "m34": m105,
+    "m34": m110,
     "m340": MessageLookupByLibrary.simpleMessage("февраль"),
     "m341": MessageLookupByLibrary.simpleMessage("март"),
     "m342": MessageLookupByLibrary.simpleMessage("апрель"),
@@ -1821,7 +1871,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m360": MessageLookupByLibrary.simpleMessage("Автобус добавлен"),
     "m361": MessageLookupByLibrary.simpleMessage("Автобус обновлён"),
     "m362": MessageLookupByLibrary.simpleMessage("Деактивировать автобус?"),
-    "m363": m106,
+    "m363": m111,
     "m364": MessageLookupByLibrary.simpleMessage("Деактивировать"),
     "m365": MessageLookupByLibrary.simpleMessage("Автобус деактивирован"),
     "m366": MessageLookupByLibrary.simpleMessage(
@@ -1831,7 +1881,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m368": MessageLookupByLibrary.simpleMessage("Рейс обновлён"),
     "m369": MessageLookupByLibrary.simpleMessage("Отменить рейс?"),
     "m37": MessageLookupByLibrary.simpleMessage("Создать"),
-    "m370": m107,
+    "m370": m112,
     "m371": MessageLookupByLibrary.simpleMessage("Отменить рейс"),
     "m372": MessageLookupByLibrary.simpleMessage("Рейс отменён"),
     "m373": MessageLookupByLibrary.simpleMessage("Не удалось отменить рейс"),
@@ -1865,7 +1915,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m388": MessageLookupByLibrary.simpleMessage(
       "Выберите водителя и автобус для создания рейса.",
     ),
-    "m389": m108,
+    "m389": m113,
     "m39": MessageLookupByLibrary.simpleMessage("Сотрудники не найдены"),
     "m390": MessageLookupByLibrary.simpleMessage("Неактивен"),
     "m391": MessageLookupByLibrary.simpleMessage("Изменить автобус"),
@@ -1896,14 +1946,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Сначала добавьте активный аккаунт с ролью «Водитель»",
     ),
     "m409": MessageLookupByLibrary.simpleMessage("Автобус"),
-    "m41": m109,
+    "m41": m114,
     "m410": MessageLookupByLibrary.simpleMessage("Выберите автобус"),
     "m411": MessageLookupByLibrary.simpleMessage("Смена пассажиров"),
     "m412": MessageLookupByLibrary.simpleMessage("Без привязки к смене"),
     "m413": MessageLookupByLibrary.simpleMessage("Задание водителю"),
     "m414": MessageLookupByLibrary.simpleMessage("Привезти к началу смены"),
     "m415": MessageLookupByLibrary.simpleMessage("Забрать после смены"),
-    "m416": m110,
+    "m416": m115,
     "m417": MessageLookupByLibrary.simpleMessage(
       "Пассажиры определяются по графику работников. Ниже можно уточнить дату и время выезда.",
     ),
@@ -1930,7 +1980,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не удалось удалить фотографию",
     ),
     "m429": MessageLookupByLibrary.simpleMessage("Фотография профиля удалена"),
-    "m43": m111,
+    "m43": m116,
     "m430": MessageLookupByLibrary.simpleMessage(
       "JPEG, PNG или WebP · до 5 МБ",
     ),
@@ -1954,11 +2004,9 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m442": MessageLookupByLibrary.simpleMessage("время неизвестно"),
     "m443": MessageLookupByLibrary.simpleMessage("сейчас"),
-    "m444": m112,
-    "m445": m113,
-    "m446": MessageLookupByLibrary.simpleMessage(
-      "BC Profession — геолокация включена",
-    ),
+    "m444": m117,
+    "m445": m118,
+    "m446": MessageLookupByLibrary.simpleMessage("BC — геолокация включена"),
     "m447": MessageLookupByLibrary.simpleMessage(
       "Сотрудники видят положение автобуса во время рабочего дня.",
     ),
@@ -2006,7 +2054,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m465": MessageLookupByLibrary.simpleMessage(
       "На эту дату задания не назначены",
     ),
-    "m468": m114,
+    "m468": m119,
     "m469": MessageLookupByLibrary.simpleMessage(
       "Нет работников с этой сменой на выбранную дату",
     ),
@@ -2015,14 +2063,14 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ваша работа —\nв одном приложении",
     ),
     "m471": MessageLookupByLibrary.simpleMessage(
-      "Смены, довоз, маршруты и команда BC Profession — всегда под рукой.",
+      "Смены, довоз, маршруты и команда BC — всегда под рукой.",
     ),
     "m472": MessageLookupByLibrary.simpleMessage("Актуальный график и доход"),
     "m473": MessageLookupByLibrary.simpleMessage(
       "Довоз и маршруты в реальном времени",
     ),
     "m474": MessageLookupByLibrary.simpleMessage(
-      "Войдите в рабочий аккаунт BC Profession",
+      "Войдите в рабочий аккаунт BC",
     ),
     "m475": MessageLookupByLibrary.simpleMessage("например, ivan.novak"),
     "m476": MessageLookupByLibrary.simpleMessage("Введите логин"),
@@ -2033,7 +2081,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m479": MessageLookupByLibrary.simpleMessage("Светлая тема"),
     "m48": MessageLookupByLibrary.simpleMessage("Агентурная ставка"),
     "m480": MessageLookupByLibrary.simpleMessage("Тёмная тема"),
-    "m481": m115,
+    "m481": m120,
     "m482": MessageLookupByLibrary.simpleMessage(
       "Администратор должен назначить место работы перед заявкой на смену",
     ),
@@ -2044,7 +2092,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m487": MessageLookupByLibrary.simpleMessage(
       "Администратор не указал первый выход на работу",
     ),
-    "m488": m116,
+    "m488": m121,
     "m489": MessageLookupByLibrary.simpleMessage("Сверхчасы за месяц"),
     "m49": MessageLookupByLibrary.simpleMessage("Жильё"),
     "m490": MessageLookupByLibrary.simpleMessage("Жильё за месяц"),
@@ -2059,20 +2107,20 @@ class MessageLookup extends MessageLookupByLibrary {
       "Контакты коллег доступны в разделе «Команда»",
     ),
     "m497": MessageLookupByLibrary.simpleMessage("Сегодня"),
-    "m498": m117,
+    "m498": m122,
     "m499": MessageLookupByLibrary.simpleMessage("На рассмотрении"),
     "m50": MessageLookupByLibrary.simpleMessage("Первый выход"),
     "m500": MessageLookupByLibrary.simpleMessage("Сегодня выходной"),
     "m501": MessageLookupByLibrary.simpleMessage("Смена завершена"),
     "m502": MessageLookupByLibrary.simpleMessage("Смена идёт"),
-    "m503": m118,
+    "m503": m123,
     "m504": MessageLookupByLibrary.simpleMessage(
       "Следующая смена пока не назначена",
     ),
-    "m505": m119,
+    "m505": m124,
     "m506": MessageLookupByLibrary.simpleMessage("Смена не назначена"),
     "m507": MessageLookupByLibrary.simpleMessage("Место работы не назначено"),
-    "m508": m120,
+    "m508": m125,
     "m509": MessageLookupByLibrary.simpleMessage("Ваш довоз"),
     "m51": MessageLookupByLibrary.simpleMessage("Статус"),
     "m510": MessageLookupByLibrary.simpleMessage("По графику"),
@@ -2086,11 +2134,11 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m518": MessageLookupByLibrary.simpleMessage("Довоз и водители"),
     "m519": MessageLookupByLibrary.simpleMessage("Рейс ещё не назначен"),
-    "m52": m121,
+    "m52": m126,
     "m520": MessageLookupByLibrary.simpleMessage(
       "Назначенная остановка пока недоступна в опубликованных маршрутах",
     ),
-    "m521": m122,
+    "m521": m127,
     "m522": MessageLookupByLibrary.simpleMessage("Нет расписания"),
     "m523": MessageLookupByLibrary.simpleMessage("Расписание довоза"),
     "m524": MessageLookupByLibrary.simpleMessage(
@@ -2104,12 +2152,12 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m527": MessageLookupByLibrary.simpleMessage("Плановый старт"),
     "m528": MessageLookupByLibrary.simpleMessage("Не назначена"),
-    "m529": m123,
-    "m53": m124,
-    "m530": m125,
+    "m529": m128,
+    "m53": m129,
+    "m530": m130,
     "m531": MessageLookupByLibrary.simpleMessage("Остановки ещё не добавлены"),
-    "m532": m126,
-    "m533": m127,
+    "m532": m131,
+    "m533": m132,
     "m534": MessageLookupByLibrary.simpleMessage("Ваша"),
     "m535": MessageLookupByLibrary.simpleMessage(
       "Не удалось обновить сессию геолокации",
@@ -2119,7 +2167,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Можно включить передачу геолокации",
     ),
     "m538": MessageLookupByLibrary.simpleMessage("Маршрут не назначен"),
-    "m539": m128,
+    "m539": m133,
     "m54": MessageLookupByLibrary.simpleMessage("Не предоставляется"),
     "m541": MessageLookupByLibrary.simpleMessage("место работы не указано"),
     "m542": MessageLookupByLibrary.simpleMessage("Геолокация доступна"),
@@ -2130,7 +2178,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "На Android и iOS передача продолжится в фоне и при заблокированном экране. После принудительного закрытия приложения она остановится; рабочий день всегда выключает её автоматически.",
     ),
     "m547": MessageLookupByLibrary.simpleMessage("Остановок"),
-    "m548": m129,
+    "m548": m134,
     "m549": MessageLookupByLibrary.simpleMessage(
       "Администратор ещё не назначил рейс",
     ),
@@ -2187,7 +2235,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m584": MessageLookupByLibrary.simpleMessage("Пассажиры на моём рейсе"),
     "m585": MessageLookupByLibrary.simpleMessage("Водители"),
     "m586": MessageLookupByLibrary.simpleMessage("Рабочие"),
-    "m587": m130,
+    "m587": m135,
     "m588": MessageLookupByLibrary.simpleMessage("Администраторы"),
     "m589": MessageLookupByLibrary.simpleMessage("Другие роли"),
     "m59": MessageLookupByLibrary.simpleMessage("Удалить"),
@@ -2216,7 +2264,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "m603": MessageLookupByLibrary.simpleMessage(
       "Измените поиск или выбранную категорию.",
     ),
-    "m604": m131,
+    "m604": m136,
     "m605": MessageLookupByLibrary.simpleMessage("Справочник пока недоступен"),
     "m606": MessageLookupByLibrary.simpleMessage("Повторить"),
     "m607": MessageLookupByLibrary.simpleMessage(
@@ -2224,10 +2272,10 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "m608": MessageLookupByLibrary.simpleMessage("Позвонить"),
     "m609": MessageLookupByLibrary.simpleMessage("Написать e-mail"),
-    "m61": m132,
-    "m610": m133,
+    "m61": m137,
+    "m610": m138,
     "m611": MessageLookupByLibrary.simpleMessage("Рейс не указан"),
-    "m612": m134,
+    "m612": m139,
     "m613": MessageLookupByLibrary.simpleMessage("Запланирован"),
     "m614": MessageLookupByLibrary.simpleMessage("В рейсе"),
     "m615": MessageLookupByLibrary.simpleMessage("Завершён"),
@@ -2293,7 +2341,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Создайте маршрут, затем его можно будет назначить водителю.",
     ),
     "m8": MessageLookupByLibrary.simpleMessage("Заявки на смены"),
-    "m80": m135,
+    "m80": m140,
     "m81": MessageLookupByLibrary.simpleMessage("Изменить маршрут"),
     "m82": MessageLookupByLibrary.simpleMessage("Остановки не добавлены"),
     "m83": MessageLookupByLibrary.simpleMessage("Плановое прибытие"),
@@ -2321,10 +2369,13 @@ class MessageLookup extends MessageLookupByLibrary {
     "m98": MessageLookupByLibrary.simpleMessage("Направление"),
     "m99": MessageLookupByLibrary.simpleMessage("На работу"),
     "map": MessageLookupByLibrary.simpleMessage("Карта"),
+    "mapAreaInvalid": MessageLookupByLibrary.simpleMessage(
+      "Неверная область карты",
+    ),
     "mobileDriverHint": MessageLookupByLibrary.simpleMessage(
       "Начните день и включите геолокацию, чтобы пассажиры видели ваш автобус на карте.",
     ),
-    "mobileGreeting": m136,
+    "mobileGreeting": m141,
     "mobileIncome": MessageLookupByLibrary.simpleMessage("Доход за месяц"),
     "mobileIncomeDetails": MessageLookupByLibrary.simpleMessage(
       "Детали начислений",
@@ -2385,7 +2436,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Агентурная ставка обновлена",
     ),
     "notificationBody": MessageLookupByLibrary.simpleMessage(
-      "Откройте BC Profession, чтобы посмотреть изменения.",
+      "Откройте BC, чтобы посмотреть изменения.",
     ),
     "notificationExtraApproved": MessageLookupByLibrary.simpleMessage(
       "Дополнительная смена одобрена",
@@ -2420,7 +2471,19 @@ class MessageLookup extends MessageLookupByLibrary {
     "notificationPay": MessageLookupByLibrary.simpleMessage(
       "Условия оплаты обновлены",
     ),
+    "notificationPaymentDateRemoved": MessageLookupByLibrary.simpleMessage(
+      "Дата выплаты отменена",
+    ),
+    "notificationPaymentDateSet": MessageLookupByLibrary.simpleMessage(
+      "Назначена дата выплаты",
+    ),
     "notificationRole": MessageLookupByLibrary.simpleMessage("Роли обновлены"),
+    "notificationSalaryAdded": MessageLookupByLibrary.simpleMessage(
+      "К зарплате добавлена сумма",
+    ),
+    "notificationSalaryAdditionCancelled": MessageLookupByLibrary.simpleMessage(
+      "Доплата к зарплате отменена",
+    ),
     "notificationSalaryDeducted": MessageLookupByLibrary.simpleMessage(
       "Из зарплаты снята сумма",
     ),
@@ -2454,7 +2517,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Рейс начался",
     ),
     "notificationUpdate": MessageLookupByLibrary.simpleMessage(
-      "Обновление в BC Profession",
+      "Обновление в BC",
     ),
     "notificationWorkday": MessageLookupByLibrary.simpleMessage(
       "Рабочий день обновлён",
@@ -2517,10 +2580,10 @@ class MessageLookup extends MessageLookupByLibrary {
       "Выберите сотрудника, чтобы увидеть его смену в этот день",
     ),
     "overtimeAssignTotal": MessageLookupByLibrary.simpleMessage("К назначению"),
-    "overtimeBarShift": m137,
+    "overtimeBarShift": m142,
     "overtimeBefore": MessageLookupByLibrary.simpleMessage("До смены"),
-    "overtimeBreakdownAfter": m138,
-    "overtimeBreakdownBefore": m139,
+    "overtimeBreakdownAfter": m143,
+    "overtimeBreakdownBefore": m144,
     "overtimeDecisionSaved": MessageLookupByLibrary.simpleMessage(
       "Решение по сверхурочным сохранено",
     ),
@@ -2544,12 +2607,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimePaymentHint": MessageLookupByLibrary.simpleMessage(
       "Переработка останется в графике дня работы. В зарплату она войдёт только в выбранном месяце.",
     ),
-    "overtimePaymentLabel": m140,
+    "overtimePaymentLabel": m145,
     "overtimePaymentMonth": MessageLookupByLibrary.simpleMessage(
       "Месяц выплаты сверхчасов",
     ),
     "overtimePickTime": MessageLookupByLibrary.simpleMessage("Указать время"),
-    "overtimePlusHours": m141,
+    "overtimePlusHours": m146,
     "overtimeRequestExists": MessageLookupByLibrary.simpleMessage(
       "На эту смену уже отправлена или одобрена заявка на сверхурочные.",
     ),
@@ -2562,7 +2625,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "overtimeRequestSent": MessageLookupByLibrary.simpleMessage(
       "Заявка на сверхурочные отправлена",
     ),
-    "overtimeRequestedMinutes": m142,
+    "overtimeRequestedMinutes": m147,
     "overtimeRequests": MessageLookupByLibrary.simpleMessage("Сверхурочные"),
     "overtimeScheduleFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить смену. Выберите дату ещё раз.",
@@ -2578,12 +2641,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Заявки на сверхурочные доступны рабочим.",
     ),
     "overview": MessageLookupByLibrary.simpleMessage("Обзор"),
-    "overviewAccrued": m143,
-    "overviewAdvances": m144,
+    "overviewAccrued": m148,
+    "overviewAdvances": m149,
     "overviewAllClear": MessageLookupByLibrary.simpleMessage(
       "Всё в порядке: ничего не требует внимания",
     ),
-    "overviewApproved": m145,
+    "overviewApproved": m150,
     "overviewAtWork": MessageLookupByLibrary.simpleMessage("На смене"),
     "overviewBusLoad": MessageLookupByLibrary.simpleMessage(
       "Загрузка автобусов",
@@ -2594,20 +2657,20 @@ class MessageLookup extends MessageLookupByLibrary {
     "overviewCommuteIssues": MessageLookupByLibrary.simpleMessage(
       "Проблемы довоза",
     ),
-    "overviewDeductions": m146,
-    "overviewHours": m147,
+    "overviewDeductions": m151,
+    "overviewHours": m152,
     "overviewHoursByDay": MessageLookupByLibrary.simpleMessage("Часы по дням"),
     "overviewHoursByWeek": MessageLookupByLibrary.simpleMessage(
       "Часы по неделям",
     ),
-    "overviewHousing": m148,
+    "overviewHousing": m153,
     "overviewLegendOvertime": MessageLookupByLibrary.simpleMessage("сверхчасы"),
     "overviewLegendPlanned": MessageLookupByLibrary.simpleMessage("по графику"),
     "overviewLegendWorked": MessageLookupByLibrary.simpleMessage("отработано"),
     "overviewLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить аналитику. Попробуйте ещё раз.",
     ),
-    "overviewMissing": m149,
+    "overviewMissing": m154,
     "overviewNoData": MessageLookupByLibrary.simpleMessage(
       "Нет данных за период",
     ),
@@ -2624,16 +2687,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "overviewNoWorkplace": MessageLookupByLibrary.simpleMessage(
       "Без места работы",
     ),
-    "overviewOfScheduled": m150,
-    "overviewOlderThanTwoDays": m151,
+    "overviewOfScheduled": m155,
+    "overviewOlderThanTwoDays": m156,
     "overviewOnShiftToday": MessageLookupByLibrary.simpleMessage(
       "На смене сегодня",
     ),
-    "overviewOvertimeHours": m152,
+    "overviewOvertimeHours": m157,
     "overviewOvertimeTop": MessageLookupByLibrary.simpleMessage(
       "Больше всего сверхчасов",
     ),
-    "overviewPayable": m153,
+    "overviewPayable": m158,
     "overviewPendingRequests": MessageLookupByLibrary.simpleMessage(
       "Заявки на рассмотрении",
     ),
@@ -2641,15 +2704,15 @@ class MessageLookup extends MessageLookupByLibrary {
     "overviewPeriodMonth": MessageLookupByLibrary.simpleMessage("30 дней"),
     "overviewPeriodQuarter": MessageLookupByLibrary.simpleMessage("Квартал"),
     "overviewPeriodWeek": MessageLookupByLibrary.simpleMessage("Неделя"),
-    "overviewPlanShare": m154,
+    "overviewPlanShare": m159,
     "overviewRequestsByWeek": MessageLookupByLibrary.simpleMessage(
       "Заявки по неделям",
     ),
-    "overviewShiftLine": m155,
+    "overviewShiftLine": m160,
     "overviewStaffToday": MessageLookupByLibrary.simpleMessage(
       "Сотрудники сегодня",
     ),
-    "overviewTransportIssues": m156,
+    "overviewTransportIssues": m161,
     "overviewTransportToday": MessageLookupByLibrary.simpleMessage(
       "Транспорт сегодня",
     ),
@@ -2659,8 +2722,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "overviewWaitingRequests": MessageLookupByLibrary.simpleMessage(
       "Заявки ждут решения",
     ),
-    "overviewWeakestDay": m157,
-    "overviewWeeksCount": m158,
+    "overviewWeakestDay": m162,
+    "overviewWeeksCount": m163,
     "overviewWithoutStop": MessageLookupByLibrary.simpleMessage(
       "Сотрудники без остановки",
     ),
@@ -2668,15 +2731,15 @@ class MessageLookup extends MessageLookupByLibrary {
       "не попадут в рейсы по графику",
     ),
     "overviewWorked": MessageLookupByLibrary.simpleMessage("Отработано"),
-    "overviewWorkplaceLine": m159,
+    "overviewWorkplaceLine": m164,
     "pagerFirst": MessageLookupByLibrary.simpleMessage("Первая страница"),
     "pagerLast": MessageLookupByLibrary.simpleMessage("Последняя страница"),
     "pagerNext": MessageLookupByLibrary.simpleMessage("Следующая страница"),
-    "pagerPage": m160,
+    "pagerPage": m165,
     "pagerPrevious": MessageLookupByLibrary.simpleMessage(
       "Предыдущая страница",
     ),
-    "pagerTotal": m161,
+    "pagerTotal": m166,
     "password": MessageLookupByLibrary.simpleMessage("Пароль"),
     "payrollHistory": MessageLookupByLibrary.simpleMessage("История зарплаты"),
     "payrollHistoryHint": MessageLookupByLibrary.simpleMessage(
@@ -2685,7 +2748,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "payrollHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить отчёт. Повторите попытку.",
     ),
-    "payrollHistoryShifts": m162,
+    "payrollHistoryShifts": m167,
     "payrollReportMonth": MessageLookupByLibrary.simpleMessage("Месяц отчёта"),
     "payrollShiftEarnings": MessageLookupByLibrary.simpleMessage(
       "Начислено за смены",
@@ -2695,9 +2758,12 @@ class MessageLookup extends MessageLookupByLibrary {
       "Ничего не найдено",
     ),
     "pickerSearchHint": MessageLookupByLibrary.simpleMessage("Поиск"),
-    "priorityCalendarDay": m163,
+    "priorityCalendarDay": m168,
     "profile": MessageLookupByLibrary.simpleMessage("Профиль"),
     "profileTransport": MessageLookupByLibrary.simpleMessage("Довоз и адрес"),
+    "recordChanged": MessageLookupByLibrary.simpleMessage(
+      "Пока вы редактировали, эти данные кто-то изменил. Откройте их снова и повторите изменения.",
+    ),
     "refresh": MessageLookupByLibrary.simpleMessage("Обновить"),
     "reject": MessageLookupByLibrary.simpleMessage("Отклонить"),
     "relativeArrival": MessageLookupByLibrary.simpleMessage(
@@ -2705,7 +2771,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "reports": MessageLookupByLibrary.simpleMessage("Отчёты"),
     "requestAdvance": MessageLookupByLibrary.simpleMessage("Запросить аванс"),
-    "requestCreatedOn": m164,
+    "requestCreatedOn": m169,
     "requestDecisionChanged": MessageLookupByLibrary.simpleMessage(
       "Решение уже изменилось. Обновите заявки и попробуйте снова.",
     ),
@@ -2742,12 +2808,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "requestReviewFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось сохранить решение. Попробуйте ещё раз.",
     ),
-    "requestReviewedOn": m165,
+    "requestReviewedOn": m170,
     "requestSearch": MessageLookupByLibrary.simpleMessage(
       "Имя, заявка или комментарий",
     ),
     "requestSend": MessageLookupByLibrary.simpleMessage("Отправить"),
-    "requestShiftDate": m166,
+    "requestShiftDate": m171,
     "requestStatusApproved": MessageLookupByLibrary.simpleMessage("Одобрено"),
     "requestStatusFilter": MessageLookupByLibrary.simpleMessage("Статус"),
     "requestStatusPending": MessageLookupByLibrary.simpleMessage(
@@ -2788,7 +2854,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotationEditInterruption": MessageLookupByLibrary.simpleMessage(
       "Редактировать даты",
     ),
-    "rotationFromFirstDay": m167,
+    "rotationFromFirstDay": m172,
     "rotationHistory": MessageLookupByLibrary.simpleMessage(
       "История циклов и мест работы",
     ),
@@ -2811,14 +2877,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotationNotFound": MessageLookupByLibrary.simpleMessage(
       "Сначала назначьте работнику цикл смен.",
     ),
-    "rotationNotWorkingFrom": m168,
-    "rotationOpenFrom": m169,
-    "rotationOrderAgain": m170,
+    "rotationNotWorkingFrom": m173,
+    "rotationOpenFrom": m174,
+    "rotationOrderAgain": m175,
     "rotationPauseInvalid": MessageLookupByLibrary.simpleMessage(
       "Проверьте даты: перерыв не может начаться до цикла, а конец отпуска — раньше начала.",
     ),
-    "rotationPeriod": m171,
-    "rotationResumes": m172,
+    "rotationPeriod": m176,
+    "rotationResumes": m177,
     "rotationStartLabel": MessageLookupByLibrary.simpleMessage("Начало цикла"),
     "rotationStartsLabel": MessageLookupByLibrary.simpleMessage("Начнётся"),
     "rotationTitle": MessageLookupByLibrary.simpleMessage("Цикл смен"),
@@ -2826,9 +2892,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "rotationVacationHint": MessageLookupByLibrary.simpleMessage(
       "Весь период — без смен. После последнего дня отпуска начнётся следующая смена по циклу, а не прежняя.",
     ),
-    "rotationVacationThrough": m173,
-    "rotationWeekShift": m174,
-    "rotationWeeks": m175,
+    "rotationVacationThrough": m178,
+    "rotationWeekShift": m179,
+    "rotationWeeks": m180,
     "rotationWeeksHint": MessageLookupByLibrary.simpleMessage(
       "Каждая строка — следующая неделя. Рабочие дни берутся из настроек типа смены.",
     ),
@@ -2852,16 +2918,16 @@ class MessageLookup extends MessageLookupByLibrary {
     "routeStopNotInbound": MessageLookupByLibrary.simpleMessage(
       "Остановку рабочего можно выбрать только в направлении «На работу»",
     ),
-    "routeStopNumber": m176,
+    "routeStopNumber": m181,
     "routeStopUnnamed": MessageLookupByLibrary.simpleMessage("Без названия"),
-    "routeStopsTotal": m177,
-    "routeTabSummary": m178,
+    "routeStopsTotal": m182,
+    "routeTabSummary": m183,
     "routes": MessageLookupByLibrary.simpleMessage("Маршруты"),
     "russian": MessageLookupByLibrary.simpleMessage("Русский"),
     "salaryPaymentClear": MessageLookupByLibrary.simpleMessage(
       "Убрать дату выплаты",
     ),
-    "salaryPaymentFor": m179,
+    "salaryPaymentFor": m184,
     "salaryPaymentGlobal": MessageLookupByLibrary.simpleMessage(
       "Общая дата — все места работы",
     ),
@@ -2871,7 +2937,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "salaryPaymentHint": MessageLookupByLibrary.simpleMessage(
       "Дата места работы имеет приоритет над общей. Удаление отдельной даты возвращает общую. Это план выплаты, а не подтверждение выдачи денег.",
     ),
-    "salaryPaymentInherited": m180,
+    "salaryPaymentInherited": m185,
     "salaryPaymentScope": MessageLookupByLibrary.simpleMessage(
       "Для кого назначить дату",
     ),
@@ -2903,8 +2969,8 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleExceptionOvertime": MessageLookupByLibrary.simpleMessage(
       "сверхчасы",
     ),
-    "scheduleExceptionSick": m181,
-    "scheduleExceptionVacation": m182,
+    "scheduleExceptionSick": m186,
+    "scheduleExceptionVacation": m187,
     "scheduleExport": MessageLookupByLibrary.simpleMessage(
       "Скачать график PDF",
     ),
@@ -2912,7 +2978,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryEmpty": MessageLookupByLibrary.simpleMessage(
       "На этот месяц смены не назначены.",
     ),
-    "scheduleHistoryExtra": m183,
+    "scheduleHistoryExtra": m188,
     "scheduleHistoryLoadFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить график. Повторите попытку.",
     ),
@@ -2925,9 +2991,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "scheduleHistoryPlanned": MessageLookupByLibrary.simpleMessage(
       "Плановый график",
     ),
-    "scheduleOvertime": m184,
-    "scheduleOvertimePartlySeparate": m185,
-    "scheduleOvertimeSeparate": m186,
+    "scheduleOvertime": m189,
+    "scheduleOvertimePartlySeparate": m190,
+    "scheduleOvertimeSeparate": m191,
     "serviceUnavailable": MessageLookupByLibrary.simpleMessage(
       "Сервис временно недоступен",
     ),
@@ -2964,7 +3030,7 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "shiftTypeBreak": MessageLookupByLibrary.simpleMessage("Перерыв, мин"),
     "shiftTypeEnd": MessageLookupByLibrary.simpleMessage("Конец"),
-    "shiftTypePaidSummary": m187,
+    "shiftTypePaidSummary": m192,
     "shiftTypePayHelp": MessageLookupByLibrary.simpleMessage(
       "Пустая ставка — берётся ставка сотрудника. Доплата добавляется за каждый оплачиваемый час.",
     ),
@@ -3023,7 +3089,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stopAlreadyOnTrip": MessageLookupByLibrary.simpleMessage("уже в рейсе"),
     "stopCity": MessageLookupByLibrary.simpleMessage("Город"),
     "stopColumnUsage": MessageLookupByLibrary.simpleMessage("Где используется"),
-    "stopDeleteConfirm": m188,
+    "stopDeleteConfirm": m193,
     "stopDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить остановку",
     ),
@@ -3043,7 +3109,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Выключенную остановку нельзя выбрать для новых рейсов и сотрудников",
     ),
     "stopMerge": MessageLookupByLibrary.simpleMessage("Объединить с другой"),
-    "stopMergeConfirm": m189,
+    "stopMergeConfirm": m194,
     "stopMergeConflict": MessageLookupByLibrary.simpleMessage(
       "Обе остановки входят в один рейс. Сначала уберите одну из них из этого рейса.",
     ),
@@ -3066,7 +3132,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "stopUnavailable": MessageLookupByLibrary.simpleMessage(
       "Остановка не найдена или не используется",
     ),
-    "stopUsage": m190,
+    "stopUsage": m195,
     "stopWorkerOnly": MessageLookupByLibrary.simpleMessage(
       "Остановку можно назначить только рабочему",
     ),
@@ -3091,7 +3157,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "transportAnyWorkplace": MessageLookupByLibrary.simpleMessage(
       "Все места работы",
     ),
-    "transportCapacityWarning": m191,
+    "transportCapacityWarning": m196,
     "transportCar": MessageLookupByLibrary.simpleMessage("Автомобиль"),
     "transportCrew": MessageLookupByLibrary.simpleMessage("Водитель и автобус"),
     "transportCustomType": MessageLookupByLibrary.simpleMessage("Другой"),
@@ -3108,7 +3174,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Показаны активные водители.",
     ),
     "transportInbound": MessageLookupByLibrary.simpleMessage("На работу"),
-    "transportIssuesCount": m192,
+    "transportIssuesCount": m197,
     "transportIssuesEmpty": MessageLookupByLibrary.simpleMessage("Проблем нет"),
     "transportIssuesTitle": MessageLookupByLibrary.simpleMessage(
       "Требует внимания",
@@ -3129,7 +3195,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "transportPassengerSearch": MessageLookupByLibrary.simpleMessage(
       "Имя, логин, телефон или адрес",
     ),
-    "transportPassengersCount": m193,
+    "transportPassengersCount": m198,
     "transportPassengersError": MessageLookupByLibrary.simpleMessage(
       "Не удалось загрузить пассажиров. Повторите попытку.",
     ),
@@ -3180,7 +3246,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "В этом месяце нет дней, которые можно изменить",
     ),
     "tripCalendarNoTrip": MessageLookupByLibrary.simpleMessage("рейса нет"),
-    "tripCalendarTrips": m194,
+    "tripCalendarTrips": m199,
     "tripChangedBadge": MessageLookupByLibrary.simpleMessage("Изменён вручную"),
     "tripColumnDays": MessageLookupByLibrary.simpleMessage(
       "Дни и время выезда",
@@ -3206,7 +3272,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripDayTimesPickDate": MessageLookupByLibrary.simpleMessage(
       "Выберите дату рейса",
     ),
-    "tripDayTimesSaved": m195,
+    "tripDayTimesSaved": m200,
     "tripDriverBusy": MessageLookupByLibrary.simpleMessage(
       "Водитель уже занят в другом рейсе в это время",
     ),
@@ -3238,17 +3304,17 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPassengerRemove": MessageLookupByLibrary.simpleMessage(
       "Убрать из рейса",
     ),
-    "tripPassengerStopElsewhere": m196,
+    "tripPassengerStopElsewhere": m201,
     "tripPassengersFinal": MessageLookupByLibrary.simpleMessage(
       "Состав начатого или отменённого рейса изменить нельзя.",
     ),
-    "tripPassengersMore": m197,
+    "tripPassengersMore": m202,
     "tripPassengersNone": MessageLookupByLibrary.simpleMessage(
       "Пассажиров нет",
     ),
     "tripPlanAddShift": MessageLookupByLibrary.simpleMessage("Добавить смену"),
-    "tripPlanArrival": m198,
-    "tripPlanCheckLeg": m199,
+    "tripPlanArrival": m203,
+    "tripPlanCheckLeg": m204,
     "tripPlanChoosePeopleFirst": MessageLookupByLibrary.simpleMessage(
       "Выберите сотрудников — появятся смены их графика.",
     ),
@@ -3256,7 +3322,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Взять остановки обратного направления",
     ),
     "tripPlanCreate": MessageLookupByLibrary.simpleMessage("Создать довоз"),
-    "tripPlanCycleDays": m200,
+    "tripPlanCycleDays": m205,
     "tripPlanDayAfterNext": MessageLookupByLibrary.simpleMessage("через день"),
     "tripPlanDayBefore": MessageLookupByLibrary.simpleMessage("накануне смены"),
     "tripPlanDayNext": MessageLookupByLibrary.simpleMessage(
@@ -3265,7 +3331,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanDaySame": MessageLookupByLibrary.simpleMessage(
       "в день начала смены",
     ),
-    "tripPlanDeleteConfirm": m201,
+    "tripPlanDeleteConfirm": m206,
     "tripPlanDeleteTitle": MessageLookupByLibrary.simpleMessage(
       "Удалить довоз?",
     ),
@@ -3274,9 +3340,9 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanEdit": MessageLookupByLibrary.simpleMessage(
       "Изменить довоз по графику",
     ),
-    "tripPlanGroupCount": m202,
-    "tripPlanGroupPartial": m203,
-    "tripPlanGroupStage": m204,
+    "tripPlanGroupCount": m207,
+    "tripPlanGroupPartial": m208,
+    "tripPlanGroupStage": m209,
     "tripPlanGroupsDate": MessageLookupByLibrary.simpleMessage(
       "Графики на дату",
     ),
@@ -3289,25 +3355,25 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanHint": MessageLookupByLibrary.simpleMessage(
       "Рейсы создаются на те дни, когда выбранные сотрудники работают смену.",
     ),
-    "tripPlanJourneysCount": m205,
-    "tripPlanLeaving": m206,
+    "tripPlanJourneysCount": m210,
+    "tripPlanLeaving": m211,
     "tripPlanLegIncomplete": MessageLookupByLibrary.simpleMessage(
       "Выберите водителя и автобус для каждой включённой поездки",
     ),
-    "tripPlanLegLeaves": m207,
+    "tripPlanLegLeaves": m212,
     "tripPlanLegOff": MessageLookupByLibrary.simpleMessage("Поездка выключена"),
     "tripPlanLegsRequired": MessageLookupByLibrary.simpleMessage(
       "Включите хотя бы одну поездку",
     ),
-    "tripPlanMemberConflict": m208,
-    "tripPlanMembers": m209,
+    "tripPlanMemberConflict": m213,
+    "tripPlanMembers": m214,
     "tripPlanMembersInvalid": MessageLookupByLibrary.simpleMessage(
       "Довоз назначается только активным рабочим. Проверьте выбранных сотрудников.",
     ),
     "tripPlanMembersRequired": MessageLookupByLibrary.simpleMessage(
       "Выберите хотя бы одного сотрудника",
     ),
-    "tripPlanMissingStops": m210,
+    "tripPlanMissingStops": m215,
     "tripPlanName": MessageLookupByLibrary.simpleMessage("Название довоза"),
     "tripPlanNew": MessageLookupByLibrary.simpleMessage("Довоз по графику"),
     "tripPlanNoCycle": MessageLookupByLibrary.simpleMessage("Без цикла смен"),
@@ -3324,7 +3390,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanNotFound": MessageLookupByLibrary.simpleMessage(
       "Довоз уже удалён",
     ),
-    "tripPlanOnDate": m211,
+    "tripPlanOnDate": m216,
     "tripPlanPeople": MessageLookupByLibrary.simpleMessage("Сотрудники"),
     "tripPlanPeopleHint": MessageLookupByLibrary.simpleMessage(
       "Группа — сотрудники с общим графиком. Выберите группу целиком или отметьте отдельных людей.",
@@ -3336,14 +3402,14 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanSearch": MessageLookupByLibrary.simpleMessage(
       "Имя, логин или место работы",
     ),
-    "tripPlanSelected": m212,
+    "tripPlanSelected": m217,
     "tripPlanSetup": MessageLookupByLibrary.simpleMessage("Настроить"),
     "tripPlanShiftSearch": MessageLookupByLibrary.simpleMessage(
       "Название смены",
     ),
     "tripPlanShifts": MessageLookupByLibrary.simpleMessage("Смены"),
     "tripPlanShiftsChoose": MessageLookupByLibrary.simpleMessage("Выбрать"),
-    "tripPlanShiftsCount": m213,
+    "tripPlanShiftsCount": m218,
     "tripPlanShiftsHint": MessageLookupByLibrary.simpleMessage(
       "Для каждой смены настройте поездку на работу и с работы.",
     ),
@@ -3353,7 +3419,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripPlanTimeMismatch": MessageLookupByLibrary.simpleMessage(
       "Довоз не подходит ко времени смены",
     ),
-    "tripPlanWithoutStop": m214,
+    "tripPlanWithoutStop": m219,
     "tripPlanWithoutStopMany": MessageLookupByLibrary.simpleMessage(
       "Такие сотрудники в рейс не попадут.",
     ),
@@ -3363,7 +3429,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripRepeat": MessageLookupByLibrary.simpleMessage("Повторять рейс"),
     "tripRepeatUntil": MessageLookupByLibrary.simpleMessage("Повторять до"),
     "tripRepeatWeekdays": MessageLookupByLibrary.simpleMessage("Дни рейса"),
-    "tripSeatsTaken": m215,
+    "tripSeatsTaken": m220,
     "tripSelection": MessageLookupByLibrary.simpleMessage(
       "Рейс · дата и смена",
     ),
@@ -3372,8 +3438,8 @@ class MessageLookup extends MessageLookupByLibrary {
     ),
     "tripSeriesAddDate": MessageLookupByLibrary.simpleMessage("Добавить дату"),
     "tripSeriesBadge": MessageLookupByLibrary.simpleMessage("Постоянный рейс"),
-    "tripSeriesCancelledDays": m216,
-    "tripSeriesChangedDays": m217,
+    "tripSeriesCancelledDays": m221,
+    "tripSeriesChangedDays": m222,
     "tripSeriesCreated": MessageLookupByLibrary.simpleMessage(
       "Постоянный рейс создан",
     ),
@@ -3388,7 +3454,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesDaysRequired": MessageLookupByLibrary.simpleMessage(
       "Выберите хотя бы один день рейса",
     ),
-    "tripSeriesDeleteConfirm": m218,
+    "tripSeriesDeleteConfirm": m223,
     "tripSeriesDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить постоянный рейс",
     ),
@@ -3414,12 +3480,12 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesExceptionsHint": MessageLookupByLibrary.simpleMessage(
       "Другое время или день без рейса на конкретную дату.",
     ),
-    "tripSeriesFrom": m219,
+    "tripSeriesFrom": m224,
     "tripSeriesHeroTime": MessageLookupByLibrary.simpleMessage("Обычный выезд"),
     "tripSeriesHint": MessageLookupByLibrary.simpleMessage(
       "Один рейс на все дни: название, место работы, остановки и время выезда.",
     ),
-    "tripSeriesLeavesAt": m220,
+    "tripSeriesLeavesAt": m225,
     "tripSeriesNew": MessageLookupByLibrary.simpleMessage(
       "Новый постоянный рейс",
     ),
@@ -3467,7 +3533,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripSeriesTimesHint": MessageLookupByLibrary.simpleMessage(
       "Нажмите на время дня, чтобы задать для него другое.",
     ),
-    "tripSeriesUntil": m221,
+    "tripSeriesUntil": m226,
     "tripSeriesUsualTime": MessageLookupByLibrary.simpleMessage(
       "Обычное время выезда",
     ),
@@ -3493,7 +3559,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Только для выбранной даты и смены. (+1) — следующие сутки.",
     ),
     "tripStops": MessageLookupByLibrary.simpleMessage("Остановки по порядку"),
-    "tripStopsCount": m222,
+    "tripStopsCount": m227,
     "tripStopsEmpty": MessageLookupByLibrary.simpleMessage(
       "Остановок пока нет",
     ),
@@ -3537,7 +3603,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "tripWorkplaceSearch": MessageLookupByLibrary.simpleMessage(
       "Название или город",
     ),
-    "tripsBeyondHorizon": m223,
+    "tripsBeyondHorizon": m228,
     "tripsDayEmpty": MessageLookupByLibrary.simpleMessage(
       "На эту дату рейсов нет",
     ),
@@ -3551,7 +3617,7 @@ class MessageLookup extends MessageLookupByLibrary {
       "Не удалось загрузить рейсы. Попробуйте ещё раз.",
     ),
     "tripsNextWeek": MessageLookupByLibrary.simpleMessage("Следующая неделя"),
-    "tripsNow": m224,
+    "tripsNow": m229,
     "tripsPickDate": MessageLookupByLibrary.simpleMessage("Выбрать дату"),
     "tripsPreviousWeek": MessageLookupByLibrary.simpleMessage(
       "Предыдущая неделя",
@@ -3590,7 +3656,7 @@ class MessageLookup extends MessageLookupByLibrary {
     "vehicleArchived": MessageLookupByLibrary.simpleMessage(
       "Автобус удалён из списка и сохранён в архиве до удаления его рейсов",
     ),
-    "vehicleDeleteConfirm": m225,
+    "vehicleDeleteConfirm": m230,
     "vehicleDeleteFailed": MessageLookupByLibrary.simpleMessage(
       "Не удалось удалить автобус",
     ),
@@ -3598,8 +3664,8 @@ class MessageLookup extends MessageLookupByLibrary {
       "Удалить автобус?",
     ),
     "vehicleDeleted": MessageLookupByLibrary.simpleMessage("Автобус удалён"),
-    "vehicleDetails": m226,
-    "vehicleSeats": m227,
+    "vehicleDetails": m231,
+    "vehicleSeats": m232,
     "weekdayPriorities": MessageLookupByLibrary.simpleMessage(
       "Приоритеты дней",
     ),

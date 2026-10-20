@@ -6,7 +6,9 @@ import 'package:flutter/material.dart';
 import 'api/api_repository.dart';
 import 'api/avatar_cache.dart';
 import 'api/avatar_picture.dart';
+import 'api/live_channel.dart';
 import 'api/session_store.dart';
+import 'driver_positions_feed.dart';
 import 'localization/app_localizations.dart';
 import 'models/admin_overview.dart';
 import 'models/advance_rules.dart';
@@ -221,7 +223,11 @@ class AppController extends ChangeNotifier {
   PayrollReport? myPayrollReport;
   WorkLog? currentWorkday;
   List<WorkLog> workLogs = const [];
-  DriverTrackingFeed? driverTrackingFeed;
+
+  /// The buses on the map, kept apart so a moving bus rebuilds the map
+  /// and nothing else. Filled while a map watches, see
+  /// [watchDriverPositions].
+  final driverPositions = DriverPositionsFeed();
   DriverTrackingState? myDriverTracking;
 
   /// The page of the team directory on screen: [directoryPage] of
@@ -257,11 +263,30 @@ class AppController extends ChangeNotifier {
   // Photos already downloaded, newest last. Their URLs carry a version, so a
   // kept photo never goes stale.
   final _avatars = <String, _Avatar>{};
-  bool trackingLoading = false;
   bool trackingPublishing = false;
   bool _liveRefreshInProgress = false;
   bool _liveRefreshPending = false;
-  StreamSubscription<void>? _operationalUpdateSubscription;
+  StreamSubscription<LiveEvent>? _operationalUpdateSubscription;
+
+  /// The live connection while it is open.
+  LiveChannel? _live;
+
+  /// The session whose live connection was ready last: a new connection of
+  /// the same session reads what it may have missed.
+  String? _liveReadyToken;
+
+  /// Live connections in a row that ended before they were ready. After a
+  /// few the server's event stream stands in until [_eventStreamUntil].
+  int _liveFailures = 0;
+  DateTime? _eventStreamUntil;
+
+  /// How many maps watch the buses now.
+  int _positionWatchers = 0;
+  Timer? _positionPolling;
+
+  /// Whether the application is on screen; in the background no map is
+  /// seen, so the buses are not asked for.
+  bool _foreground = true;
   Timer? _operationalUpdateReconnectTimer;
   Timer? _shiftCompletionRefreshTimer;
   String? _observedToken;
@@ -1293,11 +1318,16 @@ class AppController extends ChangeNotifier {
   /// its people work.
   Future<bool> saveTripPlan(TripPlanInput input, {TripPlan? plan}) =>
       _perform(() async {
-        await repository.saveTripPlan(token!, input, id: plan?.id);
+        await repository.saveTripPlan(
+          token!,
+          input,
+          id: plan?.id,
+          expectedUpdatedAt: plan?.updatedAt,
+        );
         // Its place in the list may be another now.
         await _reloadStandingTrips(token!);
         await _afterSettingsChange();
-      });
+      }, whenChanged: () => _reloadStandingTrips(token!));
 
   Future<bool> deleteTripPlan(TripPlan plan) => _perform(() async {
     await repository.deleteTripPlan(token!, plan.id);
@@ -1405,9 +1435,14 @@ class AppController extends ChangeNotifier {
     final success = await _perform(() async {
       saved = stop == null
           ? await repository.createStop(token!, input)
-          : await repository.updateStop(token!, stop.id, input);
+          : await repository.updateStop(
+              token!,
+              stop.id,
+              input,
+              expectedUpdatedAt: stop.updatedAt,
+            );
       await _reloadStops();
-    });
+    }, whenChanged: _reloadStops);
     return success ? saved : null;
   }
 
@@ -1467,10 +1502,15 @@ class AppController extends ChangeNotifier {
 
   Future<bool> updateTripSeries(TripSeries series, TripSeriesInput input) =>
       _perform(() async {
-        await repository.updateTripSeries(token!, series.id, input);
+        await repository.updateTripSeries(
+          token!,
+          series.id,
+          input,
+          expectedUpdatedAt: series.updatedAt,
+        );
         await _reloadStandingTrips(token!);
         await _afterSettingsChange();
-      });
+      }, whenChanged: () => _reloadStandingTrips(token!));
 
   Future<bool> deleteTripSeries(TripSeries series) => _perform(() async {
     await repository.deleteTripSeries(token!, series.id);
@@ -1853,8 +1893,9 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  /// Keeps a targeted server-event subscription open. The API only emits an
-  /// event to this account when its own schedule or payroll inputs changed.
+  /// Keeps the live connection of the session open. The API tells it only
+  /// what concerns this account: its schedule, requests, trips and pay,
+  /// news in its inbox, and to a map that asked, where the buses moved.
   void ensureLiveUpdates() => _startOperationalUpdates();
 
   void _startOperationalUpdates() {
@@ -1871,32 +1912,96 @@ class AppController extends ChangeNotifier {
     _stopOperationalUpdates();
     _observedToken = authToken;
     final generation = ++_operationalUpdateGeneration;
+    // Where the live connection could not be opened - a proxy that refuses
+    // it, say - the server's event stream stands in for a while.
+    final eventStream = _eventStreamUntil?.isAfter(DateTime.now()) ?? false;
+    var ready = false;
     try {
-      _operationalUpdateSubscription = repository
-          .watchOperationalUpdates(authToken)
-          .listen(
-            (_) {
+      final live = eventStream
+          ? StreamLiveChannel(
+              repository.watchOperationalUpdates(authToken),
+              loadPositions: () => repository.getDriverLocations(authToken),
+              publish: (input) =>
+                  repository.publishDriverLocation(authToken, input),
+            )
+          : repository.connectLive(authToken);
+      _live = live;
+      _operationalUpdateSubscription = live.events.listen(
+        (event) {
+          if (generation != _operationalUpdateGeneration || _disposed) return;
+          switch (event) {
+            case LiveReady():
+              ready = true;
+              _liveFailures = 0;
+              notifications.livePush = live.pushesNotifications;
+              if (_positionWatchers > 0 && _foreground) {
+                if (live.pushesPositions) {
+                  _stopPositionPolling();
+                  live.watchPositions(true);
+                } else {
+                  _startPositionPolling();
+                }
+              }
+              // A connection of the same session again: what was said while
+              // there was none is read now.
+              if (_liveReadyToken == authToken) {
+                unawaited(notifications.refresh());
+                unawaited(refreshLiveData());
+              }
+              _liveReadyToken = authToken;
+            case LiveUpdate():
               unawaited(notifications.refresh());
               unawaited(refreshLiveData());
-            },
-            onError: (Object error) async {
-              if (generation != _operationalUpdateGeneration || _disposed) {
-                return;
+            case LiveNotifications():
+              unawaited(notifications.refresh());
+            case LivePositions(:final items, :final freshnessSeconds):
+              if (_positionWatchers > 0) {
+                driverPositions.replaceAll(
+                  items,
+                  freshnessSeconds: freshnessSeconds,
+                );
               }
-              if (error is RepositoryException &&
-                  error.isAuthenticationFailure) {
-                await _recordRepositoryError(error);
-                if (!_disposed) notifyListeners();
-              } else {
-                _scheduleOperationalUpdateReconnect(generation);
+            case LivePositionChanges(:final items, :final removed):
+              if (_positionWatchers > 0 &&
+                  !driverPositions.apply(items, removed)) {
+                // A bus the map does not know yet: the whole map again.
+                live.watchPositions(true);
               }
-            },
-            onDone: () => _scheduleOperationalUpdateReconnect(generation),
-            cancelOnError: true,
-          );
+          }
+        },
+        onError: (Object error) async {
+          if (generation != _operationalUpdateGeneration || _disposed) return;
+          _liveEnded(ready: ready, eventStream: eventStream);
+          if (error is RepositoryException && error.isAuthenticationFailure) {
+            await _recordRepositoryError(error);
+            if (!_disposed) notifyListeners();
+          } else {
+            _scheduleOperationalUpdateReconnect(generation);
+          }
+        },
+        onDone: () {
+          if (generation != _operationalUpdateGeneration || _disposed) return;
+          _liveEnded(ready: ready, eventStream: eventStream);
+          _scheduleOperationalUpdateReconnect(generation);
+        },
+        cancelOnError: true,
+      );
     } catch (_) {
+      _liveEnded(ready: ready, eventStream: eventStream);
       _scheduleOperationalUpdateReconnect(generation);
     }
+  }
+
+  /// A live connection ended: the maps read the buses themselves until the
+  /// next one is ready, and the inbox is asked more often.
+  void _liveEnded({required bool ready, required bool eventStream}) {
+    _live = null;
+    notifications.livePush = false;
+    if (!ready && !eventStream && ++_liveFailures >= 3) {
+      _liveFailures = 0;
+      _eventStreamUntil = DateTime.now().add(const Duration(minutes: 5));
+    }
+    if (_positionWatchers > 0 && _foreground) _startPositionPolling();
   }
 
   void _scheduleOperationalUpdateReconnect(int generation) {
@@ -1914,9 +2019,77 @@ class AppController extends ChangeNotifier {
     _operationalUpdateReconnectTimer?.cancel();
     _operationalUpdateReconnectTimer = null;
     _observedToken = null;
+    _live = null;
+    notifications.livePush = false;
     final subscription = _operationalUpdateSubscription;
     _operationalUpdateSubscription = null;
     if (subscription != null) unawaited(subscription.cancel());
+  }
+
+  /// Starts the bus positions for a map that opened; a map calls
+  /// [unwatchDriverPositions] when it closes. The live connection sends the
+  /// changes as they happen; without one they are read every 20 seconds.
+  void watchDriverPositions() {
+    if (_disposed || _positionWatchers++ > 0) return;
+    _resumePositions();
+  }
+
+  /// Tells whether the application is on screen. In the background the bus
+  /// positions stop; they start again when it comes back.
+  void setForeground(bool foreground) {
+    if (_disposed || _foreground == foreground) return;
+    _foreground = foreground;
+    if (_positionWatchers == 0) return;
+    if (foreground) {
+      _resumePositions();
+    } else {
+      _live?.watchPositions(false);
+      _stopPositionPolling();
+    }
+  }
+
+  void _resumePositions() {
+    if (!_foreground) return;
+    final live = _live;
+    if (live != null && live.ready && live.pushesPositions) {
+      live.watchPositions(true);
+    } else {
+      _startPositionPolling();
+    }
+  }
+
+  void unwatchDriverPositions() {
+    // A map may close after the application did: nothing is left to stop.
+    if (_disposed || _positionWatchers == 0 || --_positionWatchers > 0) {
+      return;
+    }
+    _live?.watchPositions(false);
+    _stopPositionPolling();
+    driverPositions.clear();
+  }
+
+  /// Asks for every bus again, as the refresh button of a map does.
+  Future<void> refreshDriverPositions() async {
+    final live = _live;
+    if (live != null && live.ready && live.pushesPositions) {
+      live.watchPositions(true);
+      return;
+    }
+    await loadDriverLocations();
+  }
+
+  void _startPositionPolling() {
+    if (_positionPolling != null) return;
+    _positionPolling = Timer.periodic(
+      const Duration(seconds: 20),
+      (_) => unawaited(loadDriverLocations()),
+    );
+    unawaited(loadDriverLocations());
+  }
+
+  void _stopPositionPolling() {
+    _positionPolling?.cancel();
+    _positionPolling = null;
   }
 
   /// Changes only the visible workspace for an account that has more than one
@@ -1930,7 +2103,7 @@ class AppController extends ChangeNotifier {
     final previous = activeExperienceKind;
     _activeExperienceKind = kind;
     _resetDirectory();
-    driverTrackingFeed = null;
+    driverPositions.clear();
     experienceLoading = true;
     error = null;
     notifyListeners();
@@ -1998,13 +2171,21 @@ class AppController extends ChangeNotifier {
   }
 
   Future<bool> updateVehicle(Vehicle vehicle, VehicleInput input) async {
-    return _perform(() async {
-      final updated = await repository.updateVehicle(token!, vehicle.id, input);
-      vehicles = [
-        for (final item in vehicles)
-          if (item.id == vehicle.id) updated else item,
-      ];
-    });
+    return _perform(
+      () async {
+        final updated = await repository.updateVehicle(
+          token!,
+          vehicle.id,
+          input,
+          expectedUpdatedAt: vehicle.updatedAt,
+        );
+        vehicles = [
+          for (final item in vehicles)
+            if (item.id == vehicle.id) updated else item,
+        ];
+      },
+      whenChanged: () async => vehicles = await repository.getVehicles(token!),
+    );
   }
 
   Future<bool> deactivateVehicle(Vehicle vehicle) async {
@@ -2040,17 +2221,22 @@ class AppController extends ChangeNotifier {
     DriverAssignment assignment,
     DriverAssignmentInput input,
   ) async {
-    return _perform(() async {
-      final updated = await repository.updateDriverAssignment(
-        token!,
-        assignment.id,
-        input,
-      );
-      // Shown at once where the trip is on screen; the day it left and the
-      // day it leaves on now are read again when shown.
-      _showSavedTrip(updated);
-      await _afterTripChange([assignment, updated]);
-    });
+    return _perform(
+      () async {
+        final updated = await repository.updateDriverAssignment(
+          token!,
+          assignment.id,
+          input,
+          expectedUpdatedAt: assignment.updatedAt,
+        );
+        // Shown at once where the trip is on screen; the day it left and the
+        // day it leaves on now are read again when shown.
+        _showSavedTrip(updated);
+        await _afterTripChange([assignment, updated]);
+      },
+      // Its day is read again when shown, with the trip as it is now.
+      whenChanged: () async => _tripsChanged(dates: {assignment.serviceDate}),
+    );
   }
 
   Future<bool> cancelDriverAssignment(DriverAssignment assignment) async {
@@ -2093,22 +2279,31 @@ class AppController extends ChangeNotifier {
   });
 
   Future<bool> updateUser(AppUser user, UpdateUserInput input) async {
-    return _perform(() async {
-      final updated = await repository.updateUser(token!, user.id, input);
-      _knownUsers[updated.id] = updated;
-      if (usersQuery.matches(updated)) {
-        // The row is replaced where it stands.
-        users = [
-          for (final item in users)
-            if (item.id == user.id) updated else item,
-        ];
-        await _refreshUserCounts();
-      } else {
-        // It left the list it no longer belongs to; the page is filled up
-        // again from the server.
-        await _refreshUsers();
-      }
-    });
+    return _perform(
+      () async {
+        final updated = await repository.updateUser(
+          token!,
+          user.id,
+          input,
+          expectedUpdatedAt: user.updatedAt,
+        );
+        _knownUsers[updated.id] = updated;
+        if (usersQuery.matches(updated)) {
+          // The row is replaced where it stands.
+          users = [
+            for (final item in users)
+              if (item.id == user.id) updated else item,
+          ];
+          await _refreshUserCounts();
+        } else {
+          // It left the list it no longer belongs to; the page is filled up
+          // again from the server.
+          await _refreshUsers();
+        }
+      },
+      // The account itself is read whole whenever it is opened.
+      whenChanged: _refreshUsers,
+    );
   }
 
   /// Every stop a worker has had, the newest period first.
@@ -2210,17 +2405,22 @@ class AppController extends ChangeNotifier {
     required String name,
     required String city,
     required String address,
-  }) => _perform(() async {
-    await repository.updateWorkplace(
-      token!,
-      workplace.id,
-      name: name,
-      city: city,
-      address: address,
-    );
-    await _loadSessionData();
-    await _loadAdminData();
-  });
+  }) => _perform(
+    () async {
+      await repository.updateWorkplace(
+        token!,
+        workplace.id,
+        name: name,
+        city: city,
+        address: address,
+        expectedUpdatedAt: workplace.updatedAt,
+      );
+      await _loadSessionData();
+      await _loadAdminData();
+    },
+    whenChanged: () async =>
+        workplaces = await repository.getWorkplaces(token!),
+  );
 
   Future<bool> createShiftType(ShiftTypeInput input) async {
     return _perform(() async {
@@ -2230,61 +2430,65 @@ class AppController extends ChangeNotifier {
   }
 
   Future<bool> updateShiftType(ShiftType type, ShiftTypeInput input) async {
-    return _perform(() async {
-      final updated = await repository.updateShiftType(token!, type.id, input);
-      shiftTypes = [
-        for (final item in shiftTypes)
-          if (item.id == type.id) updated else item,
-      ];
-      selectedShiftRotations = [
-        for (final plan in selectedShiftRotations)
-          ShiftRotationPlan(
-            id: plan.id,
-            userId: plan.userId,
-            effectiveFrom: plan.effectiveFrom,
-            workingWeekdays: plan.workingWeekdays,
-            steps: [
+    return _perform(
+      () async {
+        final updated = await repository.updateShiftType(
+          token!,
+          type.id,
+          input,
+          expectedUpdatedAt: type.updatedAt,
+        );
+        shiftTypes = [
+          for (final item in shiftTypes)
+            if (item.id == type.id) updated else item,
+        ];
+        // The cycles keep their periods and the version they were read with.
+        selectedShiftRotations = [
+          for (final plan in selectedShiftRotations)
+            plan.withSteps([
               for (final step in plan.steps)
                 if (step.id == type.id) updated else step,
+            ]),
+        ];
+        final schedule = shiftSchedule;
+        if (schedule != null) {
+          shiftSchedule = ShiftSchedule(
+            userId: schedule.userId,
+            from: schedule.from,
+            days: schedule.days,
+            historyStartedOn: schedule.historyStartedOn,
+            items: [
+              for (final day in schedule.items)
+                ShiftScheduleDay(
+                  date: day.date,
+                  workplaceName: day.workplaceName,
+                  absenceReason: day.absenceReason,
+                  resumesOn: day.resumesOn,
+                  overtimeMinutes: day.overtimeMinutes,
+                  overtimeBeforeMinutes: day.overtimeBeforeMinutes,
+                  overtimeDeferredMinutes: day.overtimeDeferredMinutes,
+                  extraBreakMinutes: day.extraBreakMinutes,
+                  baseShift: day.baseShift?.id == type.id
+                      ? updated
+                      : day.baseShift,
+                  approvedExtras: day.approvedExtras,
+                  override: day.override == null
+                      ? null
+                      : ShiftScheduleOverride(
+                          id: day.override!.id,
+                          isDayOff: day.override!.isDayOff,
+                          shiftType: day.override!.shiftType?.id == type.id
+                              ? updated
+                              : day.override!.shiftType,
+                        ),
+                ),
             ],
-          ),
-      ];
-      final schedule = shiftSchedule;
-      if (schedule != null) {
-        shiftSchedule = ShiftSchedule(
-          userId: schedule.userId,
-          from: schedule.from,
-          days: schedule.days,
-          historyStartedOn: schedule.historyStartedOn,
-          items: [
-            for (final day in schedule.items)
-              ShiftScheduleDay(
-                date: day.date,
-                workplaceName: day.workplaceName,
-                absenceReason: day.absenceReason,
-                resumesOn: day.resumesOn,
-                overtimeMinutes: day.overtimeMinutes,
-                overtimeBeforeMinutes: day.overtimeBeforeMinutes,
-                overtimeDeferredMinutes: day.overtimeDeferredMinutes,
-                extraBreakMinutes: day.extraBreakMinutes,
-                baseShift: day.baseShift?.id == type.id
-                    ? updated
-                    : day.baseShift,
-                approvedExtras: day.approvedExtras,
-                override: day.override == null
-                    ? null
-                    : ShiftScheduleOverride(
-                        id: day.override!.id,
-                        isDayOff: day.override!.isDayOff,
-                        shiftType: day.override!.shiftType?.id == type.id
-                            ? updated
-                            : day.override!.shiftType,
-                      ),
-              ),
-          ],
-        );
-      }
-    });
+          );
+        }
+      },
+      whenChanged: () async =>
+          shiftTypes = await repository.getShiftTypes(token!),
+    );
   }
 
   Future<bool> deleteShiftType(ShiftType type) async {
@@ -2313,6 +2517,8 @@ class AppController extends ChangeNotifier {
     required List<int> workingWeekdays,
     bool typeDaysOnly = false,
   }) async {
+    Future<void> reload() async => selectedShiftRotations = await repository
+        .getShiftRotations(token!, user.id);
     return _perform(() async {
       await repository.saveShiftRotation(
         token!,
@@ -2321,12 +2527,23 @@ class AppController extends ChangeNotifier {
         shiftTypeIds: shiftTypeIds,
         workingWeekdays: workingWeekdays,
         typeDaysOnly: typeDaysOnly,
+        expectedUpdatedAt: _rotationsVersion(user.id),
       );
-      selectedShiftRotations = await repository.getShiftRotations(
-        token!,
-        user.id,
-      );
-    });
+      await reload();
+    }, whenChanged: reload);
+  }
+
+  /// The version of the cycles of [userId] as they were read: the latest
+  /// `updatedAt` among them. A new cycle replaces those from its first day
+  /// on; null when none of theirs is known.
+  String? _rotationsVersion(String userId) {
+    String? latest;
+    for (final plan in selectedShiftRotations) {
+      final version = plan.updatedAt;
+      if (plan.userId != userId || version == null) continue;
+      if (latest == null || version.compareTo(latest) > 0) latest = version;
+    }
+    return latest;
   }
 
   Future<bool> interruptShiftRotation(
@@ -2620,6 +2837,12 @@ class AppController extends ChangeNotifier {
     String? userId,
     bool includeCancelled = false,
   }) {
+    _overtimeQuery = (
+      from: from,
+      to: to,
+      userId: userId,
+      includeCancelled: includeCancelled,
+    );
     return _perform(() async {
       overtimeAssignments = await repository.getOvertimeAssignments(
         token!,
@@ -2630,6 +2853,11 @@ class AppController extends ChangeNotifier {
       );
     });
   }
+
+  /// What [loadOvertimeAssignments] was asked for last: read again when a
+  /// change of one of them finds it changed.
+  ({DateTime from, DateTime to, String? userId, bool includeCancelled})?
+  _overtimeQuery;
 
   /// Reads what was taken off the salaries of [month] (`YYYY-MM`).
   Future<bool> loadSalaryDeductions(String month) {
@@ -2734,17 +2962,31 @@ class AppController extends ChangeNotifier {
     OvertimeAssignment assignment,
     OvertimeAssignmentUpdate input,
   ) {
-    return _perform(() async {
-      final updated = await repository.updateOvertimeAssignment(
-        token!,
-        assignment.id,
-        input,
-      );
-      overtimeAssignments = [
-        for (final item in overtimeAssignments)
-          if (item.id == updated.id) updated else item,
-      ]..sort((left, right) => right.workDate.compareTo(left.workDate));
-    });
+    return _perform(
+      () async {
+        final updated = await repository.updateOvertimeAssignment(
+          token!,
+          assignment.id,
+          input,
+          expectedUpdatedAt: assignment.updatedAt,
+        );
+        overtimeAssignments = [
+          for (final item in overtimeAssignments)
+            if (item.id == updated.id) updated else item,
+        ]..sort((left, right) => right.workDate.compareTo(left.workDate));
+      },
+      whenChanged: () async {
+        if (_overtimeQuery case final query?) {
+          overtimeAssignments = await repository.getOvertimeAssignments(
+            token!,
+            from: query.from,
+            to: query.to,
+            userId: query.userId,
+            includeCancelled: query.includeCancelled,
+          );
+        }
+      },
+    );
   }
 
   Future<bool> cancelOvertimeAssignment(OvertimeAssignment assignment) {
@@ -3121,27 +3363,35 @@ class AppController extends ChangeNotifier {
     });
   }
 
+  /// Reads the buses from the server into [driverPositions]: where the
+  /// live connection does not send them, and when a map asks again.
   Future<bool> loadDriverLocations({String? driverId}) async {
     final authToken = token;
     if (authToken == null) return false;
-    trackingLoading = true;
-    notifyListeners();
+    driverPositions.setLoading(true);
     try {
-      driverTrackingFeed = await repository.getDriverLocations(
+      final feed = await repository.getDriverLocations(
         authToken,
         driverId: driverId,
       );
-      error = null;
+      if (token != authToken) return false;
+      driverPositions.replaceAll(
+        feed.items,
+        freshnessSeconds: feed.freshnessSeconds,
+      );
       return true;
     } on RepositoryException catch (exception) {
-      await _recordRepositoryError(exception);
+      driverPositions.setError(exception.message);
+      if (exception.isAuthenticationFailure) {
+        await _recordRepositoryError(exception);
+        notifyListeners();
+      }
       return false;
     } catch (_) {
-      error = S.current.m624;
+      driverPositions.setError(S.current.m624);
       return false;
     } finally {
-      trackingLoading = false;
-      notifyListeners();
+      driverPositions.setLoading(false);
     }
   }
 
@@ -3264,10 +3514,26 @@ class AppController extends ChangeNotifier {
     final authToken = token;
     if (authToken == null) return false;
     trackingPublishing = true;
+    // Through the live connection when it is open; as a request when it is
+    // not, or did not answer.
+    Future<DriverLocation> send() async {
+      final live = _live;
+      if (live != null && live.ready && live.pushesPositions) {
+        try {
+          return await live.sendLocation(input);
+        } on LiveUnavailable {
+          // Sent as a request below.
+        } on TimeoutException {
+          // Sent as a request below.
+        }
+      }
+      return repository.publishDriverLocation(authToken, input);
+    }
+
     try {
       DriverLocation location;
       try {
-        location = await repository.publishDriverLocation(authToken, input);
+        location = await send();
       } on RepositoryException catch (exception) {
         if (exception.code != 'location_sharing_disabled' ||
             currentWorkday?.isOpen != true ||
@@ -3281,7 +3547,7 @@ class AppController extends ChangeNotifier {
           true,
         );
         if (!enabled) rethrow;
-        location = await repository.publishDriverLocation(authToken, input);
+        location = await send();
       }
       final state = myDriverTracking;
       myDriverTracking = DriverTrackingState(
@@ -3329,7 +3595,14 @@ class AppController extends ChangeNotifier {
     }
   }
 
-  Future<bool> _perform(Future<void> Function() operation) async {
+  /// Runs [operation], an action of the person signed in. A change the
+  /// server refuses because somebody changed the record after it was read
+  /// has [whenChanged] read it again first: the record is opened anew from
+  /// what is there now.
+  Future<bool> _perform(
+    Future<void> Function() operation, {
+    Future<void> Function()? whenChanged,
+  }) async {
     actionLoading = true;
     error = null;
     notifyListeners();
@@ -3344,6 +3617,15 @@ class AppController extends ChangeNotifier {
       }
       return true;
     } on RepositoryException catch (exception) {
+      if (exception.code == 'record_changed' &&
+          whenChanged != null &&
+          token != null) {
+        try {
+          await whenChanged();
+        } catch (_) {
+          // The next reading brings it.
+        }
+      }
       await _recordRepositoryError(exception);
       return false;
     } catch (_) {
@@ -3432,11 +3714,10 @@ class AppController extends ChangeNotifier {
     myPayrollReport = null;
     currentWorkday = null;
     workLogs = const [];
-    driverTrackingFeed = null;
+    driverPositions.clear();
     myDriverTracking = null;
     _resetHandoverRequests();
     _resetDirectory();
-    trackingLoading = false;
     trackingPublishing = false;
     avatarBytes = null;
     avatarLoading = false;
@@ -3533,8 +3814,10 @@ class AppController extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
-    notifications.dispose();
     _stopOperationalUpdates();
+    notifications.dispose();
+    _stopPositionPolling();
+    driverPositions.dispose();
     _shiftCompletionRefreshTimer?.cancel();
     super.dispose();
   }

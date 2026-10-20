@@ -2345,17 +2345,18 @@ class _UserDialogState extends State<_UserDialog> {
         },
       ),
     );
-    final accessField = labeled(
-      s.userAccess,
-      toggle(
-        symbol: Icons.check_circle_outline_rounded,
-        tone: colors.tertiary,
-        text: s.m160,
-        value: active,
-        onChanged: saving ? null : (value) => setState(() => active = value),
-        switchKey: const ValueKey('user-active'),
-      ),
+    final accessToggle = toggle(
+      symbol: Icons.check_circle_outline_rounded,
+      tone: colors.tertiary,
+      text: s.m160,
+      value: active,
+      onChanged: saving ? null : (value) => setState(() => active = value),
+      switchKey: const ValueKey('user-active'),
     );
+    // Beside the fields of a wide window it is labelled like them; on a phone
+    // it stands under the heading «Доступ» of its own, without a label
+    // repeating it.
+    final accessField = labeled(s.userAccess, accessToggle);
     // Chosen from the list of roles, as it has always been.
     Widget rolePicker({required bool withLabel}) {
       final picker = FormField<String>(
@@ -2674,7 +2675,7 @@ class _UserDialogState extends State<_UserDialog> {
           firstDayField,
           if (isWorker) ...[rowGap, stopField],
         ],
-        if (editing) ...[sectionGap, heading(s.userAccess), accessField],
+        if (editing) ...[sectionGap, heading(s.userAccess), accessToggle],
         ?errorText,
       ];
     } else {

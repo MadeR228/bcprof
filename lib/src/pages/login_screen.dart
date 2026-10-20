@@ -214,7 +214,7 @@ class _BrandPanel extends StatelessWidget {
                   ),
                   const Spacer(),
                   Text(
-                    'BC Profession · Czech Republic',
+                    'BC · Czech Republic',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: dark
                           ? Colors.white.withValues(alpha: .66)

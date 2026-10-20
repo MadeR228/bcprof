@@ -16,7 +16,6 @@ import '../pages/requests_page.dart';
 import '../pages/settings.dart';
 import '../pages/team_directory_page.dart';
 import '../widgets/admin/admin_mobile.dart';
-import '../widgets/bc_logo.dart';
 import '../widgets/employee/employee_mobile.dart';
 import '../widgets/floating_mobile_navigation.dart';
 
@@ -893,17 +892,7 @@ class _DashboardSidebar extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Padding(
-              padding: EdgeInsets.fromLTRB(between(21, 18), 20, 0, 18),
-              child: _Uncovered(
-                shown: between(34, 204),
-                width: 204,
-                child: const Align(
-                  alignment: Alignment.centerLeft,
-                  child: BcLogo(size: 34),
-                ),
-              ),
-            ),
+            Padding(padding: EdgeInsets.fromLTRB(between(21, 18), 20, 0, 5)),
             Expanded(
               child: ListView(
                 key: const ValueKey('web-navigation'),

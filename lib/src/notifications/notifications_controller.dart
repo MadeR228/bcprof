@@ -32,7 +32,10 @@ class NotificationsController extends ChangeNotifier {
 
   /// Whether this device shows alerts: allowed and not switched off here.
   bool deviceEnabled = false;
-  bool _deviceMuted = false;
+
+  /// Whether alerts were switched off in the settings, as the device keeps
+  /// it; null until it has been read.
+  bool? _deviceMuted;
   String language = 'cs';
   String? nextBefore;
   String? _watermark;
@@ -53,10 +56,42 @@ class NotificationsController extends ChangeNotifier {
     clear();
     _token = token;
     _userId = userId;
-    if (autoPoll) {
-      _timer = Timer.periodic(pollInterval, (_) => unawaited(refresh()));
-    }
+    _startPolling();
     unawaited(refresh());
+  }
+
+  /// How often the inbox is read while the server tells it of news itself:
+  /// only in case a word was lost.
+  static const pushedPollInterval = Duration(seconds: 60);
+  bool _livePush = false;
+
+  /// Whether the live connection tells this inbox of news. While it does,
+  /// the inbox is read every [pushedPollInterval] instead of [pollInterval].
+  bool get livePush => _livePush;
+  set livePush(bool value) {
+    if (_livePush == value) return;
+    _livePush = value;
+    if (_timer != null) _startPolling();
+  }
+
+  void _startPolling() {
+    _timer?.cancel();
+    _timer = null;
+    if (!autoPoll || _disposed) return;
+    _timer = Timer.periodic(
+      _livePush ? pushedPollInterval : pollInterval,
+      (_) => unawaited(refresh()),
+    );
+  }
+
+  /// [deviceEnabled] as the device has it now: the system allows alerts and
+  /// they were not switched off here. Asks nothing of the person.
+  Future<void> _syncDeviceState(bool allowed) async {
+    final muted = _deviceMuted ??= await device.readMuted();
+    final enabled = allowed && !muted;
+    if (_disposed || enabled == deviceEnabled) return;
+    deviceEnabled = enabled;
+    notifyListeners();
   }
 
   void clear() {
@@ -120,6 +155,10 @@ class NotificationsController extends ChangeNotifier {
               final baseline = BigInt.tryParse(cursor ?? '');
               final allowed = await device.isAllowed();
               if (!_valid(generation)) return;
+              // The switch in the settings follows the system and the choice
+              // made on this device, also after a restart.
+              await _syncDeviceState(allowed);
+              if (!_valid(generation)) return;
               // On first login, retain history without a burst of historical alerts.
               if (baseline != null && baseline >= BigInt.zero && allowed) {
                 final fresh = feed.items
@@ -140,7 +179,7 @@ class NotificationsController extends ChangeNotifier {
                       message.isNotEmpty ? message : s.notificationBody,
                     );
                   });
-                  if (!_deviceMuted) {
+                  if (_deviceMuted != true) {
                     await device.show(user, item, title, body);
                   }
                 }
@@ -254,10 +293,17 @@ class NotificationsController extends ChangeNotifier {
     try {
       await device.initialize();
       final allowed = await device.requestPermission();
+      if (allowed) {
+        _deviceMuted = false;
+        try {
+          await device.writeMuted(false);
+        } catch (_) {
+          // On for this run; a muted choice kept earlier wins after restart.
+        }
+      }
       if (_valid(generation)) {
         permissionDenied = !allowed;
         deviceEnabled = allowed;
-        if (allowed) _deviceMuted = false;
         notifyListeners();
       }
       return allowed;
@@ -270,12 +316,18 @@ class NotificationsController extends ChangeNotifier {
     }
   }
 
-  /// Stops device alerts; the in-app inbox keeps receiving everything.
-  void disableDeviceNotifications() {
+  /// Stops device alerts, also after a restart; the in-app inbox keeps
+  /// receiving everything.
+  Future<void> disableDeviceNotifications() async {
     deviceEnabled = false;
     _deviceMuted = true;
     permissionDenied = false;
     notifyListeners();
+    try {
+      await device.writeMuted(true);
+    } catch (_) {
+      // Muted for this run; the next start shows alerts again.
+    }
   }
 
   @override

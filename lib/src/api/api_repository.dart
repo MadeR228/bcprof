@@ -18,6 +18,7 @@ import '../models/shift_rotation.dart';
 import '../models/transport_models.dart';
 import '../models/user_list.dart';
 import '../notifications/notification_models.dart';
+import 'live_channel.dart';
 
 abstract interface class BcRepository implements NotificationsRepository {
   Future<AnnouncementPreview> previewAnnouncement(
@@ -95,6 +96,10 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<Session> login(String login, String password);
   Future<AppUser> getCurrentUser(String token);
   Stream<void> watchOperationalUpdates(String token);
+
+  /// The live connection of [token]: what changes is told through it, and
+  /// a driver sends positions through it.
+  LiveChannel connectLive(String token);
   Future<void> logout(String token);
   Future<AppUser> updateMyPreferences(
     String token, {
@@ -141,7 +146,12 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<AppUser> getUser(String token, String id);
   Future<UserCounts> getUserCounts(String token);
   Future<AppUser> createUser(String token, CreateUserInput input);
-  Future<AppUser> updateUser(String token, String id, UpdateUserInput input);
+  Future<AppUser> updateUser(
+    String token,
+    String id,
+    UpdateUserInput input, {
+    String? expectedUpdatedAt,
+  });
   Future<void> deleteUser(String token, String id);
   Future<Uint8List> exportUsersXlsx(String token);
   Future<UserImportSummary> importUsersXlsx(String token, Uint8List bytes);
@@ -161,6 +171,7 @@ abstract interface class BcRepository implements NotificationsRepository {
     required String name,
     required String city,
     required String address,
+    String? expectedUpdatedAt,
   });
   Future<void> deleteWorkplace(String token, String id);
 
@@ -176,8 +187,9 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<TransportStop> updateStop(
     String token,
     String id,
-    TransportStopInput input,
-  );
+    TransportStopInput input, {
+    String? expectedUpdatedAt,
+  });
   Future<void> deleteStop(String token, String id);
 
   /// Makes two entries of one place a single stop: everything that named
@@ -275,7 +287,12 @@ abstract interface class BcRepository implements NotificationsRepository {
   );
   Future<List<Vehicle>> getVehicles(String token);
   Future<Vehicle> createVehicle(String token, VehicleInput input);
-  Future<Vehicle> updateVehicle(String token, String id, VehicleInput input);
+  Future<Vehicle> updateVehicle(
+    String token,
+    String id,
+    VehicleInput input, {
+    String? expectedUpdatedAt,
+  });
   Future<Vehicle> deactivateVehicle(String token, String id);
 
   /// Removes a vehicle. Returns true when it was archived because trip
@@ -337,8 +354,9 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<DriverAssignment> updateDriverAssignment(
     String token,
     String id,
-    DriverAssignmentInput input,
-  );
+    DriverAssignmentInput input, {
+    String? expectedUpdatedAt,
+  });
   Future<DriverAssignment> cancelDriverAssignment(String token, String id);
   Future<DriverAssignment> archiveDriverAssignment(String token, String id);
 
@@ -365,8 +383,9 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<TripSeries> updateTripSeries(
     String token,
     String id,
-    TripSeriesInput input,
-  );
+    TripSeriesInput input, {
+    String? expectedUpdatedAt,
+  });
   Future<void> deleteTripSeries(String token, String id);
 
   /// Commutes by the employees' schedule: chosen people and, for every
@@ -379,6 +398,7 @@ abstract interface class BcRepository implements NotificationsRepository {
     String token,
     TripPlanInput input, {
     String? id,
+    String? expectedUpdatedAt,
   });
   Future<void> deleteTripPlan(String token, String id);
 
@@ -399,8 +419,9 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<ShiftType> updateShiftType(
     String token,
     String id,
-    ShiftTypeInput input,
-  );
+    ShiftTypeInput input, {
+    String? expectedUpdatedAt,
+  });
   Future<void> deleteShiftType(String token, String id);
   Future<List<ShiftRotationPlan>> getShiftRotations(
     String token,
@@ -413,6 +434,7 @@ abstract interface class BcRepository implements NotificationsRepository {
     required List<String> shiftTypeIds,
     required List<int> workingWeekdays,
     bool typeDaysOnly = false,
+    String? expectedUpdatedAt,
   });
   Future<ShiftSchedule> getShiftSchedule(
     String token, {
@@ -518,8 +540,9 @@ abstract interface class BcRepository implements NotificationsRepository {
   Future<OvertimeAssignment> updateOvertimeAssignment(
     String token,
     String id,
-    OvertimeAssignmentUpdate input,
-  );
+    OvertimeAssignmentUpdate input, {
+    String? expectedUpdatedAt,
+  });
   Future<OvertimeAssignment> cancelOvertimeAssignment(String token, String id);
   Future<void> setSalaryPaymentDate(
     String token,
@@ -1085,6 +1108,15 @@ class ApiRepository implements BcRepository {
   }
 
   @override
+  LiveChannel connectLive(String token) {
+    final address = _url('live');
+    final uri = address.replace(
+      scheme: address.scheme == 'https' ? 'wss' : 'ws',
+    );
+    return WebSocketLiveChannel(uri, token);
+  }
+
+  @override
   Future<void> logout(String token) async {
     _decode(await _request('POST', 'auth/logout', token: token));
   }
@@ -1220,14 +1252,28 @@ class ApiRepository implements BcRepository {
     return AppUser.fromJson(json['user'] as Map<String, dynamic>);
   }
 
+  /// [body] with the version of the record the change was made to - the
+  /// `updatedAt` it was read with: the API refuses the change when the record
+  /// has changed since. Left out when it is not known.
+  Map<String, dynamic> _versioned(
+    Map<String, dynamic> body,
+    String? expectedUpdatedAt,
+  ) => {...body, 'expectedUpdatedAt': ?expectedUpdatedAt};
+
   @override
   Future<AppUser> updateUser(
     String token,
     String id,
-    UpdateUserInput input,
-  ) async {
+    UpdateUserInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json = _decode(
-      await _request('PATCH', 'users/$id', token: token, body: input.toJson()),
+      await _request(
+        'PATCH',
+        'users/$id',
+        token: token,
+        body: _versioned(input.toJson(), expectedUpdatedAt),
+      ),
     );
     return AppUser.fromJson(json['user'] as Map<String, dynamic>);
   }
@@ -1337,13 +1383,18 @@ class ApiRepository implements BcRepository {
     required String name,
     required String city,
     required String address,
+    String? expectedUpdatedAt,
   }) async {
     final json = _decode(
       await _request(
         'PATCH',
         'workplaces/$id',
         token: token,
-        body: {'name': name, 'city': city, 'address': address},
+        body: _versioned({
+          'name': name,
+          'city': city,
+          'address': address,
+        }, expectedUpdatedAt),
       ),
     );
     return Workplace.fromJson(json['workplace'] as Map<String, dynamic>);
@@ -1405,15 +1456,16 @@ class ApiRepository implements BcRepository {
   Future<TransportStop> updateStop(
     String token,
     String id,
-    TransportStopInput input,
-  ) async {
+    TransportStopInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json =
         _decode(
               await _request(
                 'PATCH',
                 'stops/$id',
                 token: token,
-                body: input.toJson(),
+                body: _versioned(input.toJson(), expectedUpdatedAt),
               ),
             )
             as Map<String, dynamic>;
@@ -1736,15 +1788,16 @@ class ApiRepository implements BcRepository {
   Future<Vehicle> updateVehicle(
     String token,
     String id,
-    VehicleInput input,
-  ) async {
+    VehicleInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json =
         _decode(
               await _request(
                 'PATCH',
                 'vehicles/$id',
                 token: token,
-                body: input.toJson(),
+                body: _versioned(input.toJson(), expectedUpdatedAt),
               ),
             )
             as Map<String, dynamic>;
@@ -1865,15 +1918,16 @@ class ApiRepository implements BcRepository {
   Future<DriverAssignment> updateDriverAssignment(
     String token,
     String id,
-    DriverAssignmentInput input,
-  ) async {
+    DriverAssignmentInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json =
         _decode(
               await _request(
                 'PATCH',
                 'driver-assignments/$id',
                 token: token,
-                body: input.toJson(),
+                body: _versioned(input.toJson(), expectedUpdatedAt),
               ),
             )
             as Map<String, dynamic>;
@@ -2067,15 +2121,16 @@ class ApiRepository implements BcRepository {
   Future<TripSeries> updateTripSeries(
     String token,
     String id,
-    TripSeriesInput input,
-  ) async {
+    TripSeriesInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json =
         _decode(
               await _request(
                 'PATCH',
                 'trip-series/$id',
                 token: token,
-                body: input.toJson(),
+                body: _versioned(input.toJson(), expectedUpdatedAt),
               ),
             )
             as Map<String, dynamic>;
@@ -2152,6 +2207,7 @@ class ApiRepository implements BcRepository {
     String token,
     TripPlanInput input, {
     String? id,
+    String? expectedUpdatedAt,
   }) async {
     final json =
         _decode(
@@ -2159,7 +2215,7 @@ class ApiRepository implements BcRepository {
                 id == null ? 'POST' : 'PATCH',
                 id == null ? 'trip-plans' : 'trip-plans/$id',
                 token: token,
-                body: input.toJson(),
+                body: _versioned(input.toJson(), expectedUpdatedAt),
               ),
             )
             as Map<String, dynamic>;
@@ -2267,14 +2323,15 @@ class ApiRepository implements BcRepository {
   Future<ShiftType> updateShiftType(
     String token,
     String id,
-    ShiftTypeInput input,
-  ) async {
+    ShiftTypeInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json = _decode(
       await _request(
         'PATCH',
         'shift-types/$id',
         token: token,
-        body: input.toJson(),
+        body: _versioned(input.toJson(), expectedUpdatedAt),
       ),
     );
     return ShiftType.fromJson(json['shiftType'] as Map<String, dynamic>);
@@ -2302,6 +2359,7 @@ class ApiRepository implements BcRepository {
     required List<String> shiftTypeIds,
     required List<int> workingWeekdays,
     bool typeDaysOnly = false,
+    String? expectedUpdatedAt,
   }) async {
     final json = _decode(
       await _request(
@@ -2313,6 +2371,7 @@ class ApiRepository implements BcRepository {
           'shiftTypeIds': shiftTypeIds,
           'workingWeekdays': workingWeekdays,
           if (typeDaysOnly) 'typeDaysOnly': true,
+          'expectedUpdatedAt': ?expectedUpdatedAt,
         },
       ),
     );
@@ -2733,15 +2792,16 @@ class ApiRepository implements BcRepository {
   Future<OvertimeAssignment> updateOvertimeAssignment(
     String token,
     String id,
-    OvertimeAssignmentUpdate input,
-  ) async {
+    OvertimeAssignmentUpdate input, {
+    String? expectedUpdatedAt,
+  }) async {
     final json =
         _decode(
               await _request(
                 'PATCH',
                 'overtime-assignments/$id',
                 token: token,
-                body: input.toJson(),
+                body: _versioned(input.toJson(), expectedUpdatedAt),
               ),
             )
             as Map<String, dynamic>;
@@ -4256,6 +4316,13 @@ class DemoRepository implements BcRepository {
   }
 
   @override
+  LiveChannel connectLive(String token) => StreamLiveChannel(
+    watchOperationalUpdates(token),
+    loadPositions: () => getDriverLocations(token),
+    publish: (input) => publishDriverLocation(token, input),
+  );
+
+  @override
   Future<void> logout(String token) async {
     _activeLogin = null;
   }
@@ -4690,8 +4757,9 @@ class DemoRepository implements BcRepository {
   Future<AppUser> updateUser(
     String token,
     String id,
-    UpdateUserInput input,
-  ) async {
+    UpdateUserInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     final index = _users.indexWhere((user) => user.id == id);
     if (index == -1) {
@@ -4873,6 +4941,7 @@ class DemoRepository implements BcRepository {
     required String name,
     required String city,
     required String address,
+    String? expectedUpdatedAt,
   }) async {
     _checkToken(token);
     _requireAdmin();
@@ -5007,8 +5076,9 @@ class DemoRepository implements BcRepository {
   Future<TransportStop> updateStop(
     String token,
     String id,
-    TransportStopInput input,
-  ) async {
+    TransportStopInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     _requireAdmin();
     final index = _stops.indexWhere((stop) => stop.id == id);
@@ -5562,8 +5632,9 @@ class DemoRepository implements BcRepository {
   Future<Vehicle> updateVehicle(
     String token,
     String id,
-    VehicleInput input,
-  ) async {
+    VehicleInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     _requireAdmin();
     final index = _vehicles.indexWhere((vehicle) => vehicle.id == id);
@@ -6273,8 +6344,9 @@ class DemoRepository implements BcRepository {
   Future<DriverAssignment> updateDriverAssignment(
     String token,
     String id,
-    DriverAssignmentInput input,
-  ) async {
+    DriverAssignmentInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     _requireAdmin();
     final index = _driverAssignments.indexWhere((item) => item.id == id);
@@ -6678,8 +6750,9 @@ class DemoRepository implements BcRepository {
   Future<TripSeries> updateTripSeries(
     String token,
     String id,
-    TripSeriesInput input,
-  ) async {
+    TripSeriesInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     _requireAdmin();
     if (!_tripSeries.any((item) => item.id == id)) {
@@ -6724,6 +6797,7 @@ class DemoRepository implements BcRepository {
     String token,
     TripPlanInput input, {
     String? id,
+    String? expectedUpdatedAt,
   }) async {
     _checkToken(token);
     _requireAdmin();
@@ -7122,8 +7196,9 @@ class DemoRepository implements BcRepository {
   Future<ShiftType> updateShiftType(
     String token,
     String id,
-    ShiftTypeInput input,
-  ) async {
+    ShiftTypeInput input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     _requireAdmin();
     final index = _shiftTypes.indexWhere((type) => type.id == id);
@@ -7205,6 +7280,7 @@ class DemoRepository implements BcRepository {
     required List<String> shiftTypeIds,
     required List<int> workingWeekdays,
     bool typeDaysOnly = false,
+    String? expectedUpdatedAt,
   }) async {
     _checkToken(token);
     _requireAdmin();
@@ -8415,8 +8491,9 @@ class DemoRepository implements BcRepository {
   Future<OvertimeAssignment> updateOvertimeAssignment(
     String token,
     String id,
-    OvertimeAssignmentUpdate input,
-  ) async {
+    OvertimeAssignmentUpdate input, {
+    String? expectedUpdatedAt,
+  }) async {
     _checkToken(token);
     _requireAdmin();
     final index = _overtimeAssignments.indexWhere((item) => item.id == id);
@@ -8503,7 +8580,8 @@ class DemoRepository implements BcRepository {
     return _withEarlyPart(updated);
   }
 
-  /// What administrators took off salaries, the latest first.
+  /// What administrators took off salaries or added to them, the latest
+  /// first.
   final List<SalaryDeduction> _salaryDeductions = [];
 
   /// The salaries a deduction of [user] can be taken from or taken back
@@ -8521,6 +8599,7 @@ class DemoRepository implements BcRepository {
       id: item.id,
       userId: item.userId,
       userName: item.userName,
+      isAddition: item.isAddition,
       month: item.month,
       amountMinor: item.amountMinor,
       comment: item.comment,
@@ -8604,6 +8683,7 @@ class DemoRepository implements BcRepository {
       id: 'demo-deduction-${_salaryDeductions.length + 1}',
       userId: user.id,
       userName: user.displayName,
+      isAddition: input.isAddition,
       month: input.month,
       amountMinor: input.amountMinor,
       comment: comment,
@@ -8641,6 +8721,7 @@ class DemoRepository implements BcRepository {
       id: current.id,
       userId: current.userId,
       userName: current.userName,
+      isAddition: current.isAddition,
       month: current.month,
       amountMinor: current.amountMinor,
       comment: current.comment,
@@ -8653,17 +8734,23 @@ class DemoRepository implements BcRepository {
     return cancelled;
   }
 
-  /// What was taken off the salary of [user] in a period, the earlier first:
-  /// a deduction counts from the day it was made, and one made for last
-  /// month after it ended belongs to the last day of that month.
+  /// What was taken off the salary of [user] in a period, or with
+  /// [additions] what was added to it, the earlier first: an amount counts
+  /// from the day it was made, and one made for last month after it ended
+  /// belongs to the last day of that month.
   List<SalaryDeductionAmount> _salaryDeductionsIn(
     AppUser user,
     DateTime start,
-    DateTime afterPeriod,
-  ) {
+    DateTime afterPeriod, {
+    bool additions = false,
+  }) {
     final taken = <SalaryDeductionAmount>[];
     for (final item in _salaryDeductions.reversed) {
-      if (item.userId != user.id || item.isCancelled) continue;
+      if (item.userId != user.id ||
+          item.isCancelled ||
+          item.isAddition != additions) {
+        continue;
+      }
       var counted = item.createdDateTime;
       final month = DateTime.tryParse('${item.month}-01');
       if (counted == null || month == null) continue;
@@ -8925,6 +9012,16 @@ class DemoRepository implements BcRepository {
         0,
         (total, item) => total + item.amountMinor,
       );
+      final salaryAdditions = _salaryDeductionsIn(
+        user,
+        start,
+        afterPeriod,
+        additions: true,
+      );
+      final salaryAdditionMinor = salaryAdditions.fold<int>(
+        0,
+        (total, item) => total + item.amountMinor,
+      );
       rows.add(
         PayrollRow(
           userId: user.id,
@@ -8964,13 +9061,16 @@ class DemoRepository implements BcRepository {
           advanceDeductionMinor: advanceDeductionMinor,
           salaryDeductionMinor: salaryDeductionMinor,
           salaryDeductions: salaryDeductions,
+          salaryAdditionMinor: salaryAdditionMinor,
+          salaryAdditions: salaryAdditions,
           workerTotalIncomeMinor:
               (isDriver
                   ? fixedSalaryIncomeMinor
                   : accruedIncome + overtime.workerGrossIncomeMinor) -
               housingDeductionMinor -
               advanceDeductionMinor -
-              salaryDeductionMinor,
+              salaryDeductionMinor +
+              salaryAdditionMinor,
           agencyHourlyRateMinor: includeAgency ? agencyRate : null,
           agencyActualIncomeMinor: includeAgency ? agencyAccruedIncome : null,
           agencyTotalIncomeMinor: includeAgency

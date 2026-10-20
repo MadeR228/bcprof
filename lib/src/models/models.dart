@@ -38,6 +38,7 @@ class AppUser {
     this.fixedMonthlySalaryMinor,
     this.temporaryPassword,
     this.active = true,
+    this.updatedAt,
   });
 
   final String id;
@@ -76,6 +77,11 @@ class AppUser {
   /// it encrypted and never uses it as the authentication verifier.
   final String? temporaryPassword;
   final bool active;
+
+  /// The version of the record as it was read: sent back with a change, so
+  /// that the server refuses the change when somebody changed the record
+  /// meanwhile. Null when it is not known.
+  final String? updatedAt;
 
   String get displayName => '$firstName $lastName'.trim();
   String get initials {
@@ -144,6 +150,7 @@ class AppUser {
       fixedMonthlySalaryMinor: _jsonNullableInt(rawFixedSalary),
       temporaryPassword: json['temporaryPassword'] as String?,
       active: (json['active'] ?? json['isActive']) as bool? ?? true,
+      updatedAt: textOrNull(json['updatedAt']),
     );
   }
 }
@@ -196,6 +203,7 @@ class Workplace {
     required this.name,
     this.city,
     this.address,
+    this.updatedAt,
   });
 
   final String id;
@@ -203,11 +211,15 @@ class Workplace {
   final String? city;
   final String? address;
 
+  /// The version read; see [AppUser.updatedAt].
+  final String? updatedAt;
+
   factory Workplace.fromJson(Map<String, dynamic> json) => Workplace(
     id: '${json['id'] ?? ''}',
     name: '${json['name'] ?? ''}',
     city: json['city'] as String?,
     address: json['address'] as String?,
+    updatedAt: textOrNull(json['updatedAt']),
   );
 }
 
@@ -228,6 +240,7 @@ class ShiftType {
     this.workplaceName,
     this.isExtra = false,
     this.active = true,
+    this.updatedAt,
   });
 
   final String id;
@@ -245,6 +258,9 @@ class ShiftType {
   final String? workplaceName;
   final bool isExtra;
   final bool active;
+
+  /// The version read; see [AppUser.updatedAt].
+  final String? updatedAt;
 
   factory ShiftType.fromJson(Map<String, dynamic> json) => ShiftType(
     id: '${json['id'] ?? ''}',
@@ -275,6 +291,7 @@ class ShiftType {
         ?.toString(),
     isExtra: (json['isExtra'] ?? json['is_extra']) as bool? ?? false,
     active: (json['isActive'] ?? json['active']) as bool? ?? true,
+    updatedAt: textOrNull(json['updatedAt']),
   );
 
   String get scheduleLabel {
@@ -488,6 +505,7 @@ class ShiftRotationPlan {
     this.effectiveUntil,
     this.stopReason,
     this.resumeOn,
+    this.updatedAt,
   });
 
   final String id;
@@ -507,6 +525,9 @@ class ShiftRotationPlan {
   final String? stopReason;
   final String? resumeOn;
 
+  /// The version read; see [AppUser.updatedAt].
+  final String? updatedAt;
+
   bool appliesOn(String date) =>
       effectiveFrom.compareTo(date) <= 0 &&
       (effectiveUntil == null || date.compareTo(effectiveUntil!) < 0);
@@ -525,6 +546,7 @@ class ShiftRotationPlan {
         effectiveUntil: until,
         stopReason: reason,
         resumeOn: resumes,
+        updatedAt: updatedAt,
       );
 
   ShiftRotationPlan withSteps(List<ShiftType> value) => ShiftRotationPlan(
@@ -540,6 +562,7 @@ class ShiftRotationPlan {
     effectiveUntil: effectiveUntil,
     stopReason: stopReason,
     resumeOn: resumeOn,
+    updatedAt: updatedAt,
   );
 
   ShiftRotationPlan withEffectiveFrom(String value) => ShiftRotationPlan(
@@ -555,6 +578,7 @@ class ShiftRotationPlan {
     effectiveUntil: effectiveUntil,
     stopReason: stopReason,
     resumeOn: resumeOn,
+    updatedAt: updatedAt,
   );
 
   factory ShiftRotationPlan.fromJson(Map<String, dynamic> json) {
@@ -570,6 +594,7 @@ class ShiftRotationPlan {
       effectiveUntil: json['effectiveUntil'] as String?,
       stopReason: json['stopReason'] as String?,
       resumeOn: json['resumeOn'] as String?,
+      updatedAt: textOrNull(json['updatedAt']),
       workingWeekdays:
           (json['workingWeekdays'] ?? json['working_weekdays']) is List
           ? ((json['workingWeekdays'] ?? json['working_weekdays']) as List)
@@ -864,6 +889,8 @@ class PayrollRow {
     this.advanceDeductionMinor = 0,
     this.salaryDeductionMinor = 0,
     this.salaryDeductions = const [],
+    this.salaryAdditionMinor = 0,
+    this.salaryAdditions = const [],
     this.workerTotalIncomeMinor = 0,
     this.agencyHourlyRateMinor,
     this.agencyActualIncomeMinor,
@@ -910,8 +937,16 @@ class PayrollRow {
   /// wrote.
   final List<SalaryDeductionAmount> salaryDeductions;
 
+  /// What an administrator added to the salary in the report period; the
+  /// sum of [salaryAdditions].
+  final int salaryAdditionMinor;
+
+  /// Each of those amounts with its day and the reason the administrator
+  /// wrote.
+  final List<SalaryDeductionAmount> salaryAdditions;
+
   /// The total payable after overtime, housing, confirmed advances and what
-  /// an administrator took off.
+  /// an administrator took off or added.
   final int workerTotalIncomeMinor;
 
   int get workerGrossBeforeHousingMinor => isDriver
@@ -973,6 +1008,17 @@ class PayrollRow {
       json['salaryDeductionMinor'] ??
           salaryDeductions.fold<int>(0, (sum, item) => sum + item.amountMinor),
     );
+    final salaryAdditions = (json['salaryAdditions'] as List? ?? const [])
+        .whereType<Map>()
+        .map(
+          (item) =>
+              SalaryDeductionAmount.fromJson(Map<String, dynamic>.from(item)),
+        )
+        .toList(growable: false);
+    final salaryAdditionMinor = _jsonInt(
+      json['salaryAdditionMinor'] ??
+          salaryAdditions.fold<int>(0, (sum, item) => sum + item.amountMinor),
+    );
     return PayrollRow(
       userId: '${json['userId'] ?? ''}',
       userName: '${json['userName'] ?? json['fullName'] ?? ''}',
@@ -1009,18 +1055,22 @@ class PayrollRow {
       advanceDeductionMinor: advanceDeductionMinor,
       salaryDeductionMinor: salaryDeductionMinor,
       salaryDeductions: salaryDeductions,
+      salaryAdditionMinor: salaryAdditionMinor,
+      salaryAdditions: salaryAdditions,
       workerTotalIncomeMinor: _jsonInt(
         json['workerTotalIncomeMinor'] ??
             ((json['isDriver'] as bool? ?? false)
                 ? _jsonInt(json['fixedSalaryIncomeMinor']) -
                       housingDeductionMinor -
                       advanceDeductionMinor -
-                      salaryDeductionMinor
+                      salaryDeductionMinor +
+                      salaryAdditionMinor
                 : accrued.grossIncomeMinor +
                       overtime.workerGrossIncomeMinor -
                       housingDeductionMinor -
                       advanceDeductionMinor -
-                      salaryDeductionMinor),
+                      salaryDeductionMinor +
+                      salaryAdditionMinor),
       ),
       agencyHourlyRateMinor: _jsonNullableInt(json['agencyHourlyRateMinor']),
       agencyActualIncomeMinor: _jsonNullableInt(
@@ -1057,9 +1107,9 @@ class SalaryDeductionAmount {
       );
 }
 
-/// Money an administrator took off the salary of one employee, as
-/// administrators see it: with the reason, who took it and whether it was
-/// taken back.
+/// Money an administrator took off the salary of one employee, or added to
+/// it, as administrators see it: with the reason, who did it and whether it
+/// was taken back.
 class SalaryDeduction {
   const SalaryDeduction({
     required this.id,
@@ -1069,6 +1119,7 @@ class SalaryDeduction {
     required this.amountMinor,
     required this.comment,
     required this.createdAt,
+    this.isAddition = false,
     this.createdByName,
     this.cancelledAt,
     this.cancelledByName,
@@ -1078,6 +1129,9 @@ class SalaryDeduction {
   final String id;
   final String userId;
   final String userName;
+
+  /// Added to the salary rather than taken off it.
+  final bool isAddition;
 
   /// The salary it is taken from, `YYYY-MM`.
   final String month;
@@ -1104,6 +1158,7 @@ class SalaryDeduction {
         id: '${json['id'] ?? ''}',
         userId: '${json['userId'] ?? ''}',
         userName: '${json['userName'] ?? ''}',
+        isAddition: json['kind'] == 'addition',
         month: '${json['month'] ?? ''}',
         amountMinor: _jsonInt(json['amountMinor']),
         comment: '${json['comment'] ?? ''}',
@@ -1115,13 +1170,14 @@ class SalaryDeduction {
       );
 }
 
-/// What an administrator asks to take off a salary.
+/// What an administrator asks to take off a salary, or to add to it.
 class SalaryDeductionInput {
   const SalaryDeductionInput({
     required this.userId,
     required this.month,
     required this.amountMinor,
     required this.comment,
+    this.isAddition = false,
   });
 
   final String userId;
@@ -1130,9 +1186,11 @@ class SalaryDeductionInput {
   final String month;
   final int amountMinor;
   final String comment;
+  final bool isAddition;
 
   Map<String, dynamic> toJson() => {
     'userId': userId,
+    'kind': isAddition ? 'addition' : 'deduction',
     'month': month,
     'amountMinor': amountMinor,
     'comment': comment.trim(),
@@ -1547,6 +1605,39 @@ class DriverLocation {
         .where((value) => value.trim().isNotEmpty)
         .toList(growable: false);
     return values.isEmpty ? S.current.m611 : values.join(' · ');
+  }
+
+  /// This position with what a change of it names: a key it carries replaces
+  /// the value here, also with null; a key it leaves out keeps it.
+  DriverLocation mergedWith(Map<String, dynamic> json) {
+    String? text(String key, String? current) =>
+        json.containsKey(key) ? json[key]?.toString() : current;
+    double? number(String key, double? current) =>
+        json.containsKey(key) ? _nullableJsonDouble(json[key]) : current;
+    return DriverLocation(
+      driverId: driverId,
+      driverName: text('driverName', driverName),
+      avatarUrl: text('avatarUrl', avatarUrl),
+      routeId: text('routeId', routeId),
+      routeCode: text('routeCode', routeCode),
+      routeName: text('routeName', routeName),
+      driverAssignmentId: text('driverAssignmentId', driverAssignmentId),
+      latitude: json.containsKey('latitude')
+          ? _jsonDouble(json['latitude'])
+          : latitude,
+      longitude: json.containsKey('longitude')
+          ? _jsonDouble(json['longitude'])
+          : longitude,
+      accuracyMeters: number('accuracyMeters', accuracyMeters),
+      headingDegrees: number('headingDegrees', headingDegrees),
+      speedKph: number('speedKph', speedKph),
+      capturedAt: json.containsKey('capturedAt')
+          ? '${json['capturedAt'] ?? ''}'
+          : capturedAt,
+      receivedAt: json.containsKey('receivedAt')
+          ? '${json['receivedAt'] ?? ''}'
+          : receivedAt,
+    );
   }
 
   factory DriverLocation.fromJson(Map<String, dynamic> json) => DriverLocation(

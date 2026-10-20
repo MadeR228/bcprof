@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Brand and semantic colors shared by the BC Profession interface.
+/// Brand and semantic colors shared by the BC interface.
 abstract final class BcPalette {
   static const brandPurple = Color(0xFF6D28D9);
 
@@ -23,7 +23,7 @@ abstract final class BcPalette {
   static const darkPrimary = Color(0xFFC4B5FD);
 }
 
-/// Material 3 themes for BC Profession.
+/// Material 3 themes for BC.
 abstract final class BcTheme {
   static ThemeData get light => _build(Brightness.light);
 

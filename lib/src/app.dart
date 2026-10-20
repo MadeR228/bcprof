@@ -53,6 +53,7 @@ class _BcProfessionAppState extends State<BcProfessionApp>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
+    controller.setForeground(state == AppLifecycleState.resumed);
     if (state == AppLifecycleState.resumed) {
       controller.ensureLiveUpdates();
       controller.refreshLiveData();
@@ -73,7 +74,7 @@ class _BcProfessionAppState extends State<BcProfessionApp>
     return ListenableBuilder(
       listenable: controller,
       builder: (context, _) => MaterialApp(
-        title: 'BC Profession',
+        title: 'BC',
         debugShowCheckedModeBanner: false,
         theme: BcTheme.light,
         darkTheme: BcTheme.dark,

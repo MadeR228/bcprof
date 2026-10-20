@@ -1375,21 +1375,21 @@ class _TransportCard extends StatelessWidget {
               padding: const EdgeInsets.only(bottom: 8),
               child: Row(
                 children: [
-                  SizedBox(
-                    width: MediaQuery.textScalerOf(context).scale(44),
-                    child: Text(
-                      trip.departureDateTime == null
-                          ? '—'
-                          : DateFormat('HH:mm').format(trip.departureDateTime!),
-                      maxLines: 1,
-                      softWrap: false,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
+                  // As wide as the time itself: a fixed width let a wider
+                  // font run it into the name. Tabular figures keep the
+                  // rows in line.
+                  Text(
+                    trip.departureDateTime == null
+                        ? '—'
+                        : DateFormat('HH:mm').format(trip.departureDateTime!),
+                    maxLines: 1,
+                    softWrap: false,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      fontFeatures: const [FontFeature.tabularFigures()],
                     ),
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,

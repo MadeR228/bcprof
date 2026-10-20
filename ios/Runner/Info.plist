@@ -27,9 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
-	<string>BC Profession использует геолокацию водителя во время рабочего дня, чтобы сотрудники видели прибытие автобуса.</string>
+	<string>BC использует геолокацию водителя во время рабочего дня, чтобы сотрудники видели прибытие автобуса.</string>
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
-	<string>BC Profession продолжает передавать положение автобуса во время рабочего дня, когда приложение находится в фоне или экран заблокирован.</string>
+	<string>BC продолжает передавать положение автобуса во время рабочего дня, когда приложение находится в фоне или экран заблокирован.</string>
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../app_controller.dart';
+import '../../driver_positions_feed.dart';
 import '../../localization/app_localizations.dart';
 import '../../models/models.dart';
 import '../admin/admin_components.dart';
@@ -23,47 +24,88 @@ class DriverTrackingMapCard extends StatefulWidget {
 
 class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
   final MapController mapController = MapController();
-  Timer? refreshTimer;
   String selectedDriverId = 'all';
   bool mapReady = false;
 
+  /// Whether the map was fitted to the buses since they were last asked for.
+  bool _fitted = false;
+
+  /// Whether the map is seen: a page of the dashboard that is not on screen
+  /// stays built, and its map asks for nothing.
+  bool _watching = false;
+
+  DriverPositionsFeed get _feed => widget.controller.driverPositions;
+
   @override
-  void initState() {
-    super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) => _refresh(fit: true));
-    refreshTimer = Timer.periodic(
-      const Duration(seconds: 10),
-      (_) => _refresh(),
-    );
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final seen = Visibility.of(context);
+    if (seen == _watching) return;
+    if (seen) {
+      _watch();
+    } else {
+      _unwatch(widget.controller);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant DriverTrackingMapCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.controller != widget.controller && _watching) {
+      _unwatch(oldWidget.controller);
+      _watch();
+    }
   }
 
   @override
   void dispose() {
-    refreshTimer?.cancel();
+    if (_watching) _unwatch(widget.controller);
     mapController.dispose();
     super.dispose();
   }
 
+  // The buses come while the map is seen: the live connection sends what
+  // changes, and only this card is rebuilt for it.
+  void _watch() {
+    _watching = true;
+    _fitted = false;
+    _feed.addListener(_positionsChanged);
+    widget.controller.watchDriverPositions();
+  }
+
+  void _unwatch(AppController controller) {
+    _watching = false;
+    controller.driverPositions.removeListener(_positionsChanged);
+    controller.unwatchDriverPositions();
+  }
+
+  void _positionsChanged() {
+    if (!mounted) return;
+    final shown = _feed.items.map((location) => location.driverId).toSet();
+    setState(() {
+      if (selectedDriverId != 'all' && !shown.contains(selectedDriverId)) {
+        selectedDriverId = 'all';
+      }
+    });
+    if (!_fitted && _feed.items.isNotEmpty) {
+      _fitted = true;
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _fitVisibleLocations(),
+      );
+    }
+  }
+
   List<DriverLocation> get visibleLocations {
-    final items = widget.controller.driverTrackingFeed?.items ?? const [];
+    final items = _feed.items;
     if (selectedDriverId == 'all') return items;
     return items
         .where((location) => location.driverId == selectedDriverId)
         .toList(growable: false);
   }
 
-  Future<void> _refresh({bool fit = false}) async {
-    if (!mounted) return;
-    final loaded = await widget.controller.loadDriverLocations();
-    if (!mounted || !loaded) return;
-    final availableIds = widget.controller.driverTrackingFeed?.items
-        .map((location) => location.driverId)
-        .toSet();
-    if (selectedDriverId != 'all' &&
-        availableIds?.contains(selectedDriverId) != true) {
-      setState(() => selectedDriverId = 'all');
-    }
-    if (fit) _fitVisibleLocations();
+  Future<void> _refresh() async {
+    _fitted = false;
+    await widget.controller.refreshDriverPositions();
   }
 
   void _fitVisibleLocations() {
@@ -96,10 +138,9 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
   );
 
   Widget _buildCard(BuildContext context) {
-    final feed = widget.controller.driverTrackingFeed;
-    final allLocations = feed?.items ?? const <DriverLocation>[];
+    final allLocations = _feed.items;
     final locations = visibleLocations;
-    final error = widget.controller.error;
+    final error = _feed.error;
     final compact = MediaQuery.sizeOf(context).width < 720;
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -171,10 +212,8 @@ class _DriverTrackingMapCardState extends State<DriverTrackingMapCard> {
                       ),
                     IconButton(
                       tooltip: S.of(context).m439,
-                      onPressed: widget.controller.trackingLoading
-                          ? null
-                          : () => _refresh(fit: true),
-                      icon: widget.controller.trackingLoading
+                      onPressed: _feed.loading ? null : _refresh,
+                      icon: _feed.loading
                           ? const SizedBox.square(
                               dimension: 20,
                               child: CircularProgressIndicator(strokeWidth: 2),

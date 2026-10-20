@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../page_widgets.dart';
+
 /// Opt-in presentation for employee phones; admin and desktop stay unchanged.
 class EmployeeMobileScope extends InheritedWidget {
   const EmployeeMobileScope({
@@ -114,6 +116,7 @@ class MobileDetailRow extends StatelessWidget {
     this.detail,
     this.note,
     this.deducted = false,
+    this.added = false,
   });
 
   final IconData icon;
@@ -129,9 +132,13 @@ class MobileDetailRow extends StatelessWidget {
   /// Money that was taken off: the row is drawn in the colour of a loss.
   final bool deducted;
 
+  /// Money that was added: the row is drawn in the colour of a gain.
+  final bool added;
+
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final gain = salaryAdditionColor(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: LayoutBuilder(
@@ -143,6 +150,8 @@ class MobileDetailRow extends StatelessWidget {
               decoration: BoxDecoration(
                 color: deducted
                     ? colors.errorContainer
+                    : added
+                    ? gain.withValues(alpha: .12)
                     : colors.surfaceContainer,
                 borderRadius: BorderRadius.circular(12),
               ),
@@ -153,6 +162,8 @@ class MobileDetailRow extends StatelessWidget {
                     ? Theme.of(context).brightness == Brightness.dark
                           ? colors.onErrorContainer
                           : colors.error
+                    : added
+                    ? gain
                     : colors.onSurfaceVariant,
               ),
             ),
@@ -198,8 +209,14 @@ class MobileDetailRow extends StatelessWidget {
                 textAlign: TextAlign.end,
                 style: TextStyle(
                   fontSize: 14,
-                  fontWeight: deducted ? FontWeight.w700 : FontWeight.w600,
-                  color: deducted ? colors.error : colors.onSurface,
+                  fontWeight: deducted || added
+                      ? FontWeight.w700
+                      : FontWeight.w600,
+                  color: deducted
+                      ? colors.error
+                      : added
+                      ? gain
+                      : colors.onSurface,
                 ),
               ),
             ),

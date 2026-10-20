@@ -214,6 +214,10 @@ class _PayrollHistoryPageState extends State<PayrollHistoryPage> {
                           if (row.advanceDeductionMinor > 0)
                             '${formatKc(row.advanceDeductionMinor)} Kč · ${s.advance}',
                         ],
+                        additions: [
+                          if (row.salaryAdditionMinor > 0)
+                            '${formatKc(row.salaryAdditionMinor)} Kč',
+                        ],
                         label: s.m202(formatKc(row.workerTotalIncomeMinor)),
                         note: s.payrollHistoryShifts(
                           row.accrued.totalShiftCount,
@@ -288,6 +292,38 @@ class _PayrollHistoryPageState extends State<PayrollHistoryPage> {
                                     color: Theme.of(context).colorScheme.error,
                                     fontWeight: FontWeight.w700,
                                   ),
+                                ),
+                              ),
+                            // Each addition the same way, in the colour of
+                            // a gain.
+                            for (final item in row.salaryAdditions)
+                              ListTile(
+                                key: ValueKey(
+                                  'payroll-history-added-${row.salaryAdditions.indexOf(item)}',
+                                ),
+                                title: Text(s.additionByAdmin),
+                                subtitle: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      '+${formatKc(item.amountMinor)} Kč',
+                                      style: TextStyle(
+                                        color: salaryAdditionColor(context),
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    Text(
+                                      [
+                                        if (DateTime.tryParse(item.deductedOn)
+                                            case final day?)
+                                          MaterialLocalizations.of(
+                                            context,
+                                          ).formatMediumDate(day),
+                                        if (item.comment.isNotEmpty)
+                                          item.comment,
+                                      ].join(' · '),
+                                    ),
+                                  ],
                                 ),
                               ),
                             ListTile(

@@ -173,7 +173,8 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     );
   }
 
-  Future<void> _deductSalary(PayrollRow row) async {
+  /// Takes money off the salary [row], or with [addition] adds money to it.
+  Future<void> _deductSalary(PayrollRow row, {bool addition = false}) async {
     final month = dateOnly(_month).substring(0, 7);
     final saved = await showDialog<bool>(
       context: context,
@@ -181,14 +182,16 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
         controller: widget.controller,
         row: row,
         month: month,
+        addition: addition,
       ),
     );
     if (saved != true || !mounted) return;
     await _reloadPayroll();
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(S.of(context).deductionSaved)));
+    final s = S.of(context);
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(addition ? s.additionSaved : s.deductionSaved)),
+    );
   }
 
   Future<void> _cancelSalaryDeduction(SalaryDeduction deduction) async {
@@ -197,11 +200,15 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     final success = await widget.controller.cancelSalaryDeduction(deduction);
     if (success) await _reloadPayroll();
     if (!mounted) return;
+    final s = S.of(context);
     showMessage(
       context,
       success
-          ? S.of(context).deductionCancelled
-          : widget.controller.error ?? S.of(context).deductionCancelFailed,
+          ? (deduction.isAddition ? s.additionCancelled : s.deductionCancelled)
+          : widget.controller.error ??
+                (deduction.isAddition
+                    ? s.additionCancelFailed
+                    : s.deductionCancelFailed),
     );
   }
 
@@ -438,8 +445,14 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           (total, row) => total + row.salaryDeductionMinor,
         ) ??
         0;
+    final totalAdded =
+        report?.items.fold<int>(
+          0,
+          (total, row) => total + row.salaryAdditionMinor,
+        ) ??
+        0;
     final totalGross =
-        totalActual + totalHousing + totalAdvances + totalDeducted;
+        totalActual + totalHousing + totalAdvances + totalDeducted - totalAdded;
     final totalOvertimeMinutes = controller.overtimeAssignments.fold<int>(
       0,
       (total, item) => total + item.minutes,
@@ -478,6 +491,10 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
               '${formatKc(totalDeducted)} Kč ${S.of(context).deductionShort}',
             if (totalAdvances > 0)
               '${formatKc(totalAdvances)} Kč · ${S.of(context).advance}',
+          ],
+          additions: [
+            if (totalAdded > 0)
+              '${formatKc(totalAdded)} Kč ${S.of(context).additionShort}',
           ],
           label: S.of(context).m202(formatKc(totalActual)),
           note: S.of(context).m203,
@@ -1274,6 +1291,12 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                             onDeduct: salaryDeductionMonthOpen(_month)
                                 ? () =>
                                       _deductSalary(filteredPayrollRows[index])
+                                : null,
+                            onAdd: salaryDeductionMonthOpen(_month)
+                                ? () => _deductSalary(
+                                    filteredPayrollRows[index],
+                                    addition: true,
+                                  )
                                 : null,
                             onCancelDeduction: _cancelSalaryDeduction,
                             onPayrollPdf: () => _downloadUserPayrollPdf(
@@ -3954,16 +3977,21 @@ class _ExtraBreakDialogState extends State<_ExtraBreakDialog> {
   }
 }
 
-/// Takes an amount off the salary of one employee, with the reason the
-/// employee is shown too. Pops with true once it was taken.
+/// Takes an amount off the salary of one employee, or with [addition] adds
+/// one to it, with the reason the employee is shown too. Pops with true once
+/// it was saved.
 class _SalaryDeductionDialog extends StatefulWidget {
   const _SalaryDeductionDialog({
     required this.controller,
     required this.row,
     required this.month,
+    this.addition = false,
   });
 
   final AppController controller;
+
+  /// Adds the amount to the salary instead of taking it off.
+  final bool addition;
 
   /// The salary of [month] as the report on screen has it.
   final PayrollRow row;
@@ -4046,7 +4074,9 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
       initialMonth: DateTime.parse('$month-01'),
       firstMonth: DateTime.parse('${months.first}-01'),
       lastMonth: DateTime.parse('${months.last}-01'),
-      title: S.of(context).deductionMonth,
+      title: widget.addition
+          ? S.of(context).additionMonth
+          : S.of(context).deductionMonth,
     );
     if (picked == null || !mounted) return;
     final value = dateOnly(picked).substring(0, 7);
@@ -4076,6 +4106,7 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
         month: month,
         amountMinor: amountMinor,
         comment: comment,
+        isAddition: widget.addition,
       ),
     );
     if (!mounted) return;
@@ -4084,7 +4115,11 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
     } else {
       setState(() {
         saving = false;
-        error = widget.controller.error ?? S.of(context).deductionSaveFailed;
+        error =
+            widget.controller.error ??
+            (widget.addition
+                ? S.of(context).additionSaveFailed
+                : S.of(context).deductionSaveFailed);
       });
     }
   }
@@ -4101,8 +4136,11 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
     final colors = theme.colorScheme;
     final dark = theme.brightness == Brightness.dark;
     final mobile = MediaQuery.sizeOf(context).width < 720;
+    final addition = widget.addition;
     final amountMinor = _amountMinor;
     final before = payable;
+    // The accent of the dialog: red to take money off, teal to add it.
+    final accent = addition ? salaryAdditionColor(context) : colors.error;
     final gap = SizedBox(height: mobile ? 14 : 16);
     final label = TextStyle(
       fontSize: 12,
@@ -4112,7 +4150,9 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
     );
     final message =
         error ??
-        (before != null && amountMinor > before ? s.deductionExceeds : null);
+        (!addition && before != null && amountMinor > before
+            ? s.deductionExceeds
+            : null);
 
     Widget figure(String id, String name, String value) => _HeroFigure(
       valueKey: ValueKey('deduction-result-$id'),
@@ -4148,8 +4188,8 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
     final submit = FilledButton(
       key: const ValueKey('deduction-submit'),
       style: FilledButton.styleFrom(
-        backgroundColor: colors.error,
-        foregroundColor: colors.onError,
+        backgroundColor: addition ? const Color(0xFF0F766E) : colors.error,
+        foregroundColor: addition ? Colors.white : colors.onError,
         minimumSize: Size(0, mobile ? 48 : 44),
         padding: const EdgeInsets.symmetric(horizontal: 22),
         shape: RoundedRectangleBorder(
@@ -4165,7 +4205,11 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
         saving
             ? s.m171
             : amountMinor > 0
-            ? s.deductionSubmit(formatKc(amountMinor))
+            ? (addition ? s.additionSubmit : s.deductionSubmit)(
+                formatKc(amountMinor),
+              )
+            : addition
+            ? s.additionSubmitEmpty
             : s.deductionSubmitEmpty,
       ),
     );
@@ -4237,13 +4281,21 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                     width: 44,
                     height: 44,
                     decoration: BoxDecoration(
-                      color: colors.errorContainer,
+                      color: addition
+                          ? accent.withValues(alpha: dark ? .18 : .12)
+                          : colors.errorContainer,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     child: Icon(
-                      Icons.remove_circle_outline_rounded,
+                      addition
+                          ? Icons.add_circle_outline_rounded
+                          : Icons.remove_circle_outline_rounded,
                       size: 22,
-                      color: dark ? colors.onErrorContainer : colors.error,
+                      color: addition
+                          ? accent
+                          : dark
+                          ? colors.onErrorContainer
+                          : colors.error,
                     ),
                   ),
                   SizedBox(width: mobile ? 12 : 14),
@@ -4252,7 +4304,7 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          s.deductionTitle,
+                          addition ? s.additionTitle : s.deductionTitle,
                           style: TextStyle(
                             fontSize: mobile ? 19 : 20,
                             fontWeight: FontWeight.w700,
@@ -4356,7 +4408,10 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                 ),
               ],
               gap,
-              Text(s.deductionMonth.toUpperCase(), style: label),
+              Text(
+                (addition ? s.additionMonth : s.deductionMonth).toUpperCase(),
+                style: label,
+              ),
               const SizedBox(height: 8),
               InkWell(
                 key: const ValueKey('deduction-month'),
@@ -4466,7 +4521,7 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                             child: figure(
                               'becomes',
                               s.deductionBecomes,
-                              '${_signedKc(before - amountMinor)} Kč',
+                              '${_signedKc(addition ? before + amountMinor : before - amountMinor)} Kč',
                             ),
                           ),
                         ],
@@ -4474,7 +4529,9 @@ class _SalaryDeductionDialogState extends State<_SalaryDeductionDialog> {
                       if (amountMinor > 0) ...[
                         const SizedBox(height: 10),
                         Text(
-                          s.deductionEmployeeSees(formatKc(amountMinor)),
+                          (addition
+                              ? s.additionEmployeeSees
+                              : s.deductionEmployeeSees)(formatKc(amountMinor)),
                           style: const TextStyle(
                             fontSize: 12,
                             color: _heroSoft,
@@ -4533,6 +4590,7 @@ class _PayrollTile extends StatelessWidget {
     this.deductions = const [],
     this.monthLabel = '',
     this.onDeduct,
+    this.onAdd,
     this.onCancelDeduction,
   });
 
@@ -4550,6 +4608,9 @@ class _PayrollTile extends StatelessWidget {
   /// Opens the dialog that takes money off this salary; null in a month
   /// whose salary can no longer be changed.
   final VoidCallback? onDeduct;
+
+  /// Opens the dialog that adds money to this salary; null like [onDeduct].
+  final VoidCallback? onAdd;
   final ValueChanged<SalaryDeduction>? onCancelDeduction;
 
   @override
@@ -4622,6 +4683,10 @@ class _PayrollTile extends StatelessWidget {
               if (row.advanceDeductionMinor > 0)
                 '${formatKc(row.advanceDeductionMinor)} Kč · ${S.of(context).advance}',
             ],
+            additions: [
+              if (row.salaryAdditionMinor > 0)
+                '${formatKc(row.salaryAdditionMinor)} Kč ${S.of(context).additionShort}',
+            ],
             label: S.of(context).m202(formatKc(row.workerTotalIncomeMinor)),
             note: row.isDriver
                 ? S.of(context).m292
@@ -4671,34 +4736,37 @@ class _PayrollTile extends StatelessWidget {
         ),
       ],
       const SizedBox(height: 14),
-      // Taking money off stands apart from the exports, at the other edge;
+      // Changing the pay stands apart from the exports, at the other edge;
       // one under the other, at the right edge, where both do not fit.
       OverflowBar(
-        alignment: onDeduct == null
+        alignment: onDeduct == null && onAdd == null
             ? MainAxisAlignment.end
             : MainAxisAlignment.spaceBetween,
         overflowAlignment: OverflowBarAlignment.end,
         overflowSpacing: 10,
         children: [
-          if (onDeduct != null)
-            OutlinedButton.icon(
-              key: ValueKey('payroll-deduct-${row.userId}'),
-              onPressed: onDeduct,
-              style: OutlinedButton.styleFrom(
-                foregroundColor: Theme.of(context).colorScheme.error,
-                side: BorderSide(
-                  color: Theme.of(
-                    context,
-                  ).colorScheme.error.withValues(alpha: .4),
-                ),
-                minimumSize: const Size(0, 44),
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-              icon: const Icon(Icons.remove_circle_outline_rounded, size: 18),
-              label: Text(S.of(context).deductionAction),
+          if (onDeduct != null || onAdd != null)
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                if (onDeduct != null)
+                  _SalaryChangeButton(
+                    key: ValueKey('payroll-deduct-${row.userId}'),
+                    onPressed: onDeduct!,
+                    color: Theme.of(context).colorScheme.error,
+                    icon: Icons.remove_circle_outline_rounded,
+                    label: S.of(context).deductionAction,
+                  ),
+                if (onAdd != null)
+                  _SalaryChangeButton(
+                    key: ValueKey('payroll-add-${row.userId}'),
+                    onPressed: onAdd!,
+                    color: salaryAdditionColor(context),
+                    icon: Icons.add_circle_outline_rounded,
+                    label: S.of(context).additionAction,
+                  ),
+              ],
             ),
           Wrap(
             spacing: 10,
@@ -4725,9 +4793,40 @@ class _PayrollTile extends StatelessWidget {
   );
 }
 
-/// What was taken off one salary in a month: the amount, the reason, who
-/// took it and when. A deduction that was taken back stays, struck out, so
-/// the pay of the month can be explained.
+/// Opens the dialog that changes a salary: red to take money off, teal to
+/// add it.
+class _SalaryChangeButton extends StatelessWidget {
+  const _SalaryChangeButton({
+    super.key,
+    required this.onPressed,
+    required this.color,
+    required this.icon,
+    required this.label,
+  });
+
+  final VoidCallback onPressed;
+  final Color color;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+    onPressed: onPressed,
+    style: OutlinedButton.styleFrom(
+      foregroundColor: color,
+      side: BorderSide(color: color.withValues(alpha: .4)),
+      minimumSize: const Size(0, 44),
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    ),
+    icon: Icon(icon, size: 18),
+    label: Text(label),
+  );
+}
+
+/// What was taken off one salary in a month, or added to it: the amount, the
+/// reason, who did it and when. One that was taken back stays, struck out,
+/// so the pay of the month can be explained.
 class _SalaryDeductionList extends StatelessWidget {
   const _SalaryDeductionList({
     required this.deductions,
@@ -4750,7 +4849,10 @@ class _SalaryDeductionList extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          s.deductionsFor(monthLabel).toUpperCase(),
+          (deductions.any((item) => item.isAddition)
+                  ? s.adjustmentsFor(monthLabel)
+                  : s.deductionsFor(monthLabel))
+              .toUpperCase(),
           style: TextStyle(
             fontSize: 12,
             fontWeight: FontWeight.w600,
@@ -4783,14 +4885,22 @@ class _SalaryDeductionList extends StatelessWidget {
                         decoration: BoxDecoration(
                           color: item.isCancelled
                               ? colors.surfaceContainer
+                              : item.isAddition
+                              ? salaryAdditionColor(
+                                  context,
+                                ).withValues(alpha: .12)
                               : colors.errorContainer,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Icon(
-                          Icons.remove_circle_outline_rounded,
+                          item.isAddition
+                              ? Icons.add_circle_outline_rounded
+                              : Icons.remove_circle_outline_rounded,
                           size: 18,
                           color: item.isCancelled
                               ? colors.onSurfaceVariant
+                              : item.isAddition
+                              ? salaryAdditionColor(context)
                               : colors.error,
                         ),
                       ),
@@ -4804,12 +4914,14 @@ class _SalaryDeductionList extends StatelessWidget {
                               spacing: 10,
                               children: [
                                 Text(
-                                  '−${formatKc(item.amountMinor)} Kč',
+                                  '${item.isAddition ? '+' : '−'}${formatKc(item.amountMinor)} Kč',
                                   style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w700,
                                     color: item.isCancelled
                                         ? colors.onSurfaceVariant
+                                        : item.isAddition
+                                        ? salaryAdditionColor(context)
                                         : colors.error,
                                     decoration: item.isCancelled
                                         ? TextDecoration.lineThrough
@@ -5173,22 +5285,27 @@ Future<bool> showOvertimeAssignDialog(
 }
 
 /// Opens the dialog that takes money off the salary [row] of [month]
-/// (`YYYY-MM`). True when it was saved.
+/// (`YYYY-MM`), or with [addition] adds money to it. True when it was saved.
 Future<bool> showSalaryDeductionDialog(
   BuildContext context,
   AppController controller, {
   required PayrollRow row,
   required String month,
+  bool addition = false,
 }) async {
   final saved = await showDialog<bool>(
     context: context,
-    builder: (_) =>
-        _SalaryDeductionDialog(controller: controller, row: row, month: month),
+    builder: (_) => _SalaryDeductionDialog(
+      controller: controller,
+      row: row,
+      month: month,
+      addition: addition,
+    ),
   );
   return saved ?? false;
 }
 
-/// Asks whether a deduction is to be taken back. [confirmLabel] and
+/// Asks whether a deduction or an addition is to be taken back. [confirmLabel] and
 /// [confirmKey] are those of the button that agrees, where a caller names
 /// it in its own way.
 Future<bool> confirmSalaryDeductionCancel(
@@ -5200,15 +5317,19 @@ Future<bool> confirmSalaryDeductionCancel(
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (dialogContext) => AdminDialog(
-      title: Text(S.of(dialogContext).deductionCancelTitle),
+      title: Text(
+        deduction.isAddition
+            ? S.of(dialogContext).additionCancelTitle
+            : S.of(dialogContext).deductionCancelTitle,
+      ),
       content: Text(
-        S
-            .of(dialogContext)
-            .deductionCancelText(
-              formatKc(deduction.amountMinor),
-              // Ends a sentence, so not the form that ends in "г.".
-              _monthLabel(DateTime.parse('${deduction.month}-01')),
-            ),
+        (deduction.isAddition
+            ? S.of(dialogContext).additionCancelText
+            : S.of(dialogContext).deductionCancelText)(
+          formatKc(deduction.amountMinor),
+          // Ends a sentence, so not the form that ends in "г.".
+          _monthLabel(DateTime.parse('${deduction.month}-01')),
+        ),
       ),
       actions: [
         TextButton(
