@@ -568,6 +568,56 @@ abstract interface class BcRepository implements NotificationsRepository {
   /// Takes a deduction back. It stays in the list as cancelled.
   Future<SalaryDeduction> cancelSalaryDeduction(String token, String id);
 
+  /// The people of a group whose salary of [month] one amount would change:
+  /// workers and drivers, each with whether that salary is still open.
+  Future<List<SalaryGroupRecipient>> previewSalaryGroup(
+    String token, {
+    required String month,
+    required AnnouncementAudience audience,
+  });
+
+  /// Takes one amount off, or adds it to, the salary of everybody in a
+  /// group; each gets a deduction of their own.
+  Future<SalaryGroupResult> createSalaryGroupChange(
+    String token,
+    SalaryGroupInput input,
+  );
+
+  /// The common days off from three months ago on, the earliest first.
+  /// The days off that touch [from]..[to].
+  Future<List<CommonDayOff>> getCommonDaysOff(
+    String token, {
+    required DateTime from,
+    required DateTime to,
+  });
+  Future<CommonDayOff> createCommonDayOff(
+    String token,
+    CommonDayOffInput input,
+  );
+  Future<CommonDayOff> updateCommonDayOff(
+    String token,
+    String id,
+    CommonDayOffInput input, {
+    String? expectedUpdatedAt,
+  });
+  Future<void> deleteCommonDayOff(String token, String id);
+
+  /// Who works the shift [shiftTypeId] on [workDate], at [workplaceId] when
+  /// one is named, and the overtime rate of that shift.
+  Future<ShiftDayOvertimePreview> getShiftDayOvertime(
+    String token, {
+    required DateTime workDate,
+    required String shiftTypeId,
+    String? workplaceId,
+  });
+
+  /// Gives everybody chosen of one shift on one day the overtime of the hours
+  /// they really worked.
+  Future<ShiftDayOvertimeResult> assignShiftDayOvertime(
+    String token,
+    ShiftDayOvertimeInput input,
+  );
+
   Future<PayrollReport> getPayrollReport(
     String token, {
     required DateTime from,
@@ -2903,6 +2953,164 @@ class ApiRepository implements BcRepository {
   }
 
   @override
+  Future<List<SalaryGroupRecipient>> previewSalaryGroup(
+    String token, {
+    required String month,
+    required AnnouncementAudience audience,
+  }) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'salary-deductions/group',
+                token: token,
+                body: {
+                  'preview': true,
+                  'month': month,
+                  'audience': audience.toJson(),
+                },
+              ),
+            )
+            as Map<String, dynamic>;
+    return [
+      for (final item in objectList(json['items']))
+        SalaryGroupRecipient.fromJson(item),
+    ];
+  }
+
+  @override
+  Future<SalaryGroupResult> createSalaryGroupChange(
+    String token,
+    SalaryGroupInput input,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'salary-deductions/group',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return SalaryGroupResult.fromJson(json);
+  }
+
+  @override
+  Future<List<CommonDayOff>> getCommonDaysOff(
+    String token, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final query = Uri(
+      queryParameters: {'from': dateOnly(from), 'to': dateOnly(to)},
+    ).query;
+    final json =
+        _decode(await _request('GET', 'days-off?$query', token: token))
+            as Map<String, dynamic>;
+    return [
+      for (final item in objectList(json['items'])) CommonDayOff.fromJson(item),
+    ];
+  }
+
+  @override
+  Future<CommonDayOff> createCommonDayOff(
+    String token,
+    CommonDayOffInput input,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'days-off',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return CommonDayOff.fromJson(
+      Map<String, dynamic>.from(json['dayOff'] as Map),
+    );
+  }
+
+  @override
+  Future<CommonDayOff> updateCommonDayOff(
+    String token,
+    String id,
+    CommonDayOffInput input, {
+    String? expectedUpdatedAt,
+  }) async {
+    final json =
+        _decode(
+              await _request(
+                'PATCH',
+                'days-off/${Uri.encodeComponent(id)}',
+                token: token,
+                body: _versioned(input.toJson(), expectedUpdatedAt),
+              ),
+            )
+            as Map<String, dynamic>;
+    return CommonDayOff.fromJson(
+      Map<String, dynamic>.from(json['dayOff'] as Map),
+    );
+  }
+
+  @override
+  Future<void> deleteCommonDayOff(String token, String id) async {
+    _decode(
+      await _request(
+        'DELETE',
+        'days-off/${Uri.encodeComponent(id)}',
+        token: token,
+      ),
+    );
+  }
+
+  @override
+  Future<ShiftDayOvertimePreview> getShiftDayOvertime(
+    String token, {
+    required DateTime workDate,
+    required String shiftTypeId,
+    String? workplaceId,
+  }) async {
+    final query = Uri(
+      queryParameters: {
+        'workDate': dateOnly(workDate),
+        'shiftTypeId': shiftTypeId,
+        'workplaceId': ?workplaceId,
+      },
+    ).query;
+    final json =
+        _decode(
+              await _request(
+                'GET',
+                'overtime-assignments/shift-day?$query',
+                token: token,
+              ),
+            )
+            as Map<String, dynamic>;
+    return ShiftDayOvertimePreview.fromJson(json);
+  }
+
+  @override
+  Future<ShiftDayOvertimeResult> assignShiftDayOvertime(
+    String token,
+    ShiftDayOvertimeInput input,
+  ) async {
+    final json =
+        _decode(
+              await _request(
+                'POST',
+                'overtime-assignments/shift-day',
+                token: token,
+                body: input.toJson(),
+              ),
+            )
+            as Map<String, dynamic>;
+    return ShiftDayOvertimeResult.fromJson(json);
+  }
+
+  @override
   Future<PayrollReport> getPayrollReport(
     String token, {
     required DateTime from,
@@ -4743,9 +4951,8 @@ class DemoRepository implements BcRepository {
       agencyHourlyRateMinor: input.hasDriverRole
           ? 0
           : input.agencyHourlyRateMinor,
-      fixedMonthlySalaryMinor: input.hasDriverRole
-          ? input.fixedMonthlySalaryMinor
-          : 0,
+      // Drivers are paid by the month, and so may a worker be.
+      fixedMonthlySalaryMinor: input.fixedMonthlySalaryMinor,
       temporaryPassword: input.password,
     );
     _users.add(user);
@@ -4806,9 +5013,8 @@ class DemoRepository implements BcRepository {
       agencyHourlyRateMinor: input.hasDriverRole
           ? 0
           : input.agencyHourlyRateMinor,
-      fixedMonthlySalaryMinor: input.hasDriverRole
-          ? input.fixedMonthlySalaryMinor
-          : 0,
+      // Drivers are paid by the month, and so may a worker be.
+      fixedMonthlySalaryMinor: input.fixedMonthlySalaryMinor,
       temporaryPassword: input.password ?? previous.temporaryPassword,
       active: input.active,
     );
@@ -8330,7 +8536,12 @@ class DemoRepository implements BcRepository {
       throw RepositoryException(S.current.e53);
     }
     final now = DateTime.now().toUtc().toIso8601String();
-    final workerIncome = minutes * worker.hourlyRateMinor ~/ 60;
+    final workerRate = _overtimeRateOf(
+      worker,
+      input.workDate,
+      input.hourlyRateMinor,
+    );
+    final workerIncome = minutes * workerRate ~/ 60;
     final agencyRate = worker.agencyHourlyRateMinor ?? 0;
     final assignment = OvertimeAssignment(
       id: 'demo-overtime-${_overtimeAssignments.length + 1}',
@@ -8339,7 +8550,7 @@ class DemoRepository implements BcRepository {
       workDate: dateOnly(input.workDate),
       paymentMonth: input.paymentMonth,
       minutes: minutes,
-      workerHourlyRateMinor: worker.hourlyRateMinor,
+      workerHourlyRateMinor: workerRate,
       workerIncomeMinor: workerIncome,
       agencyHourlyRateMinor: agencyRate,
       agencyIncomeMinor: minutes * agencyRate ~/ 60,
@@ -8350,6 +8561,29 @@ class DemoRepository implements BcRepository {
     _overtimeAssignments.add(assignment);
     if (worked != null) _overtimeBefore[assignment.id] = worked.before;
     return _withEarlyPart(assignment);
+  }
+
+  /// What an hour of overtime of [worker] on [day] is paid: [named], else
+  /// the rate of the day's shift, else the worker's own; an employee paid by
+  /// the month has none of their own.
+  int _overtimeRateOf(AppUser worker, DateTime day, int? named) {
+    final shift = _buildSchedule(worker, day, 1).items.firstOrNull?.baseShift;
+    final shiftRate = _shiftTypes
+        .where((type) => type.id == shift?.id)
+        .firstOrNull
+        ?.overtimeHourlyRateMinor;
+    final own = (worker.fixedMonthlySalaryMinor ?? 0) > 0
+        ? null
+        : worker.hourlyRateMinor;
+    final rate = named ?? shiftRate ?? own;
+    if (rate == null) {
+      throw RepositoryException(
+        S.current.overtimeRateRequired,
+        statusCode: 409,
+        code: 'overtime_rate_required',
+      );
+    }
+    return rate;
   }
 
   @override
@@ -8523,6 +8757,15 @@ class DemoRepository implements BcRepository {
     } else if (input.minutes != null) {
       _overtimeBefore.remove(current.id);
     }
+    // A rate set anew, or the one it would be given now; else it stays.
+    final workerRate = switch (input.rate) {
+      final changed? when worker.isNotEmpty => _overtimeRateOf(
+        worker.first,
+        workDate,
+        changed.rate,
+      ),
+      _ => current.workerHourlyRateMinor,
+    };
     final updated = OvertimeAssignment(
       id: current.id,
       userId: current.userId,
@@ -8536,8 +8779,8 @@ class DemoRepository implements BcRepository {
           ? current.workDate
           : dateOnly(input.workDate!),
       minutes: minutes,
-      workerHourlyRateMinor: current.workerHourlyRateMinor,
-      workerIncomeMinor: minutes * current.workerHourlyRateMinor ~/ 60,
+      workerHourlyRateMinor: workerRate,
+      workerIncomeMinor: minutes * workerRate ~/ 60,
       agencyHourlyRateMinor: current.agencyHourlyRateMinor,
       agencyIncomeMinor: minutes * current.agencyHourlyRateMinor ~/ 60,
       note: input.clearNote ? null : (textOrNull(input.note) ?? current.note),
@@ -8732,6 +8975,420 @@ class DemoRepository implements BcRepository {
     );
     _salaryDeductions[index] = cancelled;
     return cancelled;
+  }
+
+  @override
+  Future<List<SalaryGroupRecipient>> previewSalaryGroup(
+    String token, {
+    required String month,
+    required AnnouncementAudience audience,
+  }) async {
+    final preview = await previewAnnouncement(token, audience);
+    return [
+      for (final person in preview.items)
+        if (_users.where((user) => user.id == person.id).firstOrNull
+            case final user?
+            when user.roles.contains('worker') || user.roles.contains('driver'))
+          SalaryGroupRecipient(
+            id: person.id,
+            fullName: person.fullName,
+            login: person.login,
+            workplaceName: person.workplaceName,
+            open: _openDeductionMonths(user).contains(month),
+          ),
+    ];
+  }
+
+  @override
+  Future<SalaryGroupResult> createSalaryGroupChange(
+    String token,
+    SalaryGroupInput input,
+  ) async {
+    final people = await previewSalaryGroup(
+      token,
+      month: input.month,
+      audience: input.audience,
+    );
+    final open = people.where((person) => person.open).toList();
+    if (open.isEmpty) {
+      throw RepositoryException(
+        S.current.salaryGroupClosed,
+        statusCode: 409,
+        code: 'salary_group_empty',
+      );
+    }
+    for (final person in open) {
+      await createSalaryDeduction(
+        token,
+        SalaryDeductionInput(
+          userId: person.id,
+          month: input.month,
+          amountMinor: input.amountMinor,
+          comment: input.comment,
+          isAddition: input.isAddition,
+        ),
+      );
+    }
+    return SalaryGroupResult(
+      count: open.length,
+      skipped: people.length - open.length,
+    );
+  }
+
+  final List<CommonDayOff> _commonDaysOff = [];
+  int _commonDayOffNumber = 0;
+
+  /// The monthly amount of [user] shared out over the days from [start] to
+  /// [end]: every day of employment, less unpaid common days off without a
+  /// shift set by hand; days to come are planned, the rest earned.
+  ({FixedPay pay, int planned, int accrued}) _demoFixedPay(
+    AppUser user,
+    DateTime start,
+    DateTime end,
+  ) {
+    final monthly = user.fixedMonthlySalaryMinor ?? 0;
+    final today = dateOnly(DateTime.now());
+    final firstDay = user.employmentStartedOn;
+    final months = <String, ({int length, int planned, int accrued})>{};
+    var paidDays = 0;
+    var periodDays = 0;
+    for (
+      var date = DateTime(start.year, start.month, start.day);
+      !date.isAfter(end);
+      date = DateTime(date.year, date.month, date.day + 1)
+    ) {
+      periodDays++;
+      final key = dateOnly(date);
+      if (firstDay != null && key.compareTo(firstDay) < 0) continue;
+      if (_noShows.contains('${user.id}:$key')) continue;
+      final dayOff = _commonDayOffOn(user, user.workplaceId, key);
+      if (dayOff != null &&
+          !dayOff.isPaid &&
+          _shiftOverrides['${user.id}:$key']?.shiftType == null) {
+        continue;
+      }
+      paidDays++;
+      final month = key.substring(0, 7);
+      final counted =
+          months[month] ??
+          (
+            length: DateTime(date.year, date.month + 1, 0).day,
+            planned: 0,
+            accrued: 0,
+          );
+      months[month] = (
+        length: counted.length,
+        planned: counted.planned + 1,
+        accrued: counted.accrued + (key.compareTo(today) <= 0 ? 1 : 0),
+      );
+    }
+    var planned = 0;
+    var accrued = 0;
+    for (final counted in months.values) {
+      planned += monthly * counted.planned ~/ counted.length;
+      accrued += monthly * counted.accrued ~/ counted.length;
+    }
+    return (
+      pay: FixedPay(
+        monthlyMinor: monthly,
+        paidDays: paidDays,
+        periodDays: periodDays,
+      ),
+      planned: planned,
+      accrued: accrued,
+    );
+  }
+
+  /// The common day off of [user] on [date] (`YYYY-MM-DD`), at the
+  /// workplace [workplaceId] they work at then; null when there is none.
+  CommonDayOffMark? _commonDayOffOn(
+    AppUser user,
+    String? workplaceId,
+    String date,
+  ) {
+    for (final day in _commonDaysOff) {
+      if (date.compareTo(day.startsOn) < 0 || date.compareTo(day.endsOn) > 0) {
+        continue;
+      }
+      if (day.forEveryone ||
+          day.users.any((person) => person.id == user.id) ||
+          (workplaceId != null &&
+              day.workplaces.any((place) => place.id == workplaceId))) {
+        return CommonDayOffMark(id: day.id, name: day.name, isPaid: day.isPaid);
+      }
+    }
+    return null;
+  }
+
+  CommonDayOff _commonDayOffFrom(String id, CommonDayOffInput input) {
+    final name = input.name.trim();
+    if (name.isEmpty || name.length > 120) {
+      throw RepositoryException(
+        S.current.dayOffNameRequired,
+        statusCode: 400,
+        code: 'invalid_day_off_name',
+      );
+    }
+    final starts = DateTime.tryParse(input.startsOn);
+    final ends = DateTime.tryParse(input.endsOn);
+    if (starts == null ||
+        ends == null ||
+        ends.isBefore(starts) ||
+        ends.difference(starts).inDays >= 366) {
+      throw RepositoryException(
+        S.current.dayOffDatesInvalid,
+        statusCode: 400,
+        code: 'invalid_day_off_dates',
+      );
+    }
+    final groups = [
+      input.forEveryone,
+      input.workplaceIds.isNotEmpty,
+      input.userIds.isNotEmpty,
+    ].where((chosen) => chosen).length;
+    if (groups != 1) {
+      throw RepositoryException(
+        S.current.dayOffAudienceRequired,
+        statusCode: 400,
+        code: 'invalid_day_off_audience',
+      );
+    }
+    return CommonDayOff(
+      id: id,
+      name: name,
+      startsOn: input.startsOn,
+      endsOn: input.endsOn,
+      isPaid: input.isPaid,
+      forEveryone: input.forEveryone,
+      workplaces: [
+        for (final place in _workplaces)
+          if (input.workplaceIds.contains(place.id))
+            NamedRef(id: place.id, name: place.name),
+      ],
+      users: [
+        for (final user in _users)
+          if (input.userIds.contains(user.id))
+            NamedRef(id: user.id, name: user.displayName),
+      ],
+      updatedAt: DateTime.now().toUtc().toIso8601String(),
+    );
+  }
+
+  @override
+  Future<List<CommonDayOff>> getCommonDaysOff(
+    String token, {
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final first = dateOnly(from), last = dateOnly(to);
+    return [
+      for (final day in _commonDaysOff)
+        if (day.endsOn.compareTo(first) >= 0 &&
+            day.startsOn.compareTo(last) <= 0)
+          day,
+    ]..sort((a, b) => a.startsOn.compareTo(b.startsOn));
+  }
+
+  @override
+  Future<CommonDayOff> createCommonDayOff(
+    String token,
+    CommonDayOffInput input,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    final day = _commonDayOffFrom(
+      'demo-day-off-${++_commonDayOffNumber}',
+      input,
+    );
+    _commonDaysOff.add(day);
+    return day;
+  }
+
+  @override
+  Future<CommonDayOff> updateCommonDayOff(
+    String token,
+    String id,
+    CommonDayOffInput input, {
+    String? expectedUpdatedAt,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final index = _commonDaysOff.indexWhere((day) => day.id == id);
+    if (index < 0) {
+      throw RepositoryException(
+        S.current.dayOffNotFound,
+        statusCode: 404,
+        code: 'day_off_not_found',
+      );
+    }
+    if (expectedUpdatedAt != null &&
+        expectedUpdatedAt != _commonDaysOff[index].updatedAt) {
+      throw RepositoryException(
+        S.current.recordChanged,
+        statusCode: 409,
+        code: 'record_changed',
+      );
+    }
+    final day = _commonDayOffFrom(id, input);
+    _commonDaysOff[index] = day;
+    return day;
+  }
+
+  @override
+  Future<void> deleteCommonDayOff(String token, String id) async {
+    _checkToken(token);
+    _requireAdmin();
+    final before = _commonDaysOff.length;
+    _commonDaysOff.removeWhere((day) => day.id == id);
+    if (_commonDaysOff.length == before) {
+      throw RepositoryException(
+        S.current.dayOffNotFound,
+        statusCode: 404,
+        code: 'day_off_not_found',
+      );
+    }
+  }
+
+  /// The active workers whose regular shift on [workDate] is [shiftTypeId],
+  /// at [workplaceId] when one is named.
+  List<AppUser> _shiftDayWorkers(
+    DateTime workDate,
+    String shiftTypeId,
+    String? workplaceId,
+  ) => [
+    for (final user in _users)
+      if (user.active &&
+          user.roles.contains('worker') &&
+          (workplaceId == null || user.workplaceId == workplaceId) &&
+          _buildSchedule(user, workDate, 1).items.single.baseShift?.id ==
+              shiftTypeId)
+        user,
+  ];
+
+  @override
+  Future<ShiftDayOvertimePreview> getShiftDayOvertime(
+    String token, {
+    required DateTime workDate,
+    required String shiftTypeId,
+    String? workplaceId,
+  }) async {
+    _checkToken(token);
+    _requireAdmin();
+    final type = _shiftTypes.where((item) => item.id == shiftTypeId).firstOrNull;
+    if (type == null) throw RepositoryException(S.current.e35);
+    return ShiftDayOvertimePreview(
+      overtimeHourlyRateMinor: type.overtimeHourlyRateMinor,
+      items: [
+        for (final user in _shiftDayWorkers(workDate, shiftTypeId, workplaceId))
+          ShiftDayWorker(
+            userId: user.id,
+            fullName: user.displayName,
+            login: user.login,
+            hourlyRateMinor: (user.fixedMonthlySalaryMinor ?? 0) > 0
+                ? null
+                : user.hourlyRateMinor,
+          ),
+      ],
+    );
+  }
+
+  @override
+  Future<ShiftDayOvertimeResult> assignShiftDayOvertime(
+    String token,
+    ShiftDayOvertimeInput input,
+  ) async {
+    _checkToken(token);
+    _requireAdmin();
+    if (input.people.isEmpty) {
+      throw RepositoryException(
+        S.current.shiftDayPeopleRequired,
+        statusCode: 400,
+        code: 'invalid_shift_day_people',
+      );
+    }
+    final type = _shiftTypes
+        .where((item) => item.id == input.shiftTypeId)
+        .firstOrNull;
+    if (type == null) throw RepositoryException(S.current.e35);
+    final workers = {
+      for (final user in _shiftDayWorkers(
+        input.workDate,
+        input.shiftTypeId,
+        input.workplaceId,
+      ))
+        user.id: user,
+    };
+    final planned = <(AppUser, int, int, int)>[];
+    for (final entry in input.people.entries) {
+      final worker = workers[entry.key];
+      if (worker == null) {
+        throw RepositoryException(
+          S.current.shiftDayPeopleChanged,
+          statusCode: 409,
+          code: 'shift_day_people_changed',
+        );
+      }
+      final worked = _shiftOvertime(
+        worker,
+        input.workDate,
+        input.actualStartTime,
+        input.actualEndTime,
+      );
+      final own = (worker.fixedMonthlySalaryMinor ?? 0) > 0
+          ? null
+          : worker.hourlyRateMinor;
+      final rate =
+          entry.value ??
+          input.hourlyRateMinor ??
+          type.overtimeHourlyRateMinor ??
+          own;
+      if (rate == null) {
+        throw RepositoryException(
+          S.current.overtimeRateRequired,
+          statusCode: 409,
+          code: 'overtime_rate_required',
+        );
+      }
+      planned.add((worker, worked.minutes, worked.before, rate));
+    }
+    final key = dateOnly(input.workDate);
+    var minutes = 0;
+    var income = 0;
+    for (final (worker, workedMinutes, before, rate) in planned) {
+      // The hours of the day are named anew, not added to.
+      _overtimeAssignments.removeWhere(
+        (item) =>
+            item.userId == worker.id && item.workDate == key && !item.isCancelled,
+      );
+      final now = DateTime.now().toUtc().toIso8601String();
+      final agencyRate = worker.agencyHourlyRateMinor ?? 0;
+      final assignment = OvertimeAssignment(
+        id: 'demo-overtime-${_overtimeAssignments.length + 1}-${worker.id}',
+        userId: worker.id,
+        userName: worker.displayName,
+        workDate: key,
+        paymentMonth: input.paymentMonth,
+        minutes: workedMinutes,
+        workerHourlyRateMinor: rate,
+        workerIncomeMinor: workedMinutes * rate ~/ 60,
+        agencyHourlyRateMinor: agencyRate,
+        agencyIncomeMinor: workedMinutes * agencyRate ~/ 60,
+        note: textOrNull(input.note),
+        createdAt: now,
+        updatedAt: now,
+      );
+      _overtimeAssignments.add(assignment);
+      _overtimeBefore[assignment.id] = before;
+      minutes += workedMinutes;
+      income += assignment.workerIncomeMinor;
+    }
+    return ShiftDayOvertimeResult(
+      count: planned.length,
+      minutes: minutes,
+      workerIncomeMinor: income,
+    );
   }
 
   /// What was taken off the salary of [user] in a period, or with
@@ -8965,9 +9622,15 @@ class DemoRepository implements BcRepository {
         0,
         (total, log) => total + log.workedMinutes,
       );
-      final hourlyRate = isDriver ? 0 : user.hourlyRateMinor;
+      // A worker paid by the month earns the hours nothing; the days'
+      // share of the amount stands where their pay would.
+      final fixedPay = !isDriver && (user.fixedMonthlySalaryMinor ?? 0) > 0
+          ? _demoFixedPay(user, start, end)
+          : null;
+      final hourlyRate = isDriver || fixedPay != null ? 0 : user.hourlyRateMinor;
       final agencyRate = isDriver ? 0 : (user.agencyHourlyRateMinor ?? 0);
-      final accruedIncome = accruedMinutes * hourlyRate ~/ 60;
+      final accruedIncome =
+          accruedMinutes * hourlyRate ~/ 60 + (fixedPay?.accrued ?? 0);
       final agencyAccruedIncome =
           [...accruedRegularEntries, ...accruedExtraEntries].fold<int>(
             0,
@@ -8978,7 +9641,7 @@ class DemoRepository implements BcRepository {
                         entry.shift.agencyHourlyBonusMinor),
           ) ~/
           60;
-      final fixedMonthlySalaryMinor = isDriver
+      final fixedMonthlySalaryMinor = isDriver || fixedPay != null
           ? (user.fixedMonthlySalaryMinor ?? 0)
           : 0;
       final fixedSalaryIncomeMinor = isDriver
@@ -9030,11 +9693,13 @@ class DemoRepository implements BcRepository {
           hourlyRateMinor: hourlyRate,
           fixedMonthlySalaryMinor: fixedMonthlySalaryMinor,
           fixedSalaryIncomeMinor: fixedSalaryIncomeMinor,
+          fixedPay: fixedPay?.pay,
           plannedShiftCount: shifts.length,
           plannedRegularShiftCount: regularShifts.length,
           plannedExtraShiftCount: extraShifts.length,
           plannedMinutes: plannedMinutes,
-          plannedIncomeMinor: plannedMinutes * hourlyRate ~/ 60,
+          plannedIncomeMinor:
+              plannedMinutes * hourlyRate ~/ 60 + (fixedPay?.planned ?? 0),
           actualWorkdayCount: isDriver ? 0 : logs.length,
           actualWorkedMinutes: isDriver ? 0 : actualWorkedMinutes,
           actualIncomeMinor: isDriver ? 0 : actualIncome,
@@ -9432,6 +10097,7 @@ class DemoRepository implements BcRepository {
       breakMinutes: input.breakMinutes,
       agencyHourlyRateMinor: input.agencyHourlyRateMinor,
       agencyHourlyBonusMinor: input.agencyHourlyBonusMinor,
+      overtimeHourlyRateMinor: input.overtimeHourlyRateMinor,
       workingWeekdays: List.unmodifiable(input.workingWeekdays),
       useWeekdayPriority: input.useWeekdayPriority,
       workplaceId: input.workplaceId,
@@ -9491,6 +10157,14 @@ class DemoRepository implements BcRepository {
       if (!blocked && override?.shiftType != null) {
         baseShift = override!.shiftType!;
       }
+      // A common day off takes the shift of the cycle; a shift set for the
+      // day by hand stays.
+      final commonDayOff = blocked
+          ? null
+          : _commonDayOffOn(user, plan?.workplaceId ?? user.workplaceId, key);
+      if (commonDayOff != null && override?.shiftType == null) {
+        baseShift = null;
+      }
       final overtimeForDay = blocked
           ? <OvertimeAssignment>[]
           : _overtimeAssignments
@@ -9542,6 +10216,7 @@ class DemoRepository implements BcRepository {
           baseShift: baseShift,
           approvedExtras: approvedExtras,
           override: blocked ? null : override,
+          commonDayOff: commonDayOff,
         ),
       );
     }

@@ -14672,6 +14672,1116 @@ class S {
       args: [],
     );
   }
+
+  /// `Общие выходные`
+  String get commonDaysOff {
+    return Intl.message(
+      'Общие выходные',
+      name: 'commonDaysOff',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дни без смен по циклу для всех, мест работы или отдельных сотрудников`
+  String get commonDaysOffHint {
+    return Intl.message(
+      'Дни без смен по циклу для всех, мест работы или отдельных сотрудников',
+      name: 'commonDaysOffHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить выходной`
+  String get commonDayOffAdd {
+    return Intl.message(
+      'Добавить выходной',
+      name: 'commonDayOffAdd',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Общих выходных пока нет`
+  String get commonDaysOffEmpty {
+    return Intl.message(
+      'Общих выходных пока нет',
+      name: 'commonDaysOffEmpty',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Общий выходной`
+  String get commonDayOffTitle {
+    return Intl.message(
+      'Общий выходной',
+      name: 'commonDayOffTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Дни`
+  String get commonDayOffDays {
+    return Intl.message('Дни', name: 'commonDayOffDays', desc: '', args: []);
+  }
+
+  /// `{p0, plural, one{{p0} день. Для одного дня выберите только его.} few{{p0} дня. Для одного дня выберите только его.} many{{p0} дней. Для одного дня выберите только его.} other{{p0} дня. Для одного дня выберите только его.}}`
+  String commonDayOffDaysHint(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 день. Для одного дня выберите только его.',
+      few: '$p0 дня. Для одного дня выберите только его.',
+      many: '$p0 дней. Для одного дня выберите только его.',
+      other: '$p0 дня. Для одного дня выберите только его.',
+      name: 'commonDayOffDaysHint',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Кому`
+  String get commonDayOffWho {
+    return Intl.message('Кому', name: 'commonDayOffWho', desc: '', args: []);
+  }
+
+  /// `Всем`
+  String get commonDayOffForAll {
+    return Intl.message('Всем', name: 'commonDayOffForAll', desc: '', args: []);
+  }
+
+  /// `Местам работы`
+  String get commonDayOffForWorkplaces {
+    return Intl.message(
+      'Местам работы',
+      name: 'commonDayOffForWorkplaces',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудникам`
+  String get commonDayOffForPeople {
+    return Intl.message(
+      'Сотрудникам',
+      name: 'commonDayOffForPeople',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Добавить место работы`
+  String get commonDayOffAddWorkplace {
+    return Intl.message(
+      'Добавить место работы',
+      name: 'commonDayOffAddWorkplace',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Убрать {p0}`
+  String commonDayOffRemove(Object p0) {
+    return Intl.message(
+      'Убрать $p0',
+      name: 'commonDayOffRemove',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Оплачивается`
+  String get commonDayOffPaidTitle {
+    return Intl.message(
+      'Оплачивается',
+      name: 'commonDayOffPaidTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `По часам — оплачиваются часы смены этого дня по графику. Фиксированная оплата не меняется.`
+  String get commonDayOffPaidHelp {
+    return Intl.message(
+      'По часам — оплачиваются часы смены этого дня по графику. Фиксированная оплата не меняется.',
+      name: 'commonDayOffPaidHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Без оплаты часы не начисляются, а фиксированная оплата уменьшается на эти дни.`
+  String get commonDayOffUnpaidHelp {
+    return Intl.message(
+      'Без оплаты часы не начисляются, а фиксированная оплата уменьшается на эти дни.',
+      name: 'commonDayOffUnpaidHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Смены по циклу в эти дни не назначаются, рейсы развозки на них убираются. Смена, назначенная человеку на этот день вручную, остаётся — так оставляют дежурных.`
+  String get commonDayOffInfo {
+    return Intl.message(
+      'Смены по циклу в эти дни не назначаются, рейсы развозки на них убираются. Смена, назначенная человеку на этот день вручную, остаётся — так оставляют дежурных.',
+      name: 'commonDayOffInfo',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `все сотрудники`
+  String get commonDayOffEveryone {
+    return Intl.message(
+      'все сотрудники',
+      name: 'commonDayOffEveryone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0, plural, one{{p0} сотрудник} few{{p0} сотрудника} many{{p0} сотрудников} other{{p0} сотрудника}}`
+  String commonDayOffPeople(num p0) {
+    return Intl.plural(
+      p0,
+      one: '$p0 сотрудник',
+      few: '$p0 сотрудника',
+      many: '$p0 сотрудников',
+      other: '$p0 сотрудника',
+      name: 'commonDayOffPeople',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `оплачивается`
+  String get commonDayOffPaid {
+    return Intl.message(
+      'оплачивается',
+      name: 'commonDayOffPaid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `не оплачивается`
+  String get commonDayOffUnpaid {
+    return Intl.message(
+      'не оплачивается',
+      name: 'commonDayOffUnpaid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Общий выходной: {p0} · {p1}`
+  String commonDayOffLine(Object p0, Object p1) {
+    return Intl.message(
+      'Общий выходной: $p0 · $p1',
+      name: 'commonDayOffLine',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Общий выходной · {p0}`
+  String commonDayOffStatus(Object p0) {
+    return Intl.message(
+      'Общий выходной · $p0',
+      name: 'commonDayOffStatus',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Выходной сохранён`
+  String get commonDayOffSaved {
+    return Intl.message(
+      'Выходной сохранён',
+      name: 'commonDayOffSaved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось сохранить выходной`
+  String get commonDayOffSaveFailed {
+    return Intl.message(
+      'Не удалось сохранить выходной',
+      name: 'commonDayOffSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Удалить общий выходной?`
+  String get commonDayOffDeleteTitle {
+    return Intl.message(
+      'Удалить общий выходной?',
+      name: 'commonDayOffDeleteTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `«{p0}» будет удалён, смены по циклу в эти дни вернутся.`
+  String commonDayOffDeleteText(Object p0) {
+    return Intl.message(
+      '«$p0» будет удалён, смены по циклу в эти дни вернутся.',
+      name: 'commonDayOffDeleteText',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Выходной удалён`
+  String get commonDayOffDeleted {
+    return Intl.message(
+      'Выходной удалён',
+      name: 'commonDayOffDeleted',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Не удалось удалить выходной`
+  String get commonDayOffDeleteFailed {
+    return Intl.message(
+      'Не удалось удалить выходной',
+      name: 'commonDayOffDeleteFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Укажите название выходного`
+  String get dayOffNameRequired {
+    return Intl.message(
+      'Укажите название выходного',
+      name: 'dayOffNameRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Проверьте даты: «По» не раньше «С» и не дальше года от неё`
+  String get dayOffDatesInvalid {
+    return Intl.message(
+      'Проверьте даты: «По» не раньше «С» и не дальше года от неё',
+      name: 'dayOffDatesInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите, для кого выходной: для всех, мест работы или сотрудников`
+  String get dayOffAudienceRequired {
+    return Intl.message(
+      'Выберите, для кого выходной: для всех, мест работы или сотрудников',
+      name: 'dayOffAudienceRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Этот выходной уже удалён`
+  String get dayOffNotFound {
+    return Intl.message(
+      'Этот выходной уже удалён',
+      name: 'dayOffNotFound',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ставка за сверхчас`
+  String get shiftTypeOvertimeRate {
+    return Intl.message(
+      'Ставка за сверхчас',
+      name: 'shiftTypeOvertimeRate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Пусто — сверхчасы оплачиваются по ставке сотрудника. Сотруднику с фиксированной оплатой сверхчасы на этой смене можно назначить только со ставкой. Новая ставка действует для сверхчасов, назначенных после сохранения.`
+  String get shiftTypeOvertimeRateHelp {
+    return Intl.message(
+      'Пусто — сверхчасы оплачиваются по ставке сотрудника. Сотруднику с фиксированной оплатой сверхчасы на этой смене можно назначить только со ставкой. Новая ставка действует для сверхчасов, назначенных после сохранения.',
+      name: 'shiftTypeOvertimeRateHelp',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудник получает фиксированную оплату: укажите ставку за сверхчас`
+  String get overtimeRateRequired {
+    return Intl.message(
+      'Сотрудник получает фиксированную оплату: укажите ставку за сверхчас',
+      name: 'overtimeRateRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ставка — сумма от 0 до 999 999,99`
+  String get overtimeRateInvalid {
+    return Intl.message(
+      'Ставка — сумма от 0 до 999 999,99',
+      name: 'overtimeRateInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сверхчасы смене`
+  String get shiftDayOvertime {
+    return Intl.message(
+      'Сверхчасы смене',
+      name: 'shiftDayOvertime',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Всем, кто работает эту смену в выбранный день`
+  String get shiftDayOvertimeHint {
+    return Intl.message(
+      'Всем, кто работает эту смену в выбранный день',
+      name: 'shiftDayOvertimeHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите тип смены — появятся её сотрудники.`
+  String get shiftDayPickShift {
+    return Intl.message(
+      'Выберите тип смены — появятся её сотрудники.',
+      name: 'shiftDayPickShift',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Каждому`
+  String get shiftDayEach {
+    return Intl.message('Каждому', name: 'shiftDayEach', desc: '', args: []);
+  }
+
+  /// `У смены «{p0}» — {p1} Kč/ч. Здесь ставка меняется только для этих сверхчасов, сам тип смены остаётся прежним.`
+  String shiftDayRateHint(Object p0, Object p1) {
+    return Intl.message(
+      'У смены «$p0» — $p1 Kč/ч. Здесь ставка меняется только для этих сверхчасов, сам тип смены остаётся прежним.',
+      name: 'shiftDayRateHint',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `У смены нет ставки за сверхчас: пусто — каждому по его ставке.`
+  String get shiftDayRateEmptyHint {
+    return Intl.message(
+      'У смены нет ставки за сверхчас: пусто — каждому по его ставке.',
+      name: 'shiftDayRateEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вернуть ставку смены`
+  String get shiftDayRateReset {
+    return Intl.message(
+      'Вернуть ставку смены',
+      name: 'shiftDayRateReset',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудники смены · {p0} из {p1}`
+  String shiftDayPeopleCount(Object p0, Object p1) {
+    return Intl.message(
+      'Сотрудники смены · $p0 из $p1',
+      name: 'shiftDayPeopleCount',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `В этот день смену никто не работает.`
+  String get shiftDayNobody {
+    return Intl.message(
+      'В этот день смену никто не работает.',
+      name: 'shiftDayNobody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выбрать всех`
+  String get shiftDayCheckAll {
+    return Intl.message(
+      'Выбрать всех',
+      name: 'shiftDayCheckAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Снять все`
+  String get shiftDayUncheckAll {
+    return Intl.message(
+      'Снять все',
+      name: 'shiftDayUncheckAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Показать всех {p0}`
+  String shiftDayShowAll(Object p0) {
+    return Intl.message(
+      'Показать всех $p0',
+      name: 'shiftDayShowAll',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Нажмите на ставку, чтобы изменить оплату одному сотруднику. Кто в этот день на больничном или в отпуске, в список не попадает.`
+  String get shiftDayPeopleHint {
+    return Intl.message(
+      'Нажмите на ставку, чтобы изменить оплату одному сотруднику. Кто в этот день на больничном или в отпуске, в список не попадает.',
+      name: 'shiftDayPeopleHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Нет ставки`
+  String get shiftDayNoRate {
+    return Intl.message(
+      'Нет ставки',
+      name: 'shiftDayNoRate',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Ставка: {p0}`
+  String shiftDayOwnRateTitle(Object p0) {
+    return Intl.message(
+      'Ставка: $p0',
+      name: 'shiftDayOwnRateTitle',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Только для этих сверхчасов этого сотрудника.`
+  String get shiftDayOwnRateHint {
+    return Intl.message(
+      'Только для этих сверхчасов этого сотрудника.',
+      name: 'shiftDayOwnRateHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Как у всех`
+  String get shiftDayOwnRateClear {
+    return Intl.message(
+      'Как у всех',
+      name: 'shiftDayOwnRateClear',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0, plural, one{Назначить {p0} сотруднику} few{Назначить {p0} сотрудникам} many{Назначить {p0} сотрудникам} other{Назначить {p0} сотрудникам}}`
+  String shiftDayAssign(num p0) {
+    return Intl.plural(
+      p0,
+      one: 'Назначить $p0 сотруднику',
+      few: 'Назначить $p0 сотрудникам',
+      many: 'Назначить $p0 сотрудникам',
+      other: 'Назначить $p0 сотрудникам',
+      name: 'shiftDayAssign',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Сверхчасы назначены: {p0}`
+  String shiftDayAssigned(Object p0) {
+    return Intl.message(
+      'Сверхчасы назначены: $p0',
+      name: 'shiftDayAssigned',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Не удалось назначить сверхчасы`
+  String get shiftDayAssignFailed {
+    return Intl.message(
+      'Не удалось назначить сверхчасы',
+      name: 'shiftDayAssignFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите хотя бы одного сотрудника`
+  String get shiftDayPeopleRequired {
+    return Intl.message(
+      'Выберите хотя бы одного сотрудника',
+      name: 'shiftDayPeopleRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Состав смены изменился. Откройте список заново`
+  String get shiftDayPeopleChanged {
+    return Intl.message(
+      'Состав смены изменился. Откройте список заново',
+      name: 'shiftDayPeopleChanged',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет или доплата группе`
+  String get salaryGroupAction {
+    return Intl.message(
+      'Вычет или доплата группе',
+      name: 'salaryGroupAction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычет у группы`
+  String get salaryGroupDeductionTitle {
+    return Intl.message(
+      'Вычет у группы',
+      name: 'salaryGroupDeductionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплата группе`
+  String get salaryGroupAdditionTitle {
+    return Intl.message(
+      'Доплата группе',
+      name: 'salaryGroupAdditionTitle',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Одна сумма каждому · {p0}`
+  String salaryGroupSubtitle(Object p0) {
+    return Intl.message(
+      'Одна сумма каждому · $p0',
+      name: 'salaryGroupSubtitle',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Вычет`
+  String get salaryGroupDeduction {
+    return Intl.message(
+      'Вычет',
+      name: 'salaryGroupDeduction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доплата`
+  String get salaryGroupAddition {
+    return Intl.message(
+      'Доплата',
+      name: 'salaryGroupAddition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Кому`
+  String get salaryGroupWho {
+    return Intl.message('Кому', name: 'salaryGroupWho', desc: '', args: []);
+  }
+
+  /// `Всем сотрудникам`
+  String get salaryGroupAll {
+    return Intl.message(
+      'Всем сотрудникам',
+      name: 'salaryGroupAll',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Отдельным сотрудникам`
+  String get salaryGroupUsers {
+    return Intl.message(
+      'Отдельным сотрудникам',
+      name: 'salaryGroupUsers',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сумма каждому`
+  String get salaryGroupAmount {
+    return Intl.message(
+      'Сумма каждому',
+      name: 'salaryGroupAmount',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудников`
+  String get salaryGroupPeople {
+    return Intl.message(
+      'Сотрудников',
+      name: 'salaryGroupPeople',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Всего`
+  String get salaryGroupTotal {
+    return Intl.message('Всего', name: 'salaryGroupTotal', desc: '', args: []);
+  }
+
+  /// `Считаем сотрудников…`
+  String get salaryGroupReading {
+    return Intl.message(
+      'Считаем сотрудников…',
+      name: 'salaryGroupReading',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} и ещё {p1}.`
+  String salaryGroupNamesMore(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 и ещё $p1.',
+      name: 'salaryGroupNamesMore',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `У {p0} зарплата уже выплачена — их это не коснётся.`
+  String salaryGroupClosedSome(Object p0) {
+    return Intl.message(
+      'У $p0 зарплата уже выплачена — их это не коснётся.',
+      name: 'salaryGroupClosedSome',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Ни у кого из группы зарплату за этот месяц уже нельзя изменить`
+  String get salaryGroupClosed {
+    return Intl.message(
+      'Ни у кого из группы зарплату за этот месяц уже нельзя изменить',
+      name: 'salaryGroupClosed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите группу: место работы, смену с датой или сотрудников`
+  String get salaryGroupRequired {
+    return Intl.message(
+      'Выберите группу: место работы, смену с датой или сотрудников',
+      name: 'salaryGroupRequired',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Каждому сотруднику создаётся свой вычет: его можно отменить у одного человека, как обычный. Кому зарплата за этот месяц уже выплачена, тех вычет не коснётся.`
+  String get salaryGroupHintDeduction {
+    return Intl.message(
+      'Каждому сотруднику создаётся свой вычет: его можно отменить у одного человека, как обычный. Кому зарплата за этот месяц уже выплачена, тех вычет не коснётся.',
+      name: 'salaryGroupHintDeduction',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Каждому сотруднику создаётся своя доплата: её можно отменить у одного человека, как обычную. Кому зарплата за этот месяц уже выплачена, тех доплата не коснётся.`
+  String get salaryGroupHintAddition {
+    return Intl.message(
+      'Каждому сотруднику создаётся своя доплата: её можно отменить у одного человека, как обычную. Кому зарплата за этот месяц уже выплачена, тех доплата не коснётся.',
+      name: 'salaryGroupHintAddition',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0, plural, one{Вычесть у {p0} сотрудника} few{Вычесть у {p0} сотрудников} many{Вычесть у {p0} сотрудников} other{Вычесть у {p0} сотрудника}}`
+  String salaryGroupSubmitDeduction(num p0) {
+    return Intl.plural(
+      p0,
+      one: 'Вычесть у $p0 сотрудника',
+      few: 'Вычесть у $p0 сотрудников',
+      many: 'Вычесть у $p0 сотрудников',
+      other: 'Вычесть у $p0 сотрудника',
+      name: 'salaryGroupSubmitDeduction',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `{p0, plural, one{Добавить {p0} сотруднику} few{Добавить {p0} сотрудникам} many{Добавить {p0} сотрудникам} other{Добавить {p0} сотрудникам}}`
+  String salaryGroupSubmitAddition(num p0) {
+    return Intl.plural(
+      p0,
+      one: 'Добавить $p0 сотруднику',
+      few: 'Добавить $p0 сотрудникам',
+      many: 'Добавить $p0 сотрудникам',
+      other: 'Добавить $p0 сотрудникам',
+      name: 'salaryGroupSubmitAddition',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Зарплата изменена у {p0}`
+  String salaryGroupSaved(Object p0) {
+    return Intl.message(
+      'Зарплата изменена у $p0',
+      name: 'salaryGroupSaved',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Зарплата изменена у {p0}; у {p1} уже выплачена`
+  String salaryGroupSavedSkipped(Object p0, Object p1) {
+    return Intl.message(
+      'Зарплата изменена у $p0; у $p1 уже выплачена',
+      name: 'salaryGroupSavedSkipped',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Не удалось изменить зарплату группы`
+  String get salaryGroupSaveFailed {
+    return Intl.message(
+      'Не удалось изменить зарплату группы',
+      name: 'salaryGroupSaveFailed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Фиксированная оплата {p0} Kč/мес. · за {p1} из {p2} дн.`
+  String payrollFixedPay(Object p0, Object p1, Object p2) {
+    return Intl.message(
+      'Фиксированная оплата $p0 Kč/мес. · за $p1 из $p2 дн.',
+      name: 'payrollFixedPay',
+      desc: '',
+      args: [p0, p1, p2],
+    );
+  }
+
+  /// `{p0}, из них {p1} оплачиваемых выходных`
+  String payrollPaidDaysOff(Object p0, Object p1) {
+    return Intl.message(
+      '$p0, из них $p1 оплачиваемых выходных',
+      name: 'payrollPaidDaysOff',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Способ оплаты`
+  String get userPayMode {
+    return Intl.message(
+      'Способ оплаты',
+      name: 'userPayMode',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `По часам`
+  String get userPayHourly {
+    return Intl.message('По часам', name: 'userPayHourly', desc: '', args: []);
+  }
+
+  /// `Фиксированная`
+  String get userPayFixed {
+    return Intl.message(
+      'Фиксированная',
+      name: 'userPayFixed',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сумма до налогов. За неполный месяц — по дням. Сверхчасы — по ставке смены.`
+  String get userFixedPayHint {
+    return Intl.message(
+      'Сумма до налогов. За неполный месяц — по дням. Сверхчасы — по ставке смены.',
+      name: 'userFixedPayHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Период`
+  String get periodTitle {
+    return Intl.message('Период', name: 'periodTitle', desc: '', args: []);
+  }
+
+  /// `Месяц`
+  String get periodByMonth {
+    return Intl.message('Месяц', name: 'periodByMonth', desc: '', args: []);
+  }
+
+  /// `Период`
+  String get periodByDates {
+    return Intl.message('Период', name: 'periodByDates', desc: '', args: []);
+  }
+
+  /// `Предыдущий период`
+  String get periodPrevious {
+    return Intl.message(
+      'Предыдущий период',
+      name: 'periodPrevious',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Следующий период`
+  String get periodNext {
+    return Intl.message(
+      'Следующий период',
+      name: 'periodNext',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выбрать даты`
+  String get periodPickDates {
+    return Intl.message(
+      'Выбрать даты',
+      name: 'periodPickDates',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Период не может быть длиннее 366 дней`
+  String get periodTooLong {
+    return Intl.message(
+      'Период не может быть длиннее 366 дней',
+      name: 'periodTooLong',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Неверный период`
+  String get periodInvalid {
+    return Intl.message(
+      'Неверный период',
+      name: 'periodInvalid',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Вычеты, доплаты и дата выплаты — при выборе одного месяца`
+  String get periodMonthOnlyActions {
+    return Intl.message(
+      'Вычеты, доплаты и дата выплаты — при выборе одного месяца',
+      name: 'periodMonthOnlyActions',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `За {p0} общих выходных нет`
+  String commonDaysOffNoneIn(Object p0) {
+    return Intl.message(
+      'За $p0 общих выходных нет',
+      name: 'commonDaysOffNoneIn',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Пусто — по ставке сотрудника.`
+  String get overtimeRateEmptyHint {
+    return Intl.message(
+      'Пусто — по ставке сотрудника.',
+      name: 'overtimeRateEmptyHint',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Открыть страницу`
+  String get workerScheduleOpen {
+    return Intl.message(
+      'Открыть страницу',
+      name: 'workerScheduleOpen',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выбрать сотрудника`
+  String get workerSchedulePick {
+    return Intl.message(
+      'Выбрать сотрудника',
+      name: 'workerSchedulePick',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Сотрудник не выбран`
+  String get workerScheduleNobody {
+    return Intl.message(
+      'Сотрудник не выбран',
+      name: 'workerScheduleNobody',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `{p0} смен · {p1} выходных`
+  String workerScheduleSummary(Object p0, Object p1) {
+    return Intl.message(
+      '$p0 смен · $p1 выходных',
+      name: 'workerScheduleSummary',
+      desc: '',
+      args: [p0, p1],
+    );
+  }
+
+  /// `Выбранный день`
+  String get workerScheduleDay {
+    return Intl.message(
+      'Выбранный день',
+      name: 'workerScheduleDay',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `сегодня`
+  String get workerScheduleToday {
+    return Intl.message(
+      'сегодня',
+      name: 'workerScheduleToday',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `назначена вручную`
+  String get workerScheduleAdded {
+    return Intl.message(
+      'назначена вручную',
+      name: 'workerScheduleAdded',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `убрана вручную`
+  String get workerScheduleRemoved {
+    return Intl.message(
+      'убрана вручную',
+      name: 'workerScheduleRemoved',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Неявка`
+  String get workerScheduleNoShowChip {
+    return Intl.message(
+      'Неявка',
+      name: 'workerScheduleNoShowChip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Доп. смена`
+  String get workerScheduleExtraChip {
+    return Intl.message(
+      'Доп. смена',
+      name: 'workerScheduleExtraChip',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `обед +{p0} мин`
+  String workerScheduleLunch(Object p0) {
+    return Intl.message(
+      'обед +$p0 мин',
+      name: 'workerScheduleLunch',
+      desc: '',
+      args: [p0],
+    );
+  }
+
+  /// `Смена отработана`
+  String get workerScheduleDone {
+    return Intl.message(
+      'Смена отработана',
+      name: 'workerScheduleDone',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Отсутствие`
+  String get workerScheduleAbsenceShort {
+    return Intl.message(
+      'Отсутствие',
+      name: 'workerScheduleAbsenceShort',
+      desc: '',
+      args: [],
+    );
+  }
+
+  /// `Выберите сотрудника, чтобы увидеть его график.`
+  String get workerScheduleEmpty {
+    return Intl.message(
+      'Выберите сотрудника, чтобы увидеть его график.',
+      name: 'workerScheduleEmpty',
+      desc: '',
+      args: [],
+    );
+  }
 }
 
 class AppLocalizationDelegate extends LocalizationsDelegate<S> {

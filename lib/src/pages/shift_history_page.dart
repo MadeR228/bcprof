@@ -349,6 +349,13 @@ class _ScheduleDayCard extends StatelessWidget {
       _ =>
         historyStartedOn != null && day.date.compareTo(historyStartedOn!) < 0
             ? s.scheduleBeforeEmployment
+            : day.commonDayOff != null
+            ? s.commonDayOffLine(
+                day.commonDayOff!.name,
+                day.commonDayOff!.isPaid
+                    ? s.commonDayOffPaid
+                    : s.commonDayOffUnpaid,
+              )
             : s.m276,
     };
     return Card(

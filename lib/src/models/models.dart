@@ -1,5 +1,8 @@
 import '../localization/app_localizations.dart';
 import 'json_values.dart';
+import 'pay_change_models.dart';
+
+export 'pay_change_models.dart';
 
 enum AccountKind { admin, driver, worker }
 
@@ -93,7 +96,11 @@ class AppUser {
   AccountKind get kind => accountKindFor(roles);
   bool get isAdmin => roles.any(isAdministratorRole);
   bool get isSuperAdmin => roles.contains('super_admin');
-  String get hourlyRateLabel => S.current.m610(formatKc(hourlyRateMinor));
+  /// The pay of the account as one label: by the hour, or by the month for a
+  /// worker paid a fixed amount.
+  String get hourlyRateLabel => (fixedMonthlySalaryMinor ?? 0) > 0
+      ? fixedMonthlySalaryLabel
+      : S.current.m610(formatKc(hourlyRateMinor));
   String get fixedMonthlySalaryLabel =>
       S.current.m53(formatKc(fixedMonthlySalaryMinor ?? 0));
   String? get agencyHourlyRateLabel => agencyHourlyRateMinor == null
@@ -233,6 +240,7 @@ class ShiftType {
     this.breakMinutes = 0,
     this.agencyHourlyRateMinor,
     this.agencyHourlyBonusMinor = 0,
+    this.overtimeHourlyRateMinor,
     this.workingWeekdays = const [1, 2, 3, 4, 5, 6, 7],
     this.useWeekdayPriority = false,
     this.endTime,
@@ -252,6 +260,10 @@ class ShiftType {
   final int breakMinutes;
   final int? agencyHourlyRateMinor;
   final int agencyHourlyBonusMinor;
+
+  /// What an hour of overtime on this shift is paid; null: the employee's
+  /// own hourly rate. Administrators only.
+  final int? overtimeHourlyRateMinor;
   final List<int> workingWeekdays;
   final bool useWeekdayPriority;
   final String? workplaceId;
@@ -268,6 +280,7 @@ class ShiftType {
     name: '${json['name'] ?? ''}',
     agencyHourlyRateMinor: _jsonNullableInt(json['agencyHourlyRateMinor']),
     agencyHourlyBonusMinor: _jsonInt(json['agencyHourlyBonusMinor']),
+    overtimeHourlyRateMinor: _jsonNullableInt(json['overtimeHourlyRateMinor']),
     useWeekdayPriority: json['useWeekdayPriority'] as bool? ?? false,
     startTime: '${json['startTime'] ?? json['start_time'] ?? ''}',
     endTime: (json['endTime'] ?? json['end_time'])?.toString(),
@@ -328,6 +341,7 @@ class ShiftTypeInput {
     this.breakMinutes = 0,
     this.agencyHourlyRateMinor,
     this.agencyHourlyBonusMinor = 0,
+    this.overtimeHourlyRateMinor,
     this.workingWeekdays = const [1, 2, 3, 4, 5, 6, 7],
     this.useWeekdayPriority = false,
     this.workplaceId,
@@ -342,6 +356,7 @@ class ShiftTypeInput {
   final int breakMinutes;
   final int? agencyHourlyRateMinor;
   final int agencyHourlyBonusMinor;
+  final int? overtimeHourlyRateMinor;
   final List<int> workingWeekdays;
   final bool useWeekdayPriority;
   final String? workplaceId;
@@ -356,6 +371,7 @@ class ShiftTypeInput {
     'breakMinutes': breakMinutes,
     'agencyHourlyRateMinor': agencyHourlyRateMinor,
     'agencyHourlyBonusMinor': agencyHourlyBonusMinor,
+    'overtimeHourlyRateMinor': overtimeHourlyRateMinor,
     'workingWeekdays': workingWeekdays,
     'useWeekdayPriority': useWeekdayPriority,
     'workplaceId': workplaceId,
@@ -688,6 +704,7 @@ class ShiftScheduleDay {
     this.overtimeDeferredMinutes = 0,
     this.extraBreakMinutes = 0,
     this.workplaceName,
+    this.commonDayOff,
   });
 
   final String date;
@@ -696,6 +713,10 @@ class ShiftScheduleDay {
   final ShiftScheduleOverride? override;
   final String? absenceReason, resumesOn;
   final String? workplaceName;
+
+  /// The common day off that falls on this day. It takes the shift of the
+  /// cycle; a shift set for the day by hand stays in [baseShift].
+  final CommonDayOffMark? commonDayOff;
 
   /// Separate from the regular shift to avoid counting overtime twice in pay.
   final int overtimeMinutes;
@@ -808,6 +829,7 @@ class ShiftScheduleDay {
       ).clamp(0, _jsonInt(json['overtimeMinutes'])),
       extraBreakMinutes: _jsonInt(json['extraBreakMinutes']).clamp(0, 1440),
       workplaceName: textOrNull(json['workplaceName']?.toString()),
+      commonDayOff: CommonDayOffMark.fromJson(json['commonDayOff']),
       baseShift: rawBase is Map
           ? ShiftType.fromJson(Map<String, dynamic>.from(rawBase))
           : null,
@@ -874,6 +896,8 @@ class PayrollRow {
     required this.hourlyRateMinor,
     this.fixedMonthlySalaryMinor = 0,
     this.fixedSalaryIncomeMinor = 0,
+    this.fixedPay,
+    this.paidDayOffMinutes = 0,
     required this.plannedShiftCount,
     this.plannedRegularShiftCount = 0,
     this.plannedExtraShiftCount = 0,
@@ -903,6 +927,13 @@ class PayrollRow {
   final int hourlyRateMinor;
   final int fixedMonthlySalaryMinor;
   final int fixedSalaryIncomeMinor;
+
+  /// A worker paid by the month: the amount and how many days of the report
+  /// it is paid for. Its share already stands in the planned and accrued pay.
+  final FixedPay? fixedPay;
+
+  /// Of the planned minutes, those of paid common days off.
+  final int paidDayOffMinutes;
   final int plannedShiftCount;
   final int plannedRegularShiftCount;
   final int plannedExtraShiftCount;
@@ -1026,6 +1057,8 @@ class PayrollRow {
       hourlyRateMinor: _jsonInt(json['hourlyRateMinor']),
       fixedMonthlySalaryMinor: _jsonInt(json['fixedMonthlySalaryMinor']),
       fixedSalaryIncomeMinor: _jsonInt(json['fixedSalaryIncomeMinor']),
+      fixedPay: FixedPay.fromJson(json['fixedPay']),
+      paidDayOffMinutes: _jsonInt(json['paidDayOffMinutes']),
       plannedShiftCount: _jsonInt(
         planned['totalShiftCount'] ??
             json['plannedShiftCount'] ??
@@ -1079,6 +1112,26 @@ class PayrollRow {
       agencyTotalIncomeMinor: _jsonNullableInt(json['agencyTotalIncomeMinor']),
     );
   }
+}
+
+/// The monthly amount of a worker paid by the month, and how many days of a
+/// report it is paid for: the days of employment, less unpaid days off.
+class FixedPay {
+  const FixedPay({
+    required this.monthlyMinor,
+    required this.paidDays,
+    required this.periodDays,
+  });
+
+  final int monthlyMinor, paidDays, periodDays;
+
+  static FixedPay? fromJson(Object? json) => json is Map
+      ? FixedPay(
+          monthlyMinor: _jsonInt(json['monthlyMinor']),
+          paidDays: _jsonInt(json['paidDays']),
+          periodDays: _jsonInt(json['periodDays']),
+        )
+      : null;
 }
 
 /// An amount an administrator took off a salary, as a payroll report names
@@ -1405,6 +1458,7 @@ class OvertimeAssignmentInput {
     this.actualEndTime,
     this.note,
     this.paymentMonth,
+    this.hourlyRateMinor,
   }) : assert((minutes == null) != (actualEndTime == null));
 
   final String userId;
@@ -1419,6 +1473,10 @@ class OvertimeAssignmentInput {
   final String? note;
   final String? paymentMonth;
 
+  /// What an hour of this overtime is paid, in hellers; null for the rate of
+  /// the shift, else the employee's own.
+  final int? hourlyRateMinor;
+
   Map<String, dynamic> toJson() => {
     'userId': userId,
     'workDate': dateOnly(workDate),
@@ -1429,6 +1487,7 @@ class OvertimeAssignmentInput {
       'minutes': minutes,
     if (paymentMonth != null) 'paymentMonth': paymentMonth,
     if (textOrNull(note) != null) 'note': textOrNull(note),
+    if (hourlyRateMinor != null) 'hourlyRateMinor': hourlyRateMinor,
   };
 }
 
@@ -1441,6 +1500,7 @@ class OvertimeAssignmentUpdate {
     this.note,
     this.clearNote = false,
     this.paymentMonth,
+    this.rate,
   }) : assert(minutes == null || actualEndTime == null);
 
   final DateTime? workDate;
@@ -1454,7 +1514,13 @@ class OvertimeAssignmentUpdate {
   final bool clearNote;
   final String? paymentMonth;
 
+  /// A rate set anew: `(rate: hellers)`, or `(rate: null)` for the one it
+  /// would be given now - the shift's, else the employee's own. Null keeps
+  /// the rate it has.
+  final ({int? rate})? rate;
+
   Map<String, dynamic> toJson() => {
+    if (rate case final changed?) 'hourlyRateMinor': changed.rate,
     if (workDate != null) 'workDate': dateOnly(workDate!),
     if (minutes != null) 'minutes': minutes,
     if (actualEndTime != null) ...{
@@ -1797,7 +1863,8 @@ class CreateUserInput {
     'roleIds': resolvedRoleIds,
     'hourlyRateMinor': hasDriverRole ? 0 : hourlyRateMinor,
     'agencyHourlyRateMinor': hasDriverRole ? 0 : agencyHourlyRateMinor,
-    'fixedMonthlySalaryMinor': hasDriverRole ? fixedMonthlySalaryMinor : 0,
+    // Drivers are paid by the month, and so may a worker be.
+    'fixedMonthlySalaryMinor': fixedMonthlySalaryMinor,
     'phone': phone?.trim(),
     'city': city?.trim(),
     'address': address?.trim(),
@@ -1867,7 +1934,8 @@ class UpdateUserInput {
     'isActive': active,
     'hourlyRateMinor': hasDriverRole ? 0 : hourlyRateMinor,
     'agencyHourlyRateMinor': hasDriverRole ? 0 : agencyHourlyRateMinor,
-    'fixedMonthlySalaryMinor': hasDriverRole ? fixedMonthlySalaryMinor : 0,
+    // Drivers are paid by the month, and so may a worker be.
+    'fixedMonthlySalaryMinor': fixedMonthlySalaryMinor,
     'phone': phone?.trim(),
     'city': city?.trim(),
     'address': address?.trim(),

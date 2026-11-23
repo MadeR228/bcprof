@@ -727,11 +727,13 @@ class _ShiftHero extends StatelessWidget {
     String named(ShiftType shift) => shift.isExtra
         ? '${shift.name} · ${S.of(context).scheduleExceptionExtra}'
         : shift.name;
+    // A common day off without a shift set by hand is named by its name.
+    final dayOff = shift == null ? day?.commonDayOff : null;
     final absence = day?.isNoShow == true
         ? S.of(context).noShow
         : day?.absenceReason == 'sick_leave'
         ? S.of(context).sickLeave
-        : null;
+        : dayOff?.name;
     final start = day == null || shift == null
         ? null
         : _shiftStart(day!, shift);
@@ -743,7 +745,15 @@ class _ShiftHero extends StatelessWidget {
     final started = start != null && !now.isBefore(start);
     final finished = end != null && !now.isBefore(end);
     final status = shift == null
-        ? absence ?? ''
+        ? dayOff != null && absence == dayOff.name
+              ? S
+                    .of(context)
+                    .commonDayOffStatus(
+                      dayOff.isPaid
+                          ? S.of(context).commonDayOffPaid
+                          : S.of(context).commonDayOffUnpaid,
+                    )
+              : absence ?? ''
         : finished
         ? S.of(context).m501
         : started

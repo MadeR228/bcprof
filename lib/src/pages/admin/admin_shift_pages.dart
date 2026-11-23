@@ -6,21 +6,27 @@ import 'package:intl/intl.dart' show DateFormat;
 import '../../api/api_repository.dart';
 import '../../app_controller.dart';
 import '../../localization/app_localizations.dart';
+import '../../models/announcement_models.dart';
 import '../../models/extra_shift.dart';
 import '../../models/models.dart';
 import '../../widgets/admin/account_matcher.dart';
 import '../../widgets/admin/admin_components.dart';
 import '../../widgets/admin/admin_mobile.dart';
+import '../../widgets/admin/option_picker.dart';
 import '../../widgets/admin/shift_day_choice.dart';
 import '../../widgets/admin/worker_search_options.dart';
 import '../../widgets/admin/workplace_picker.dart';
 import '../../widgets/app_dialog.dart';
+import '../../widgets/debounce.dart';
 import '../../widgets/keyboard_action.dart';
 import '../../widgets/overtime_times.dart';
 import '../../widgets/page_widgets.dart';
 import '../../widgets/payment_timing.dart';
 import '../../widgets/theme/surface_theme.dart';
 import '../../widgets/app_date_picker.dart';
+
+part 'admin_shift_changes.dart';
+part 'admin_worker_schedule.dart';
 
 class AdminShiftsPage extends StatefulWidget {
   const AdminShiftsPage({super.key, required this.controller});
@@ -34,7 +40,25 @@ class AdminShiftsPage extends StatefulWidget {
 class _AdminShiftsPageState extends State<AdminShiftsPage> {
   int _section = 0;
   String _typeQuery = '';
-  late DateTime _month;
+
+  /// What every part of the page shows: a whole month, or chosen dates.
+  bool _byMonth = true;
+  late DateTime _from;
+  late DateTime _to;
+
+  /// The month salary changes and the payday belong to: the one the period
+  /// starts in.
+  DateTime get _month => DateTime(_from.year, _from.month);
+
+  /// Whether the period lies within one month, whose salaries can be
+  /// changed.
+  bool get _singleMonth => _from.year == _to.year && _from.month == _to.month;
+
+  /// The month's name, or the first and the last day.
+  String get _periodLabel => _byMonth
+      ? _monthLabel(_month)
+      : '${DateFormat('dd.MM.yyyy').format(_from)} — '
+            '${DateFormat('dd.MM.yyyy').format(_to)}';
   final _payrollSearchController = TextEditingController();
   final _overtimeSearchController = TextEditingController();
   String _payrollQuery = '';
@@ -46,6 +70,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   // How many workers that search matches; the panel lists the first ones.
   int _workerMatches = 0;
   ShiftSchedule? _preview;
+
+  /// In a browser the schedule of the chosen worker is a page of its own,
+  /// opened from «Предпросмотр графика»; on a phone it is the tab «График».
+  bool _scheduleOpen = false;
+
+  /// The day of the schedule whose details and actions are shown.
+  String? _scheduleDay;
   int _requestDecisionsRevision = 0;
 
   void _onRequestDecisionChanged() {
@@ -134,10 +165,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     _requestDecisionsRevision = widget.controller.requestDecisionsRevision;
     widget.controller.addListener(_onRequestDecisionChanged);
     final now = DateTime.now();
-    _month = DateTime(now.year, now.month);
+    _from = DateTime(now.year, now.month);
+    _to = DateTime(now.year, now.month + 1, 0);
     // Nobody is preselected: the administrator picks the worker to plan.
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       await _reloadPayroll();
+      if (!mounted) return;
+      await widget.controller.loadCommonDaysOff(from: _from, to: _to);
       // Replaces the report's loading state even without a listening parent.
       if (mounted) setState(() {});
     });
@@ -164,12 +198,11 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   }
 
   Future<void> _reloadPayroll() async {
-    final from = _month;
-    final to = DateTime(_month.year, _month.month + 1, 0);
+    final from = _from, to = _to;
     await widget.controller.loadPayrollReport(from: from, to: to);
     await widget.controller.loadOvertimeAssignments(from: from, to: to);
     await widget.controller.loadSalaryDeductions(
-      dateOnly(from).substring(0, 7),
+      dateOnly(_month).substring(0, 7),
     );
   }
 
@@ -250,16 +283,78 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     if (worker != null) await _reloadSelectedSchedule(worker);
   }
 
-  Future<void> _changeMonth(int delta) async {
-    setState(() => _month = DateTime(_month.year, _month.month + delta));
+  /// Shows [from]..[to]: every part of the page reads that period.
+  Future<void> _showPeriod(DateTime from, DateTime to, {bool? byMonth}) async {
+    setState(() {
+      _from = from;
+      _to = to;
+      if (byMonth != null) _byMonth = byMonth;
+    });
+    await widget.controller.loadCommonDaysOff(from: from, to: to);
     await _reloadPayroll();
     final worker = _worker;
     if (worker != null) await _reloadSelectedSchedule(worker);
   }
 
+  /// Shows the whole month of [day].
+  Future<void> _showMonth(DateTime day, {bool? byMonth}) => _showPeriod(
+    DateTime(day.year, day.month),
+    DateTime(day.year, day.month + 1, 0),
+    byMonth: byMonth,
+  );
+
+  /// Turns to the month before or after, or moves chosen dates by their own
+  /// length.
+  Future<void> _stepPeriod(int direction) {
+    if (_byMonth) {
+      return _showMonth(DateTime(_from.year, _from.month + direction));
+    }
+    final days = _dayCount(_from, _to) * direction;
+    return _showPeriod(
+      DateTime(_from.year, _from.month, _from.day + days),
+      DateTime(_to.year, _to.month, _to.day + days),
+    );
+  }
+
+  /// A whole month, or the same days as chosen dates.
+  Future<void> _setPeriodMode(bool byMonth) async {
+    if (byMonth == _byMonth) return;
+    if (byMonth) return _showMonth(_from, byMonth: true);
+    setState(() => _byMonth = false);
+  }
+
+  /// Chooses the month the way months are chosen in the whole app, or the
+  /// dates from its calendar.
+  Future<void> _pickPeriod() async {
+    if (_byMonth) {
+      final month = await showPaymentMonthPicker(
+        context,
+        initialMonth: _month,
+        firstMonth: DateTime(2000),
+        title: S.of(context).datePickerPickMonth,
+      );
+      if (month != null && mounted) await _showMonth(month);
+      return;
+    }
+    final range = await showAppDateRangePicker(
+      context: context,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2200, 12, 31),
+      initialDateRange: DateTimeRange(start: _from, end: _to),
+    );
+    if (range == null || !mounted) return;
+    final from = DateUtils.dateOnly(range.start);
+    final to = DateUtils.dateOnly(range.end);
+    if (_dayCount(from, to) > 366) {
+      showMessage(context, S.of(context).periodTooLong);
+      return;
+    }
+    await _showPeriod(from, to);
+  }
+
   Future<void> _downloadPayroll(PayrollFileFormat format) async {
-    final from = _month;
-    final to = DateTime(_month.year, _month.month + 1, 0);
+    final from = _from;
+    final to = _to;
     final bytes = await widget.controller.downloadPayroll(
       format: format,
       from: from,
@@ -294,8 +389,249 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
     month: _month,
   );
 
+  /// The field a worker is found in by name, login, workplace or city: in
+  /// the rotation card, and in the window the schedule page chooses one in.
+  Widget _workerSearchField(
+    BuildContext context, {
+    required bool mobile,
+    required ValueChanged<AppUser> onChosen,
+    bool clearsWorker = true,
+  }) {
+    final controller = widget.controller;
+    final selectedWorker = _worker;
+    return Autocomplete<AppUser>(
+      key: ValueKey('worker-search-${_workerId ?? ''}'),
+      // Empty until a worker is chosen: nobody is preselected and no
+      // earlier search is kept.
+      initialValue: TextEditingValue(text: selectedWorker?.displayName ?? ''),
+      // Opens upward when the field sits low on the screen.
+      optionsViewOpenDirection: OptionsViewOpenDirection.mostSpace,
+      displayStringForOption: (worker) => worker.displayName,
+      optionsBuilder: _searchWorkers,
+      optionsViewBuilder: (context, onSelected, options) {
+        final field = _workerQueryText;
+        return WorkerSearchOptions(
+          users: options.toList(growable: false),
+          total: _workerMatches,
+          // Reopened with the chosen name shown: that name is not a search
+          // to emphasise.
+          query: field == selectedWorker?.displayName ? '' : field,
+          selectedUserId: _workerId,
+          optionKeyPrefix: 'rotation-worker-option',
+          maxWidth: mobile ? MediaQuery.sizeOf(context).width - 72 : 360,
+          detailsOf: (worker) => [
+            '@${worker.login}',
+            worker.workplaceName,
+            worker.city,
+          ].whereType<String>().join(' · '),
+          onSelected: onSelected,
+        );
+      },
+      onSelected: controller.actionLoading ? null : onChosen,
+      fieldViewBuilder: (context, textController, focusNode, onFieldSubmitted) =>
+          TextFormField(
+            key: const ValueKey('rotation-worker-search'),
+            controller: textController,
+            focusNode: focusNode,
+            enabled: !controller.actionLoading,
+            onFieldSubmitted: (_) => onFieldSubmitted(),
+            // Refreshes the "nobody found" hint.
+            onChanged: (_) => setState(() {}),
+            // Typing replaces the shown name.
+            onTap: () => textController.selection = TextSelection(
+              baseOffset: 0,
+              extentOffset: textController.text.length,
+            ),
+            decoration: InputDecoration(
+              labelText: S.of(context).m212,
+              hintText: S.of(context).m213,
+              prefixIcon: const Icon(Icons.search_rounded),
+              // Shown while there is text: it empties the field itself, as
+              // a window does not rebuild with the page.
+              suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                valueListenable: textController,
+                builder: (context, value, _) => value.text.isEmpty
+                    ? const SizedBox.shrink()
+                    : IconButton(
+                        key: const ValueKey('rotation-worker-clear'),
+                        tooltip: S.of(context).adminClearSearch,
+                        onPressed: controller.actionLoading
+                            ? null
+                            : () {
+                                textController.clear();
+                                focusNode.requestFocus();
+                                // In the card the chosen worker is let go;
+                                // in the window of the schedule page the
+                                // worker stays until another is chosen.
+                                if (clearsWorker) {
+                                  setState(() {
+                                    _workerId = null;
+                                    _preview = null;
+                                  });
+                                }
+                              },
+                        icon: const Icon(Icons.close_rounded),
+                      ),
+              ),
+            ),
+          ),
+    );
+  }
+
+  /// The day of the month shown whose details are open: the one pressed,
+  /// else today in this month, else the month's first day.
+  String get _chosenScheduleDay {
+    final month = _month;
+    final first = dateOnly(month);
+    final last = dateOnly(DateTime(month.year, month.month + 1, 0));
+    final picked = _scheduleDay;
+    if (picked != null &&
+        picked.compareTo(first) >= 0 &&
+        picked.compareTo(last) <= 0) {
+      return picked;
+    }
+    final today = dateOnly(DateTime.now());
+    return today.compareTo(first) >= 0 && today.compareTo(last) <= 0
+        ? today
+        : first;
+  }
+
+  /// The schedule of the chosen worker: a page in a browser, the tab
+  /// «График» on a phone.
+  Widget _scheduleView(
+    BuildContext context,
+    AppUser? worker,
+    List<ShiftType> regularTypes, {
+    required bool compact,
+  }) {
+    final controller = widget.controller;
+    return _WorkerSchedule(
+      worker: worker,
+      schedule: _preview,
+      plans: worker == null ? const [] : controller.selectedShiftRotations,
+      month: _month,
+      selectedDate: _chosenScheduleDay,
+      compact: compact,
+      busy: controller.actionLoading,
+      canPlan: regularTypes.isNotEmpty,
+      onBack: compact ? null : () => setState(() => _scheduleOpen = false),
+      onPickWorker: _pickWorker,
+      onStep: (direction) => _showMonth(
+        DateTime(_month.year, _month.month + direction),
+        byMonth: true,
+      ),
+      onPickMonth: () async {
+        final month = await showPaymentMonthPicker(
+          context,
+          initialMonth: _month,
+          firstMonth: DateTime(2000),
+          title: S.of(context).datePickerPickMonth,
+        );
+        if (month != null && mounted) await _showMonth(month, byMonth: true);
+      },
+      onCycle: () => _showRotationDialog(context, controller, worker!),
+      onDay: () =>
+          _showShiftOverrideDialog(context, controller, worker!, regularTypes),
+      onAbsence: () => _showInterruptionDialog(context, controller, worker!),
+      onPdf: () => _downloadShiftSchedulePdf(worker!),
+      onEditInterruption: (plan) => _showInterruptionDialog(
+        context,
+        controller,
+        worker!,
+        editing: plan,
+      ),
+      onSelectDay: (date) => setState(() => _scheduleDay = date),
+      onEdit: (day) => _showShiftOverrideDialog(
+        context,
+        controller,
+        worker!,
+        regularTypes,
+        initialDay: day,
+      ),
+      onDelete: (day) => _removeScheduledShift(worker!, day),
+      onDeleteExtra: (day, extra) =>
+          _removeApprovedExtraShift(worker!, day, extra),
+      onRestore: (day) => _restoreShiftOverride(worker!, day),
+      onNoShow: (day) => _toggleNoShow(worker!, day),
+      onExtraBreak: (day) => _editExtraBreak(worker!, day),
+      onOvertime: (day) async {
+        // Overtime the day already has is changed, not assigned again.
+        final existing = day.overtimeMinutes > 0
+            ? await _overtimeOf(worker!, day.date)
+            : null;
+        if (!mounted) return;
+        final saved = existing != null
+            ? await _showOvertimeDialog(
+                this.context,
+                controller,
+                assignment: existing,
+              )
+            : await showOvertimeAssignDialog(
+                this.context,
+                controller,
+                worker: worker!,
+                workDate: DateTime.parse(day.date),
+              );
+        if (saved && mounted) await _reloadOvertimeAndSchedule();
+      },
+    );
+  }
+
+  /// The overtime assigned to [worker] on [date]: from the list the page
+  /// holds, else read for that day alone. Null when there is none.
+  Future<OvertimeAssignment?> _overtimeOf(AppUser worker, String date) async {
+    bool ofDay(OvertimeAssignment item) =>
+        item.userId == worker.id && item.workDate == date && !item.isCancelled;
+    final held = widget.controller.overtimeAssignments.where(ofDay).firstOrNull;
+    if (held != null) return held;
+    final token = widget.controller.token;
+    if (token == null) return null;
+    try {
+      final day = DateTime.parse(date);
+      final found = await widget.controller.repository.getOvertimeAssignments(
+        token,
+        from: day,
+        to: day,
+        userId: worker.id,
+      );
+      return found.where(ofDay).firstOrNull;
+    } on RepositoryException {
+      return null;
+    }
+  }
+
+  /// The window «Выбрать сотрудника» of the schedule page: the same search.
+  Future<void> _pickWorker() async {
+    final s = S.of(context);
+    final chosen = await showDialog<AppUser>(
+      context: context,
+      builder: (dialogContext) => AdminDialog(
+        title: Text(s.workerSchedulePick),
+        content: SizedBox(
+          width: 420,
+          child: _workerSearchField(
+            dialogContext,
+            mobile: AdminMobileScope.maybeOf(context) != null,
+            onChosen: (worker) => Navigator.pop(dialogContext, worker),
+            clearsWorker: false,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: Text(s.m62),
+          ),
+        ],
+      ),
+    );
+    if (chosen != null && mounted) await _selectWorker(chosen.id);
+  }
+
   Future<void> _selectWorker(String userId) async {
-    setState(() => _workerId = userId);
+    setState(() {
+      _workerId = userId;
+      _scheduleDay = null;
+    });
     final user = _worker;
     if (user == null) return;
     await widget.controller.loadShiftRotations(user);
@@ -303,10 +639,12 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
   }
 
   Future<void> _reloadSelectedSchedule(AppUser user) async {
+    // The schedule is a calendar of the month the period starts in.
+    final month = _month;
     final schedule = await widget.controller.loadUserSchedule(
       user,
-      from: _month,
-      days: DateTime(_month.year, _month.month + 1, 0).day,
+      from: month,
+      days: DateTime(month.year, month.month + 1, 0).day,
     );
     if (mounted) setState(() => _preview = schedule);
   }
@@ -318,6 +656,83 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
         worker: worker,
         month: _month,
       );
+
+  /// Adds a common day off, or with [day] changes it.
+  Future<void> _editDayOff([CommonDayOff? day]) async {
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (_) =>
+          _CommonDayOffDialog(controller: widget.controller, editing: day),
+    );
+    if (saved != true || !mounted) return;
+    await _reloadOvertimeAndSchedule();
+    if (!mounted) return;
+    showMessage(context, S.of(context).commonDayOffSaved);
+  }
+
+  /// Takes a common day off back, once asked: the shifts come back.
+  Future<void> _deleteDayOff(CommonDayOff day) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AdminDialog(
+        title: Text(S.of(context).commonDayOffDeleteTitle),
+        content: Text(S.of(context).commonDayOffDeleteText(day.name)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(S.of(context).m62),
+          ),
+          FilledButton(
+            key: const ValueKey('common-day-off-delete-confirm'),
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(S.of(context).m59),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final deleted = await widget.controller.deleteCommonDayOff(day);
+    if (deleted) await _reloadOvertimeAndSchedule();
+    if (!mounted) return;
+    showMessage(
+      context,
+      deleted
+          ? S.of(context).commonDayOffDeleted
+          : widget.controller.error ?? S.of(context).commonDayOffDeleteFailed,
+    );
+  }
+
+  /// Overtime for everybody of one shift on one day.
+  Future<void> _assignShiftDayOvertime() async {
+    final result = await showDialog<ShiftDayOvertimeResult>(
+      context: context,
+      builder: (_) => _ShiftDayOvertimeDialog(controller: widget.controller),
+    );
+    if (result == null || !mounted) return;
+    await _reloadOvertimeAndSchedule();
+    if (!mounted) return;
+    showMessage(context, S.of(context).shiftDayAssigned(result.count));
+  }
+
+  /// One amount off, or onto, the salaries of a group.
+  Future<void> _changeGroupSalary() async {
+    final result = await showDialog<SalaryGroupResult>(
+      context: context,
+      builder: (_) => _GroupSalaryDialog(
+        controller: widget.controller,
+        month: dateOnly(_month).substring(0, 7),
+      ),
+    );
+    if (result == null || !mounted) return;
+    await _reloadPayroll();
+    if (!mounted) return;
+    showMessage(
+      context,
+      result.skipped > 0
+          ? S.of(context).salaryGroupSavedSkipped(result.count, result.skipped)
+          : S.of(context).salaryGroupSaved(result.count),
+    );
+  }
 
   Future<void> _deleteShiftType(ShiftType type) async {
     final confirmed = await showDialog<bool>(
@@ -388,6 +803,30 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                   type.workplaceId == selectedWorker.workplaceId),
         )
         .toList(growable: false);
+    // In a browser the schedule is a page of its own, in place of this one.
+    if (!mobile && _scheduleOpen) {
+      return CustomScrollView(
+        key: const ValueKey('schedule-page'),
+        slivers: [
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(24, 20, 24, 40),
+            sliver: SliverToBoxAdapter(
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 1240),
+                  child: _scheduleView(
+                    context,
+                    selectedWorker,
+                    regularTypes,
+                    compact: false,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
     final report = controller.payrollReport;
     final selectedSalaryDate = report?.paymentDates
         .where(
@@ -477,7 +916,7 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           icon: Icons.account_balance_wallet_outlined,
           value: '${formatKc(totalPlanned)} Kč',
           label: S.of(context).m200,
-          note: _monthLabel(_month),
+          note: _periodLabel,
           iconColor: const Color(0xFFD97706),
         ),
         MetricCard(
@@ -506,10 +945,21 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           label: S.of(context).m204,
           note: S
               .of(context)
-              .m205(controller.overtimeAssignments.length, _monthLabel(_month)),
+              .m205(controller.overtimeAssignments.length, _periodLabel),
           iconColor: const Color(0xFF7C3AED),
         ),
       ],
+    );
+    final periodBar = _PeriodBar(
+      byMonth: _byMonth,
+      label: capitalized(_periodLabel),
+      compact: mobile,
+      onMode: controller.actionLoading ? null : _setPeriodMode,
+      onToday: controller.actionLoading
+          ? null
+          : () => _showMonth(DateTime.now()),
+      onStep: controller.actionLoading ? null : _stepPeriod,
+      onPick: controller.actionLoading ? null : _pickPeriod,
     );
     return PageLayout(
       title: mobile ? S.of(context).shifts : S.of(context).m191,
@@ -563,37 +1013,9 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
             onSelected: (value) => setState(() => _section = value),
           ),
           const SizedBox(height: 10),
-          if (_section != 0) ...[
-            Card(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
-                child: Row(
-                  children: [
-                    IconButton(
-                      tooltip: S.of(context).m224,
-                      onPressed: controller.actionLoading
-                          ? null
-                          : () => _changeMonth(-1),
-                      icon: const Icon(Icons.chevron_left_rounded),
-                    ),
-                    Expanded(
-                      child: Text(
-                        _monthLabel(_month),
-                        textAlign: TextAlign.center,
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: S.of(context).m225,
-                      onPressed: controller.actionLoading
-                          ? null
-                          : () => _changeMonth(1),
-                      icon: const Icon(Icons.chevron_right_rounded),
-                    ),
-                  ],
-                ),
-              ),
-            ),
+          // The tab «График» turns its own months.
+          if (_section == 2 || _section == 3) ...[
+            periodBar,
             const SizedBox(height: 20),
           ],
         ],
@@ -608,8 +1030,11 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                 children: [payrollSummary],
               ),
             )
-          else
+          else ...[
             payrollSummary,
+            const SizedBox(height: 20),
+            periodBar,
+          ],
           const SizedBox(height: 32),
         ],
         if (!mobile || _section == 0) ...[
@@ -668,6 +1093,9 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           const SizedBox(height: 32),
         ],
         if (!mobile || _section == 1) ...[
+          if (mobile)
+            _scheduleView(context, selectedWorker, regularTypes, compact: true)
+          else ...[
           SectionHeader(
             title: S.of(context).m209,
             subtitle: S.of(context).m210,
@@ -688,91 +1116,10 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                       children: [
                         SizedBox(
                           width: mobile ? double.infinity : 320,
-                          child: Autocomplete<AppUser>(
-                            key: ValueKey('worker-search-${_workerId ?? ''}'),
-                            // Empty until a worker is chosen: nobody is
-                            // preselected and no earlier search is kept.
-                            initialValue: TextEditingValue(
-                              text: selectedWorker?.displayName ?? '',
-                            ),
-                            // Opens upward when the field sits low on the screen.
-                            optionsViewOpenDirection:
-                                OptionsViewOpenDirection.mostSpace,
-                            displayStringForOption: (worker) =>
-                                worker.displayName,
-                            optionsBuilder: _searchWorkers,
-                            optionsViewBuilder: (context, onSelected, options) {
-                              final field = _workerQueryText;
-                              return WorkerSearchOptions(
-                                users: options.toList(growable: false),
-                                total: _workerMatches,
-                                // Reopened with the chosen name shown: that
-                                // name is not a search to emphasise.
-                                query: field == selectedWorker?.displayName
-                                    ? ''
-                                    : field,
-                                selectedUserId: _workerId,
-                                optionKeyPrefix: 'rotation-worker-option',
-                                maxWidth: mobile
-                                    ? MediaQuery.sizeOf(context).width - 72
-                                    : 360,
-                                detailsOf: (worker) => [
-                                  '@${worker.login}',
-                                  worker.workplaceName,
-                                  worker.city,
-                                ].whereType<String>().join(' · '),
-                                onSelected: onSelected,
-                              );
-                            },
-                            onSelected: controller.actionLoading
-                                ? null
-                                : (worker) => _selectWorker(worker.id),
-                            fieldViewBuilder:
-                                (
-                                  context,
-                                  textController,
-                                  focusNode,
-                                  onFieldSubmitted,
-                                ) => TextFormField(
-                                  key: const ValueKey('rotation-worker-search'),
-                                  controller: textController,
-                                  focusNode: focusNode,
-                                  enabled: !controller.actionLoading,
-                                  onFieldSubmitted: (_) => onFieldSubmitted(),
-                                  // Refreshes the "nobody found" hint.
-                                  onChanged: (_) => setState(() {}),
-                                  // Typing replaces the shown name.
-                                  onTap: () =>
-                                      textController.selection = TextSelection(
-                                        baseOffset: 0,
-                                        extentOffset:
-                                            textController.text.length,
-                                      ),
-                                  decoration: InputDecoration(
-                                    labelText: S.of(context).m212,
-                                    hintText: S.of(context).m213,
-                                    prefixIcon: Icon(Icons.search_rounded),
-                                    suffixIcon: selectedWorker == null
-                                        ? null
-                                        : IconButton(
-                                            key: const ValueKey(
-                                              'rotation-worker-clear',
-                                            ),
-                                            tooltip: S
-                                                .of(context)
-                                                .adminClearSearch,
-                                            onPressed: controller.actionLoading
-                                                ? null
-                                                : () => setState(() {
-                                                    _workerId = null;
-                                                    _preview = null;
-                                                  }),
-                                            icon: const Icon(
-                                              Icons.close_rounded,
-                                            ),
-                                          ),
-                                  ),
-                                ),
+                          child: _workerSearchField(
+                            context,
+                            mobile: mobile,
+                            onChosen: (worker) => _selectWorker(worker.id),
                           ),
                         ),
                         if (mobile)
@@ -930,44 +1277,104 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
               ),
             ),
           ),
+          // «Предпросмотр графика» opens the page of the schedule.
           if (selectedWorker != null) ...[
             const SizedBox(height: 20),
-            _SchedulePreview(
-              schedule: _preview,
-              onEdit: (day) => _showShiftOverrideDialog(
-                context,
-                controller,
-                selectedWorker,
-                regularTypes,
-                initialDay: day,
+            Card(
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                key: const ValueKey('schedule-preview-open'),
+                contentPadding: const EdgeInsets.fromLTRB(20, 8, 16, 8),
+                leading: const Icon(Icons.calendar_view_month_outlined),
+                title: Text(S.of(context).m272),
+                subtitle: Text(() {
+                  final days = _preview?.items;
+                  if (days == null) return S.of(context).m273;
+                  final working = days
+                      .where(
+                        (day) =>
+                            day.baseShift != null ||
+                            day.approvedExtras.isNotEmpty,
+                      )
+                      .length;
+                  return S
+                      .of(context)
+                      .workerScheduleSummary(working, days.length - working);
+                }()),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      S.of(context).workerScheduleOpen,
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.primary,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    Icon(
+                      Icons.chevron_right_rounded,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                  ],
+                ),
+                onTap: () => setState(() => _scheduleOpen = true),
               ),
-              onDelete: (day) => _removeScheduledShift(selectedWorker, day),
-              onDeleteExtra: (day, extra) =>
-                  _removeApprovedExtraShift(selectedWorker, day, extra),
-              onRestore: (day) => _restoreShiftOverride(selectedWorker, day),
-              onNoShow: (day) => _toggleNoShow(selectedWorker, day),
-              onExtraBreak: (day) => _editExtraBreak(selectedWorker, day),
             ),
           ],
+          ],
+          const SizedBox(height: 32),
+          SectionHeader(
+            title: S.of(context).commonDaysOff,
+            subtitle: S.of(context).commonDaysOffHint,
+            trailing: AdminHeaderAction(
+              key: const ValueKey('common-day-off-add'),
+              onPressed: controller.actionLoading ? null : () => _editDayOff(),
+              icon: Icons.add_rounded,
+              label: S.of(context).commonDayOffAdd,
+            ),
+          ),
+          const SizedBox(height: 12),
+          _CommonDaysOffCard(
+            days: controller.commonDaysOff,
+            period: _periodLabel,
+            onEdit: controller.actionLoading ? null : _editDayOff,
+            onDelete: controller.actionLoading ? null : _deleteDayOff,
+          ),
           const SizedBox(height: 32),
         ],
         if (!mobile || _section == 2) ...[
           SectionHeader(
             title: S.of(context).m218,
             subtitle: S.of(context).m219,
-            trailing: AdminHeaderAction(
-              key: const ValueKey('overtime-create'),
-              onPressed: controller.actionLoading
-                  ? null
-                  : () async {
-                      final saved = await _showOvertimeDialog(
-                        context,
-                        controller,
-                      );
-                      if (saved && mounted) await _reloadOvertimeAndSchedule();
-                    },
-              label: S.of(context).m220,
-              icon: Icons.add_rounded,
+            trailing: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                _TonalHeaderAction(
+                  key: const ValueKey('overtime-shift-day'),
+                  onPressed: controller.actionLoading || regularTypes.isEmpty
+                      ? null
+                      : _assignShiftDayOvertime,
+                  label: S.of(context).shiftDayOvertime,
+                  icon: Icons.groups_outlined,
+                ),
+                AdminHeaderAction(
+                  key: const ValueKey('overtime-create'),
+                  onPressed: controller.actionLoading
+                      ? null
+                      : () async {
+                          final saved = await _showOvertimeDialog(
+                            context,
+                            controller,
+                          );
+                          if (saved && mounted) {
+                            await _reloadOvertimeAndSchedule();
+                          }
+                        },
+                  label: S.of(context).m220,
+                  icon: Icons.add_rounded,
+                ),
+              ],
             ),
           ),
           Material(
@@ -1037,33 +1444,38 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
           SectionHeader(
             title: S.of(context).m222,
             subtitle: S.of(context).m223,
-            trailing: mobile
-                ? null
-                : Wrap(
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      IconButton(
-                        tooltip: S.of(context).m224,
-                        onPressed: controller.actionLoading
-                            ? null
-                            : () => _changeMonth(-1),
-                        icon: const Icon(Icons.chevron_left_rounded),
-                      ),
-                      Text(
-                        _monthLabel(_month),
-                        style: Theme.of(context).textTheme.titleSmall,
-                      ),
-                      IconButton(
-                        tooltip: S.of(context).m225,
-                        onPressed: controller.actionLoading
-                            ? null
-                            : () => _changeMonth(1),
-                        icon: const Icon(Icons.chevron_right_rounded),
-                      ),
-                    ],
+            trailing: Wrap(
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                if (_singleMonth && salaryDeductionMonthOpen(_month))
+                  _TonalHeaderAction(
+                    key: const ValueKey('salary-group'),
+                    onPressed: controller.actionLoading
+                        ? null
+                        : _changeGroupSalary,
+                    label: S.of(context).salaryGroupAction,
+                    icon: Icons.group_outlined,
                   ),
+              ],
+            ),
           ),
           const SizedBox(height: 12),
+          // The salary of a month is changed, and paid, a month at a time.
+          if (!_singleMonth)
+            Card(
+              key: const ValueKey('payroll-month-only'),
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 20,
+                  vertical: 8,
+                ),
+                leading: const Icon(Icons.info_outline_rounded),
+                title: Text(S.of(context).periodMonthOnlyActions),
+              ),
+            )
+          else
           Card(
             elevation: 0,
             shape: RoundedRectangleBorder(
@@ -1288,11 +1700,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
                                   item,
                             ],
                             monthLabel: _monthName(_month),
-                            onDeduct: salaryDeductionMonthOpen(_month)
+                            onDeduct:
+                                _singleMonth && salaryDeductionMonthOpen(_month)
                                 ? () =>
                                       _deductSalary(filteredPayrollRows[index])
                                 : null,
-                            onAdd: salaryDeductionMonthOpen(_month)
+                            onAdd:
+                                _singleMonth && salaryDeductionMonthOpen(_month)
                                 ? () => _deductSalary(
                                     filteredPayrollRows[index],
                                     addition: true,
@@ -1340,12 +1754,13 @@ class _AdminShiftsPageState extends State<AdminShiftsPage> {
       ),
     );
     if (saved != null && mounted) {
-      final workDate = saved.date;
-      if (workDate.year != _month.year || workDate.month != _month.month) {
-        setState(() => _month = DateTime(workDate.year, workDate.month));
+      final workDate = DateUtils.dateOnly(saved.date);
+      if (workDate.isBefore(_from) || workDate.isAfter(_to)) {
+        await _showMonth(workDate);
+      } else {
+        await _reloadPayroll();
+        await _reloadSelectedSchedule(worker);
       }
-      await _reloadPayroll();
-      await _reloadSelectedSchedule(worker);
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -3260,170 +3675,6 @@ class _RotationSummary extends StatelessWidget {
   }
 }
 
-class _SchedulePreview extends StatelessWidget {
-  const _SchedulePreview({
-    required this.schedule,
-    required this.onEdit,
-    required this.onDelete,
-    required this.onDeleteExtra,
-    required this.onRestore,
-    required this.onNoShow,
-    required this.onExtraBreak,
-  });
-
-  final ShiftSchedule? schedule;
-  final ValueChanged<ShiftScheduleDay> onEdit;
-  final ValueChanged<ShiftScheduleDay> onDelete;
-  final void Function(ShiftScheduleDay, ShiftRequest) onDeleteExtra;
-  final ValueChanged<ShiftScheduleDay> onRestore;
-  final ValueChanged<ShiftScheduleDay> onNoShow;
-  final ValueChanged<ShiftScheduleDay> onExtraBreak;
-
-  @override
-  Widget build(BuildContext context) {
-    final days = schedule?.items ?? const <ShiftScheduleDay>[];
-    // A day with an extra shift is a working day like the others.
-    bool works(ShiftScheduleDay day) =>
-        day.baseShift != null || day.approvedExtras.isNotEmpty;
-    final assigned = days.where(works).length;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: ExpansionTile(
-        key: ValueKey('schedule-preview-${schedule?.from ?? 'empty'}'),
-        initiallyExpanded: false,
-        leading: const Icon(Icons.calendar_view_month_outlined),
-        title: Text(S.of(context).m272),
-        subtitle: Text(
-          days.isEmpty
-              ? S.of(context).m273
-              : S.of(context).m274(assigned, days.length - assigned),
-        ),
-        childrenPadding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
-        children: [
-          if (days.isEmpty)
-            ListTile(title: Text(S.of(context).m275))
-          else
-            for (final day in days) ...[
-              AdminRecordTile(
-                contentPadding: EdgeInsets.fromLTRB(20, 10, 20, 16),
-                leading: Icon(
-                  works(day)
-                      ? Icons.calendar_today_outlined
-                      : Icons.weekend_outlined,
-                ),
-                title: Text(day.date),
-                subtitle: Text(
-                  [
-                    if (day.baseShift != null)
-                      '${day.baseShift!.name} · ${day.scheduleLabel}'
-                    else if (day.isNoShow)
-                      S.of(context).noShow
-                    else if (day.absenceReason == 'sick_leave')
-                      S.of(context).sickLeave
-                    else if (day.approvedExtras.isEmpty)
-                      S.of(context).m276,
-                    if (day.override != null)
-                      day.override!.isDayOff
-                          ? S.of(context).m277
-                          : S.of(context).m278,
-                    // An extra shift with its hours, as a regular one has.
-                    for (final extra in day.approvedExtras)
-                      S
-                          .of(context)
-                          .m279(
-                            [
-                              extra.shiftTypeName,
-                              ?extra.scheduleLabel,
-                            ].join(' · '),
-                          ),
-                    if (day.overtimeMinutes > 0) day.overtimeLine,
-                    if (day.extraBreakMinutes > 0)
-                      S.of(context).extraBreakLine(day.extraBreakMinutes),
-                  ].join('\n'),
-                ),
-                // Up to six actions a day: on a narrow phone they take a
-                // second line instead of running off the edge.
-                trailing: Wrap(
-                  alignment: WrapAlignment.end,
-                  children: [
-                    if (day.isNoShow ||
-                        ((day.baseShift != null ||
-                                day.approvedExtras.isNotEmpty) &&
-                            day.date.compareTo(dateOnly(DateTime.now())) <= 0))
-                      IconButton(
-                        key: ValueKey('no-show-${day.date}'),
-                        tooltip: day.isNoShow
-                            ? S.of(context).noShowUndo
-                            : S.of(context).noShowMark,
-                        onPressed: () => onNoShow(day),
-                        icon: Icon(
-                          day.isNoShow
-                              ? Icons.undo_rounded
-                              : Icons.person_off_outlined,
-                        ),
-                      ),
-                    // A lunch is added to a shift: a day off has none.
-                    if (works(day))
-                      IconButton(
-                        key: ValueKey('extra-break-${day.date}'),
-                        tooltip: S.of(context).extraBreakTitle,
-                        onPressed: () => onExtraBreak(day),
-                        icon: Icon(
-                          day.extraBreakMinutes > 0
-                              ? Icons.restaurant_rounded
-                              : Icons.restaurant_outlined,
-                          color: day.extraBreakMinutes > 0
-                              ? Theme.of(context).colorScheme.primary
-                              : null,
-                        ),
-                      ),
-                    if (day.approvedExtras.isNotEmpty)
-                      PopupMenuButton<ShiftRequest>(
-                        key: ValueKey('delete-extra-shift-${day.date}'),
-                        tooltip: S.of(context).m280,
-                        icon: const Icon(Icons.event_busy_outlined),
-                        onSelected: (extra) => onDeleteExtra(day, extra),
-                        itemBuilder: (context) => [
-                          for (final extra in day.approvedExtras)
-                            PopupMenuItem(
-                              value: extra,
-                              child: Text(
-                                S.of(context).m281(extra.shiftTypeName),
-                              ),
-                            ),
-                        ],
-                      ),
-                    IconButton(
-                      tooltip: day.baseShift == null
-                          ? S.of(context).m282
-                          : S.of(context).m283,
-                      onPressed: () => onEdit(day),
-                      icon: const Icon(Icons.edit_calendar_outlined),
-                    ),
-                    if (day.baseShift != null)
-                      IconButton(
-                        key: ValueKey('delete-scheduled-shift-${day.date}'),
-                        tooltip: S.of(context).m284,
-                        onPressed: () => onDelete(day),
-                        icon: const Icon(Icons.delete_outline_rounded),
-                      ),
-                    if (day.override != null)
-                      IconButton(
-                        tooltip: S.of(context).m285,
-                        onPressed: () => onRestore(day),
-                        icon: const Icon(Icons.restore_rounded),
-                      ),
-                  ],
-                ),
-              ),
-              if (day != days.last) const Divider(height: 1),
-            ],
-        ],
-      ),
-    );
-  }
-}
-
 /// A lunch added to the shift of one worker on one day, on top of the break
 /// of the shift type. Pops with the minutes that were saved: 0 when the
 /// lunch was taken back.
@@ -4622,16 +4873,36 @@ class _PayrollTile extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          row.isDriver
-              ? S.of(context).m286(formatKc(row.fixedMonthlySalaryMinor))
-              : row.agencyHourlyRateMinor == null
-              ? S.of(context).m287(formatKc(row.hourlyRateMinor))
-              : S
-                    .of(context)
-                    .m288(
-                      formatKc(row.hourlyRateMinor),
-                      formatKc(row.agencyHourlyRateMinor!),
-                    ),
+          [
+            if (row.isDriver)
+              S.of(context).m286(formatKc(row.fixedMonthlySalaryMinor))
+            else if (row.fixedPay case final fixed?)
+              S
+                  .of(context)
+                  .payrollFixedPay(
+                    formatKc(fixed.monthlyMinor),
+                    fixed.paidDays,
+                    fixed.periodDays,
+                  )
+            else if (row.agencyHourlyRateMinor == null)
+              S.of(context).m287(formatKc(row.hourlyRateMinor))
+            else
+              S
+                  .of(context)
+                  .m288(
+                    formatKc(row.hourlyRateMinor),
+                    formatKc(row.agencyHourlyRateMinor!),
+                  ),
+            // The hours of paid common days off are paid as the shifts
+            // they took.
+            if (row.paidDayOffMinutes > 0)
+              S
+                  .of(context)
+                  .payrollPaidDaysOff(
+                    formatWorkedMinutes(row.plannedMinutes),
+                    formatWorkedMinutes(row.paidDayOffMinutes),
+                  ),
+          ].join(' · '),
         ),
         if (MediaQuery.sizeOf(context).width < 720) ...[
           const SizedBox(height: 8),
@@ -5481,6 +5752,13 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
   final formKey = GlobalKey<FormState>();
   late final TextEditingController minutes;
   late final TextEditingController note;
+
+  /// What an hour of this overtime is paid, as typed; empty for the rate of
+  /// the shift, else the employee's own.
+  late final TextEditingController rate;
+
+  /// The rate was typed: another shift no longer puts its own in.
+  bool _rateTyped = false;
   String? selectedUserId;
   late DateTime workDate;
   late DateTime paymentMonth;
@@ -5505,6 +5783,13 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
     final assignment = widget.assignment;
     minutes = TextEditingController(text: '${assignment?.minutes ?? 60}');
     note = TextEditingController(text: assignment?.note);
+    // An edited entry shows the rate it is paid by, and keeps it.
+    rate = TextEditingController(
+      text: assignment == null
+          ? ''
+          : formatKcInput(assignment.workerHourlyRateMinor),
+    );
+    _rateTyped = assignment != null;
     selectedUserId = assignment?.userId ?? widget.worker?.id;
     workDate =
         DateTime.tryParse(assignment?.workDate ?? '') ??
@@ -5554,6 +5839,11 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
       setState(() {
         shift = found;
         loadingShift = false;
+        // The rate of the shift is offered, as in the overtime of a shift.
+        if (!_rateTyped) {
+          final shiftRate = _shiftRateOf(found);
+          rate.text = shiftRate == null ? '' : formatKcInput(shiftRate);
+        }
         if (found != null && named != null) {
           times = OvertimeTimes.around(
             found,
@@ -5587,8 +5877,23 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
   void dispose() {
     minutes.dispose();
     note.dispose();
+    rate.dispose();
     super.dispose();
   }
+
+  /// The overtime rate of [type], as the shift types of the page know it.
+  int? _shiftRateOf(ShiftType? type) {
+    if (type == null) return null;
+    return type.overtimeHourlyRateMinor ??
+        widget.controller.shiftTypes
+            .where((item) => item.id == type.id)
+            .firstOrNull
+            ?.overtimeHourlyRateMinor;
+  }
+
+  /// The rate as typed; null when the field is empty or not a sum.
+  int? get _typedRate =>
+      rate.text.trim().isEmpty ? null : parseKcMinor(rate.text);
 
   // The text last searched for, so the options panel can emphasise it.
   String _workerQuery = '';
@@ -5701,6 +6006,54 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
     );
   }
 
+  /// The rate of this overtime, the way the overtime of a whole shift names
+  /// it: the shift's offered, changed here for these hours alone.
+  Widget _rateField(BuildContext context) {
+    final s = S.of(context);
+    final current = shift;
+    final shiftRate = _shiftRateOf(current);
+    final worker = widget.controller.knownUser(selectedUserId) ?? widget.worker;
+    // Paid by the month: no rate of their own to fall back on.
+    final fixed = (worker?.fixedMonthlySalaryMinor ?? 0) > 0;
+    return TextFormField(
+      key: const ValueKey('overtime-rate'),
+      controller: rate,
+      enabled: !saving,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      onChanged: (_) => setState(() => _rateTyped = true),
+      validator: (value) {
+        final text = value?.trim() ?? '';
+        if (text.isNotEmpty && parseKcMinor(text) == null) {
+          return s.overtimeRateInvalid;
+        }
+        if (text.isEmpty && shiftRate == null && fixed) {
+          return s.overtimeRateRequired;
+        }
+        return null;
+      },
+      decoration: InputDecoration(
+        labelText: s.shiftTypeOvertimeRate,
+        suffixText: s.m139,
+        helperText: current != null && shiftRate != null
+            ? s.shiftDayRateHint(current.name, formatKc(shiftRate))
+            : fixed
+            ? s.overtimeRateRequired
+            : s.overtimeRateEmptyHint,
+        helperMaxLines: 3,
+        suffixIcon: shiftRate == null || _typedRate == shiftRate
+            ? null
+            : IconButton(
+                key: const ValueKey('overtime-rate-reset'),
+                tooltip: s.shiftDayRateReset,
+                onPressed: saving
+                    ? null
+                    : () => setState(() => rate.text = formatKcInput(shiftRate)),
+                icon: const Icon(Icons.restart_alt_rounded),
+              ),
+      ),
+    );
+  }
+
   Future<void> pickDate() async {
     final selected = await showAppDatePicker(
       context: context,
@@ -5741,6 +6094,7 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
     final actualStartTime = current == null ? null : times.startClock;
     final actualEndTime = current == null ? null : times.endClock(current);
     final assignment = widget.assignment;
+    final typedRate = _typedRate;
     final success = assignment == null
         ? await widget.controller.createOvertimeAssignment(
             OvertimeAssignmentInput(
@@ -5751,6 +6105,10 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
               actualStartTime: actualStartTime,
               actualEndTime: actualEndTime,
               note: note.text,
+              // The rate of the shift itself is not named again.
+              hourlyRateMinor: typedRate == _shiftRateOf(current)
+                  ? null
+                  : typedRate,
             ),
           )
         : await widget.controller.updateOvertimeAssignment(
@@ -5763,6 +6121,11 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
               actualEndTime: actualEndTime,
               note: note.text,
               clearNote: note.text.trim().isEmpty,
+              // Only a changed rate is sent; an emptied one goes back to the
+              // shift's, else the employee's own.
+              rate: typedRate == assignment.workerHourlyRateMinor
+                  ? null
+                  : (rate: typedRate),
             ),
           );
     if (!mounted) return;
@@ -5851,6 +6214,12 @@ class _OvertimeDialogState extends State<_OvertimeDialog> {
                   emptyHint: s.overtimeAssignEmptyHint,
                   onChanged: _setTimes,
                 ),
+              if (selectedUserId != null &&
+                  !loadingShift &&
+                  shiftError == null) ...[
+                const SizedBox(height: 14),
+                _rateField(context),
+              ],
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 key: const ValueKey('overtime-payment-month'),
@@ -5955,6 +6324,7 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
   late final TextEditingController breakMinutes;
   late final TextEditingController agencyRate;
   late final TextEditingController agencyBonus;
+  late final TextEditingController overtimeRate;
   late List<int> workingWeekdays;
   late bool useWeekdayPriority;
   late String workplaceId;
@@ -5983,6 +6353,11 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
     agencyBonus = TextEditingController(
       text: formatKcInput(type?.agencyHourlyBonusMinor ?? 0),
     );
+    overtimeRate = TextEditingController(
+      text: type?.overtimeHourlyRateMinor == null
+          ? ''
+          : formatKcInput(type!.overtimeHourlyRateMinor!),
+    );
     workingWeekdays = [
       ...(type?.workingWeekdays ?? const [1, 2, 3, 4, 5, 6, 7]),
     ];
@@ -6001,6 +6376,7 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
     breakMinutes.dispose();
     agencyRate.dispose();
     agencyBonus.dispose();
+    overtimeRate.dispose();
     super.dispose();
   }
 
@@ -6008,6 +6384,9 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
     if (formKey.currentState?.validate() != true) return;
     setState(() => saving = true);
     final input = ShiftTypeInput(
+      overtimeHourlyRateMinor: overtimeRate.text.trim().isEmpty
+          ? null
+          : parseKcMinor(overtimeRate.text),
       code: code.text,
       name: name.text,
       startTime: start.text,
@@ -6464,6 +6843,32 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
                     color: colors.onSurfaceVariant,
                   ),
                 ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const ValueKey('shift-type-overtime-rate'),
+                  controller: overtimeRate,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: InputDecoration(
+                    labelText: s.shiftTypeOvertimeRate,
+                    suffixText: s.m139,
+                    errorMaxLines: 3,
+                  ),
+                  validator: (value) =>
+                      value == null ||
+                          value.trim().isEmpty ||
+                          parseKcMinor(value) != null
+                      ? null
+                      : s.m325,
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  s.shiftTypeOvertimeRateHelp,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: colors.onSurfaceVariant,
+                  ),
+                ),
                 _section(context, s.shiftTypeSectionWhere),
                 WorkplacePicker(
                   workplaces: widget.controller.workplaces,
@@ -6511,6 +6916,16 @@ class _ShiftTypeDialogState extends State<_ShiftTypeDialog> {
 }
 
 String _monthLabel(DateTime date) => '${_monthName(date)} ${date.year}';
+
+/// How many days [from]..[to] holds, both counted; a change of the clock
+/// in between changes nothing.
+int _dayCount(DateTime from, DateTime to) =>
+    DateTime.utc(
+      to.year,
+      to.month,
+      to.day,
+    ).difference(DateTime.utc(from.year, from.month, from.day)).inDays +
+    1;
 
 String _monthName(DateTime date) {
   final months = [

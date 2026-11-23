@@ -841,6 +841,11 @@ class _UserDetailsDialogState extends State<UserDetailsDialog> {
       shiftText = s.noShow;
     } else if (day?.absenceReason == 'sick_leave') {
       shiftText = s.sickLeave;
+    } else if (day?.commonDayOff case final off?) {
+      shiftText = s.commonDayOffLine(
+        off.name,
+        off.isPaid ? s.commonDayOffPaid : s.commonDayOffUnpaid,
+      );
     } else {
       shiftText = s.m276;
     }

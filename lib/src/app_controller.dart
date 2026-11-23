@@ -12,6 +12,7 @@ import 'driver_positions_feed.dart';
 import 'localization/app_localizations.dart';
 import 'models/admin_overview.dart';
 import 'models/advance_rules.dart';
+import 'models/announcement_models.dart';
 import 'models/directory_models.dart';
 import 'models/extra_shift.dart';
 import 'models/models.dart';
@@ -217,6 +218,22 @@ class AppController extends ChangeNotifier {
 
   /// The salary month (`YYYY-MM`) [salaryDeductions] belongs to.
   String? salaryDeductionsMonth;
+
+  /// The common days off of the period on screen, the earliest first; null
+  /// until they were read.
+  List<CommonDayOff>? commonDaysOff;
+
+  /// The period [commonDaysOff] is of, as `from|to`.
+  String? _daysOffKey;
+
+  /// The days off of the periods read before, by `from|to`: going back to
+  /// one asks the server nothing. Emptied when somebody else may have
+  /// changed a day off.
+  final Map<String, List<CommonDayOff>> _daysOffCache = {};
+
+  /// Somebody may have changed a day off: the one on screen is read again
+  /// with the next live refresh.
+  bool _daysOffChanged = false;
 
   /// Employee-safe personal salary report. It intentionally has no agency
   /// economics because it is loaded from `/reports/payroll/me`.
@@ -1862,6 +1879,18 @@ class AppController extends ChangeNotifier {
         // Refresh incoming requests without clearing the administrator's open
         // route, rotation, or employee editor during an event notification.
         await _readRequests(authToken);
+        // The days off on screen are read again only when somebody changed
+        // one, or the connection was away and that could not be heard.
+        if (_daysOffChanged) {
+          _daysOffChanged = false;
+          if (_daysOffKey case final key?) {
+            try {
+              await _readDaysOff(authToken, key);
+            } on RepositoryException catch (exception) {
+              if (exception.isAuthenticationFailure) rethrow;
+            }
+          }
+        }
         // Somebody may have changed a trip: the kept days are stale, and
         // only the one on screen is read again.
         _tripsChanged();
@@ -1945,11 +1974,13 @@ class AppController extends ChangeNotifier {
               // A connection of the same session again: what was said while
               // there was none is read now.
               if (_liveReadyToken == authToken) {
+                _forgetDaysOff();
                 unawaited(notifications.refresh());
                 unawaited(refreshLiveData());
               }
               _liveReadyToken = authToken;
-            case LiveUpdate():
+            case LiveUpdate(:final reason):
+              if (reason == 'common-day-off') _forgetDaysOff();
               unawaited(notifications.refresh());
               unawaited(refreshLiveData());
             case LiveNotifications():
@@ -2039,6 +2070,11 @@ class AppController extends ChangeNotifier {
   void setForeground(bool foreground) {
     if (_disposed || _foreground == foreground) return;
     _foreground = foreground;
+    // Away, the application may have missed a change of a day off.
+    if (foreground && _daysOffKey != null) {
+      _forgetDaysOff();
+      unawaited(refreshLiveData());
+    }
     if (_positionWatchers == 0) return;
     if (foreground) {
       _resumePositions();
@@ -2920,6 +2956,199 @@ class AppController extends ChangeNotifier {
     });
   }
 
+  /// The people of a group one amount would reach, with whether their
+  /// salary of [month] is still open; null when they could not be read, and
+  /// [error] says why.
+  Future<List<SalaryGroupRecipient>?> previewSalaryGroup(
+    String month,
+    AnnouncementAudience audience,
+  ) async {
+    final authToken = token;
+    if (authToken == null) return null;
+    try {
+      error = null;
+      return await repository.previewSalaryGroup(
+        authToken,
+        month: month,
+        audience: audience,
+      );
+    } on RepositoryException catch (exception) {
+      await _recordRepositoryError(exception);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Takes one amount off, or adds it to, the salary of everybody of a
+  /// group. Null when it failed; [error] says why.
+  Future<SalaryGroupResult?> createSalaryGroupChange(
+    SalaryGroupInput input,
+  ) async {
+    SalaryGroupResult? result;
+    final saved = await _perform(() async {
+      result = await repository.createSalaryGroupChange(token!, input);
+      if (salaryDeductionsMonth case final month?) {
+        salaryDeductions = await repository.getSalaryDeductions(token!, month);
+      }
+    });
+    return saved ? result : null;
+  }
+
+  /// Shows the common days off of [from]..[to]. A period read before and
+  /// not changed since is shown as it was, without asking the server. Only
+  /// a reading: the trips stay as they are.
+  Future<bool> loadCommonDaysOff({
+    required DateTime from,
+    required DateTime to,
+  }) async {
+    final authToken = token;
+    if (authToken == null) return false;
+    final key = '${dateOnly(from)}|${dateOnly(to)}';
+    _daysOffKey = key;
+    if (_daysOffCache[key] case final kept?) {
+      commonDaysOff = kept;
+      if (!_disposed) notifyListeners();
+      return true;
+    }
+    try {
+      await _readDaysOff(authToken, key);
+    } on RepositoryException catch (exception) {
+      if (exception.statusCode == 404) {
+        // A server from before days off has none to list.
+        if (_daysOffKey == key) commonDaysOff = const [];
+      } else {
+        await _recordRepositoryError(exception);
+        if (!_disposed) notifyListeners();
+        return false;
+      }
+    }
+    if (token == authToken && !_disposed) notifyListeners();
+    return true;
+  }
+
+  /// Reads the days off of the period [key] and keeps them.
+  Future<void> _readDaysOff(String authToken, String key) async {
+    final period = key.split('|');
+    final items = await repository.getCommonDaysOff(
+      authToken,
+      from: DateTime.parse(period[0]),
+      to: DateTime.parse(period[1]),
+    );
+    if (token != authToken) return;
+    _daysOffCache[key] = items;
+    if (_daysOffKey == key) commonDaysOff = items;
+  }
+
+  /// Somebody else may have changed a day off: what was kept is read anew.
+  void _forgetDaysOff() {
+    _daysOffCache.clear();
+    if (_daysOffKey != null) _daysOffChanged = true;
+  }
+
+  /// Puts [day], as saved, into every kept period it touches, and out of
+  /// the others; with [removed] out of all of them.
+  void _placeDayOff(CommonDayOff day, {bool removed = false}) {
+    List<CommonDayOff> placed(String key, List<CommonDayOff> before) {
+      final period = key.split('|');
+      final items = [
+        for (final item in before)
+          if (item.id != day.id) item,
+      ];
+      if (!removed &&
+          day.endsOn.compareTo(period[0]) >= 0 &&
+          day.startsOn.compareTo(period[1]) <= 0) {
+        items
+          ..add(day)
+          ..sort((a, b) => a.startsOn.compareTo(b.startsOn));
+      }
+      return items;
+    }
+
+    for (final key in _daysOffCache.keys.toList(growable: false)) {
+      _daysOffCache[key] = placed(key, _daysOffCache[key]!);
+    }
+    if (_daysOffKey case final key?) {
+      commonDaysOff =
+          _daysOffCache[key] ??
+          placed(key, commonDaysOff ?? const <CommonDayOff>[]);
+    }
+  }
+
+  /// Saves a new day off, or [editing] changed to [input].
+  Future<bool> saveCommonDayOff(
+    CommonDayOffInput input, {
+    CommonDayOff? editing,
+  }) => _perform(
+    () async {
+      final saved = editing == null
+          ? await repository.createCommonDayOff(token!, input)
+          : await repository.updateCommonDayOff(
+              token!,
+              editing.id,
+              input,
+              expectedUpdatedAt: editing.updatedAt,
+            );
+      _placeDayOff(saved);
+    },
+    whenChanged: () async {
+      // Somebody saved it first: what is kept is read anew.
+      _daysOffCache.clear();
+      if (_daysOffKey case final key?) await _readDaysOff(token!, key);
+    },
+  );
+
+  /// Takes a day off back: the shifts of the cycle come back.
+  Future<bool> deleteCommonDayOff(CommonDayOff day) => _perform(() async {
+    await repository.deleteCommonDayOff(token!, day.id);
+    _placeDayOff(day, removed: true);
+  });
+
+  /// Who works [shiftTypeId] on [workDate]; null when it could not be read,
+  /// and [error] says why.
+  Future<ShiftDayOvertimePreview?> shiftDayOvertime({
+    required DateTime workDate,
+    required String shiftTypeId,
+    String? workplaceId,
+  }) async {
+    final authToken = token;
+    if (authToken == null) return null;
+    try {
+      error = null;
+      return await repository.getShiftDayOvertime(
+        authToken,
+        workDate: workDate,
+        shiftTypeId: shiftTypeId,
+        workplaceId: workplaceId,
+      );
+    } on RepositoryException catch (exception) {
+      await _recordRepositoryError(exception);
+      notifyListeners();
+      return null;
+    }
+  }
+
+  /// Gives the people of one shift on one day the overtime of the hours
+  /// they really worked. Null when it failed; [error] says why.
+  Future<ShiftDayOvertimeResult?> assignShiftDayOvertime(
+    ShiftDayOvertimeInput input,
+  ) async {
+    ShiftDayOvertimeResult? result;
+    final saved = await _perform(() async {
+      result = await repository.assignShiftDayOvertime(token!, input);
+      final query = _overtimeQuery;
+      if (query != null) {
+        overtimeAssignments = await repository.getOvertimeAssignments(
+          token!,
+          from: query.from,
+          to: query.to,
+          userId: query.userId,
+          includeCancelled: query.includeCancelled,
+        );
+      }
+    });
+    return saved ? result : null;
+  }
+
   /// Takes a deduction back; it stays in the list as cancelled.
   Future<bool> cancelSalaryDeduction(SalaryDeduction deduction) {
     return _perform(() async {
@@ -3710,6 +3939,10 @@ class AppController extends ChangeNotifier {
     overtimeAssignments = const [];
     salaryDeductions = const [];
     salaryDeductionsMonth = null;
+    commonDaysOff = null;
+    _daysOffKey = null;
+    _daysOffCache.clear();
+    _daysOffChanged = false;
     requestsError = null;
     myPayrollReport = null;
     currentWorkday = null;

@@ -146,6 +146,8 @@ services:
       - /migrations/052_record_versions.sql
       - -f
       - /migrations/053_notification_cleanup.sql
+      - -f
+      - /migrations/054_days_off_and_fixed_pay.sql
 
   api:
     build:

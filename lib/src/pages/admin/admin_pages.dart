@@ -1813,6 +1813,9 @@ class _UserDialogState extends State<_UserDialog> {
   );
   late bool active = widget.user?.active ?? true;
   late bool isHome = widget.user?.isHome ?? false;
+
+  /// A worker paid a fixed amount a month instead of by the hour.
+  late bool fixedPay = (widget.user?.fixedMonthlySalaryMinor ?? 0) > 0;
   bool obscure = true;
   bool saving = false;
 
@@ -1915,15 +1918,19 @@ class _UserDialogState extends State<_UserDialog> {
     if (routeStopLoading || !formKey.currentState!.validate() || role == null) {
       return;
     }
-    final int? hourlyRateMinor = hasDriverRole
+    // A worker paid by the month has no hourly rate; the agency still bills
+    // by the hour.
+    final workerFixed = !hasDriverRole && canAssignWorkerStop && fixedPay;
+    final int? hourlyRateMinor = hasDriverRole || workerFixed
         ? 0
         : parseKcMinor(hourlyRate.text);
     final int? agencyHourlyRateMinor = hasDriverRole
         ? 0
         : parseKcMinor(agencyHourlyRate.text);
-    final int? fixedMonthlySalaryMinor = hasDriverRole
+    final int? fixedMonthlySalaryMinor = hasDriverRole || workerFixed
         ? parseKcMinor(fixedMonthlySalary.text)
         : 0;
+    if (workerFixed && (fixedMonthlySalaryMinor ?? 0) <= 0) return;
     final homeMonthlyFeeMinor = isHome ? parseKcMinor(homeMonthlyFee.text) : 0;
     if (hourlyRateMinor == null ||
         agencyHourlyRateMinor == null ||
@@ -2428,6 +2435,36 @@ class _UserDialogState extends State<_UserDialog> {
         unit: s.m139,
       ),
     );
+    // A worker is paid by the hour or by the month; a driver always by the
+    // month.
+    final payModeField = labeled(
+      s.userPayMode,
+      SegmentedButton<bool>(
+        key: const ValueKey('user-pay-mode'),
+        style: SegmentedButton.styleFrom(
+          minimumSize: const Size.fromHeight(48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        segments: [
+          ButtonSegment(value: false, label: Text(s.userPayHourly)),
+          ButtonSegment(value: true, label: Text(s.userPayFixed)),
+        ],
+        selected: {fixedPay},
+        onSelectionChanged: saving
+            ? null
+            : (value) => setState(() => fixedPay = value.single),
+      ),
+    );
+    final fixedPayHint = Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(
+        s.userFixedPayHint,
+        style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
+      ),
+    );
+    final workerFixed = isWorker && fixedPay;
     final housingField = labeled(
       s.userHousing,
       toggle(
@@ -2612,7 +2649,15 @@ class _UserDialogState extends State<_UserDialog> {
         rolePicker(withLabel: false),
         sectionGap,
         heading(s.userSectionPay),
-        if (isDriver) salaryField else ...[rateField, rowGap, agencyField],
+        if (isDriver)
+          salaryField
+        else ...[
+          if (isWorker) ...[payModeField, rowGap],
+          workerFixed ? salaryField : rateField,
+          rowGap,
+          agencyField,
+          if (workerFixed) fixedPayHint,
+        ],
         rowGap,
         // The card of the phone: the title, what it means, the switch.
         Container(
@@ -2707,7 +2752,13 @@ class _UserDialogState extends State<_UserDialog> {
           if (!editing) heading(s.userSectionRolePay),
           rolePicker(withLabel: true),
           rowGap,
-          if (isDriver) salaryField else pair(rateField, agencyField),
+          if (isDriver)
+            salaryField
+          else ...[
+            if (isWorker) ...[payModeField, rowGap],
+            pair(workerFixed ? salaryField : rateField, agencyField),
+            if (workerFixed) fixedPayHint,
+          ],
           rowGap,
           pair(housingField, housingFeeField),
           if (hasWork) ...[
